@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifehub-os-v2';
+const CACHE_NAME = 'lifehub-os-v3';
 const APP_SHELL = [
     './',
     './index.html',

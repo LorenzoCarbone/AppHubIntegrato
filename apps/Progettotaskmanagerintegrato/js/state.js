@@ -13,6 +13,9 @@ const state = {
         calFilters: { task: true, focus: true, routine: true, break: true, gcal: true }, 
         taskSearchQuery: '',
         tmDependencyFilter: 'all',
+        tmFilterOpen: false,
+        tmOpenFilterMenu: null,
+        tmFilters: { contexts: [], priorities: [], dates: [], extras: [] },
         expandedTasks: {},
         pagesViewMode: 'table',
         pagesGroupBy: 'none',
@@ -351,6 +354,8 @@ function saveNavigationState() {
             currentNotebookTab: (typeof currentNotebookTab !== 'undefined') ? currentNotebookTab : 'active',
             ui: {
                 tmView: state.ui.tmView || 'all',
+                tmFilterOpen: !!state.ui.tmFilterOpen,
+                tmFilters: state.ui.tmFilters || { contexts: [], priorities: [], dates: [], extras: [] },
                 calViewMode: state.ui.calViewMode || 'normal',
                 pagesViewMode: state.ui.pagesViewMode || 'table',
                 pagesGroupBy: state.ui.pagesGroupBy || 'none',
@@ -396,7 +401,22 @@ function restoreNavigationState() {
             currentNotebookTab = nav.currentNotebookTab;
         }
         if (nav.ui && typeof nav.ui === 'object') {
-            if (nav.ui.tmView) state.ui.tmView = nav.ui.tmView;
+            if (nav.ui.tmView) {
+                if (nav.ui.tmView.startsWith('tv_') && !(state.data.savedTaskViews || []).some(v => v.id === nav.ui.tmView)) {
+                    state.ui.tmView = 'filtered';
+                } else {
+                    state.ui.tmView = nav.ui.tmView;
+                }
+            }
+            if (typeof nav.ui.tmFilterOpen === 'boolean') state.ui.tmFilterOpen = nav.ui.tmFilterOpen;
+            if (nav.ui.tmFilters && typeof nav.ui.tmFilters === 'object') {
+                state.ui.tmFilters = {
+                    contexts: Array.isArray(nav.ui.tmFilters.contexts) ? nav.ui.tmFilters.contexts : [],
+                    priorities: Array.isArray(nav.ui.tmFilters.priorities) ? nav.ui.tmFilters.priorities : [],
+                    dates: Array.isArray(nav.ui.tmFilters.dates) ? nav.ui.tmFilters.dates : [],
+                    extras: Array.isArray(nav.ui.tmFilters.extras) ? nav.ui.tmFilters.extras : []
+                };
+            }
             if (nav.ui.calViewMode) state.ui.calViewMode = nav.ui.calViewMode;
             if (nav.ui.pagesViewMode) state.ui.pagesViewMode = nav.ui.pagesViewMode;
             if (nav.ui.pagesGroupBy) state.ui.pagesGroupBy = nav.ui.pagesGroupBy;

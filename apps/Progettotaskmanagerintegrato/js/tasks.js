@@ -683,11 +683,13 @@ function onTaskDrop(e, targetTaskId, targetGroupName) {
 
     const listConf = tmListSettings[state.ui.tmView] || { groupBy: 'priority', sortBy: 'priority' };
 
-    // Se spostata tra gruppi diversi (es. da P2 a P3), adegua la proprietà corrispondente
+    // Se spostata tra gruppi diversi (es. da P2 a P3 o tra contesti), adegua la proprietà corrispondente
     if (listConf.groupBy === 'priority') {
         draggedTask.priority = targetTask.priority;
     } else if (listConf.groupBy === 'date') {
         draggedTask.dueDate = targetTask.dueDate;
+    } else if (listConf.groupBy === 'context') {
+        draggedTask.contextId = targetTask.contextId || '';
     }
 
     // Assicura che ogni task abbia un order numerico
@@ -699,6 +701,9 @@ function onTaskDrop(e, targetTaskId, targetGroupName) {
     let groupTasks = [];
     if (listConf.groupBy === 'priority') {
         groupTasks = state.data.tasks.filter(t => t.priority === targetTask.priority && t.completed === targetTask.completed);
+    } else if (listConf.groupBy === 'context') {
+        const targetCtx = targetTask.contextId || '';
+        groupTasks = state.data.tasks.filter(t => (t.contextId || '') === targetCtx && t.completed === targetTask.completed);
     } else if (listConf.groupBy === 'date') {
         const todayStr = getISODate(new Date());
         if (!targetTask.dueDate) {
@@ -767,6 +772,15 @@ function onTaskGroupDrop(e, groupName) {
         else if (groupName === 'Media') draggedTask.priority = 2;
         else if (groupName === 'Bassa') draggedTask.priority = 1;
         else if (groupName === 'Nessuna') draggedTask.priority = 0;
+    } else if (listConf.groupBy === 'context') {
+        if (groupName === 'Posta in arrivo') {
+            draggedTask.contextId = '';
+        } else {
+            const matchCtx = (state.data.subprojects || []).find(x => x.name === groupName)
+                || (state.data.projects || []).find(x => x.name === groupName)
+                || (state.data.spheres || []).find(x => x.name === groupName);
+            if (matchCtx) draggedTask.contextId = matchCtx.id;
+        }
     } else if (listConf.groupBy === 'date') {
         const todayStr = getISODate(new Date());
         if (groupName === 'Oggi') draggedTask.dueDate = todayStr;
@@ -784,6 +798,8 @@ function onTaskGroupDrop(e, groupName) {
     let groupTasks = [];
     if (listConf.groupBy === 'priority') {
         groupTasks = state.data.tasks.filter(t => t.priority === draggedTask.priority && !t.completed && t.id !== draggedTaskId);
+    } else if (listConf.groupBy === 'context') {
+        groupTasks = state.data.tasks.filter(t => (t.contextId || '') === (draggedTask.contextId || '') && !t.completed && t.id !== draggedTaskId);
     } else if (listConf.groupBy === 'date') {
         const todayStr = getISODate(new Date());
         if (!draggedTask.dueDate) {

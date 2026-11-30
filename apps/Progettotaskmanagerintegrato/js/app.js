@@ -847,19 +847,186 @@ function renderInlineTasks(contextId, showGlobal=false, showCompletedOption=true
             return html + `</div>`;
         }
 
+function getTmFilters() {
+    if (!state.ui.tmFilters || typeof state.ui.tmFilters !== 'object') {
+        state.ui.tmFilters = { contexts: [], priorities: [], dates: [], extras: [] };
+    }
+    if (!Array.isArray(state.ui.tmFilters.contexts)) state.ui.tmFilters.contexts = [];
+    if (!Array.isArray(state.ui.tmFilters.priorities)) state.ui.tmFilters.priorities = [];
+    if (!Array.isArray(state.ui.tmFilters.dates)) state.ui.tmFilters.dates = [];
+    if (!Array.isArray(state.ui.tmFilters.extras)) state.ui.tmFilters.extras = [];
+    return state.ui.tmFilters;
+}
+
+function getActiveTmFiltersCount() {
+    const f = getTmFilters();
+    return f.contexts.length + f.priorities.length + f.dates.length + f.extras.length;
+}
+
+function taskMatchesTmContextSelection(t, selectedContexts) {
+    if (!selectedContexts || selectedContexts.length === 0) return true;
+    for (const sel of selectedContexts) {
+        if (sel === 'inbox') {
+            if (!t.contextId) return true;
+        } else if (sel.startsWith('s_')) {
+            const id = sel.slice(2);
+            if (t.contextId === id) return true;
+            const p = getEntity('project', t.contextId);
+            if (p && p.sphereId === id) return true;
+            const sp = getEntity('subproject', t.contextId);
+            if (sp) {
+                const pp = getEntity('project', sp.projectId);
+                if (pp && pp.sphereId === id) return true;
+            }
+        } else if (sel.startsWith('p_')) {
+            const id = sel.slice(2);
+            if (t.contextId === id || getEntity('subproject', t.contextId)?.projectId === id) return true;
+        } else if (sel.startsWith('sp_')) {
+            const id = sel.slice(3);
+            if (t.contextId === id) return true;
+        }
+    }
+    return false;
+}
+
+function toggleTmFilterMenu(menuName, e) {
+    if (e) e.stopPropagation();
+    state.ui.tmOpenFilterMenu = (state.ui.tmOpenFilterMenu === menuName) ? null : menuName;
+    render();
+}
+
+function closeTmFilterMenus() {
+    if (state.ui.tmOpenFilterMenu) {
+        state.ui.tmOpenFilterMenu = null;
+        render();
+    }
+}
+
+function toggleTmFilterValue(group, val, isChecked, e) {
+    if (e) e.stopPropagation();
+    const f = getTmFilters();
+    const normalized = group === 'priorities' ? Number(val) : val;
+    if (isChecked) {
+        if (!f[group].includes(normalized)) f[group].push(normalized);
+    } else {
+        f[group] = f[group].filter(x => x !== normalized);
+    }
+    render();
+}
+
+function clearTmFilterGroup(group, e) {
+    if (e) e.stopPropagation();
+    const f = getTmFilters();
+    f[group] = [];
+    render();
+}
+
+function resetTmFilters() {
+    state.ui.tmFilters = { contexts: [], priorities: [], dates: [], extras: [] };
+    state.ui.tmOpenFilterMenu = null;
+    render();
+}
+
+function toggleTmFilterPanel() {
+    state.ui.tmFilterOpen = !state.ui.tmFilterOpen;
+    state.ui.tmOpenFilterMenu = null;
+    render();
+}
+
+function openFilteredTaskView() {
+    state.ui.tmView = 'filtered';
+    state.ui.tmFilterOpen = true;
+    state.ui.tmOpenFilterMenu = null;
+    if (typeof toggleTmSidebar === 'function') {
+        const sb = document.getElementById('tmSidebar');
+        if (sb && sb.classList.contains('open')) toggleTmSidebar();
+    }
+    render();
+}
+
+function getTmContextLabel(sel) {
+    if (sel === 'inbox') return 'Posta in arrivo';
+    if (sel.startsWith('s_')) return getEntity('sphere', sel.slice(2))?.name || 'Sfera';
+    if (sel.startsWith('p_')) return getEntity('project', sel.slice(2))?.name || 'Progetto';
+    if (sel.startsWith('sp_')) return getEntity('subproject', sel.slice(3))?.name || 'Sottoprogetto';
+    return sel;
+}
+
+function saveCurrentTaskView() {
+    const f = getTmFilters();
+    const suggestedParts = [];
+    if (f.contexts.length > 0 && f.contexts.length <= 2) {
+        suggestedParts.push(f.contexts.map(getTmContextLabel).join(' & '));
+    }
+    if (f.priorities.length > 0 && f.priorities.length <= 2) {
+        const pMap = { 3: 'Alta', 2: 'Media', 1: 'Bassa', 0: 'No Prio' };
+        suggestedParts.push(f.priorities.map(p => pMap[p] || '').filter(Boolean).join('+'));
+    }
+    const defaultName = suggestedParts.join(' · ') || 'Vista Personalizzata';
+    const name = prompt("Nome della vista salvata:", defaultName);
+    if (!name || !name.trim()) return;
+
+    if (!Array.isArray(state.data.savedTaskViews)) state.data.savedTaskViews = [];
+    const newView = {
+        id: 'tv_' + Date.now(),
+        name: name.trim(),
+        filters: JSON.parse(JSON.stringify(f))
+    };
+    state.data.savedTaskViews.push(newView);
+    state.ui.tmView = newView.id;
+    state.ui.tmFilterOpen = true;
+    state.ui.tmOpenFilterMenu = null;
+    AppData.triggerSave();
+    showToast(`Vista "${newView.name}" salvata`, "success");
+    render();
+}
+
+function applySavedTaskView(viewId) {
+    const tv = (state.data.savedTaskViews || []).find(v => v.id === viewId);
+    if (!tv) return;
+    state.ui.tmView = tv.id;
+    const tf = tv.filters || {};
+    state.ui.tmFilters = {
+        contexts: Array.isArray(tf.contexts) ? [...tf.contexts] : [],
+        priorities: Array.isArray(tf.priorities) ? [...tf.priorities] : [],
+        dates: Array.isArray(tf.dates) ? [...tf.dates] : [],
+        extras: Array.isArray(tf.extras) ? [...tf.extras] : []
+    };
+    state.ui.tmFilterOpen = true;
+    state.ui.tmOpenFilterMenu = null;
+    if (typeof toggleTmSidebar === 'function') {
+        const sb = document.getElementById('tmSidebar');
+        if (sb && sb.classList.contains('open')) toggleTmSidebar();
+    }
+    render();
+}
+
+function deleteSavedTaskView(viewId, e) {
+    if (e) e.stopPropagation();
+    const views = state.data.savedTaskViews || [];
+    const tv = views.find(v => v.id === viewId);
+    if (!tv) return;
+    if (!confirm(`Eliminare la vista salvata "${tv.name}"?`)) return;
+    state.data.savedTaskViews = views.filter(v => v.id !== viewId);
+    if (state.ui.tmView === viewId) {
+        state.ui.tmView = 'filtered';
+    }
+    AppData.triggerSave();
+    showToast(`Vista "${tv.name}" eliminata`, "info");
+    render();
+}
+
 function getFilteredAdvancedTasksData() {
     let tasks = [...state.data.tasks];
     const todayStr = getISODate(new Date());
+    const nextWeekDate = new Date();
+    nextWeekDate.setDate(nextWeekDate.getDate() + 7);
+    const next7Str = getISODate(nextWeekDate);
     let listTitle = "Tutte le task";
 
     if(state.ui.tmView === 'today') { tasks = tasks.filter(t => t.dueDate === todayStr); listTitle = "Oggi"; }
     else if(state.ui.tmView === 'next7') { 
-        const today = new Date();
-        const nextWeek = new Date();
-        nextWeek.setDate(today.getDate() + 7);
-        const tStr = getISODate(today);
-        const nStr = getISODate(nextWeek);
-        tasks = tasks.filter(t => t.dueDate >= tStr && t.dueDate <= nStr); 
+        tasks = tasks.filter(t => t.dueDate >= todayStr && t.dueDate <= next7Str); 
         listTitle = "Prossimi 7 Giorni"; 
     }
     else if(state.ui.tmView === 'overdue') {
@@ -870,6 +1037,13 @@ function getFilteredAdvancedTasksData() {
     else if(state.ui.tmView === 'future') {
         tasks = tasks.filter(t => t.startDate && t.startDate > todayStr && !t.completed);
         listTitle = "In Attesa di Attivazione (Future)";
+    }
+    else if(state.ui.tmView === 'filtered') {
+        listTitle = "Vista Filtrata";
+    }
+    else if(state.ui.tmView.startsWith('tv_')) {
+        const tv = (state.data.savedTaskViews || []).find(v => v.id === state.ui.tmView);
+        listTitle = tv ? tv.name : "Vista Filtrata";
     }
     else if(state.ui.tmView === 'all') { listTitle = "Tutte le task"; }
     else if(state.ui.tmView.startsWith('s_')) { 
@@ -895,9 +1069,45 @@ function getFilteredAdvancedTasksData() {
         let spObj = getEntity('subproject', id); listTitle = spObj ? spObj.name : 'Lista'; 
     }
 
-    // Escludi le task future non ancora attive dalle viste standard
-    if (state.ui.tmView !== 'future') {
+    const f = getTmFilters();
+    const includeFuture = (state.ui.tmView === 'future') || f.extras.includes('includeFuture');
+
+    // Escludi le task future non ancora attive salvo vista 'future' o opzione esplicita
+    if (!includeFuture) {
         tasks = tasks.filter(t => !(t.startDate && t.startDate > todayStr && !t.completed));
+    }
+
+    // Applica filtri multipli (Contesti, Priorità, Scadenza, Altro)
+    if (f.contexts.length > 0) {
+        tasks = tasks.filter(t => taskMatchesTmContextSelection(t, f.contexts));
+    }
+    if (f.priorities.length > 0) {
+        tasks = tasks.filter(t => f.priorities.includes(Number(t.priority || 0)));
+    }
+    if (f.dates.length > 0) {
+        tasks = tasks.filter(t => {
+            for (const dKey of f.dates) {
+                if (dKey === 'overdue' && t.dueDate && t.dueDate < todayStr) return true;
+                if (dKey === 'today' && t.dueDate === todayStr) return true;
+                if (dKey === 'next7' && t.dueDate && t.dueDate >= todayStr && t.dueDate <= next7Str) return true;
+                if (dKey === 'upcoming' && t.dueDate && t.dueDate > todayStr) return true;
+                if (dKey === 'nodate' && !t.dueDate) return true;
+            }
+            return false;
+        });
+    }
+    if (f.extras.includes('hasSubtasks')) {
+        tasks = tasks.filter(t => Array.isArray(t.subtasks) && t.subtasks.length > 0);
+    }
+    if (f.extras.includes('recurring')) {
+        tasks = tasks.filter(t => {
+            if (!t.recurrence || t.recurrence === 'none') return false;
+            if (typeof t.recurrence === 'object') {
+                const freq = t.recurrence.frequency || t.recurrence.type;
+                return !!freq && freq !== 'none';
+            }
+            return true;
+        });
     }
 
     // Filtro Ricerca Live (Cerca per titolo, contesto o sottotask)
@@ -969,13 +1179,21 @@ function generateAdvancedTasksHtml() {
             else if(t.dueDate === todayStr) groups["Oggi"].push(t);
             else groups["Prossimamente"].push(t);
         });
+    } else if (listConf.groupBy === 'context') {
+        tasks.forEach(t => {
+            const ctx = t.contextId ? getContextInfo(t.contextId) : null;
+            const gName = (ctx && ctx.name) ? ctx.name : 'Posta in arrivo';
+            if (!groups[gName]) groups[gName] = [];
+            groups[gName].push(t);
+        });
     } else if (listConf.groupBy === 'none') {
         groups = { "": tasks }; 
     }
 
     let tasksHtml = '';
     if(tasks.length === 0) {
-        tasksHtml = `<div class="text-center py-20 text-slate-400"><i class="fas fa-clipboard-check text-6xl mb-5 opacity-20"></i><p class="font-bold text-sm">${state.ui.taskSearchQuery ? 'Nessuna task trovata per i criteri cercati.' : 'Tutto completato per ora!'}</p></div>`;
+        const hasFilters = getActiveTmFiltersCount() > 0 || !!(state.ui.taskSearchQuery && state.ui.taskSearchQuery.trim());
+        tasksHtml = `<div class="text-center py-20 text-slate-400"><i class="fas fa-clipboard-check text-6xl mb-5 opacity-20"></i><p class="font-bold text-sm">${hasFilters ? 'Nessuna task trovata per i filtri selezionati.' : 'Tutto completato per ora!'}</p></div>`;
     } else {
         for (const [groupName, groupTasks] of Object.entries(groups)) {
             if(groupTasks.length === 0) continue;
@@ -986,7 +1204,7 @@ function generateAdvancedTasksHtml() {
             if(groupName === "Bassa") groupColor = "text-blue-500";
 
             if(groupName !== "") {
-                tasksHtml += `<div class="flex justify-between items-center px-2 mb-3 mt-6"><h3 class="text-xs font-bold ${groupColor} uppercase tracking-wider">${groupName}</h3><span class="text-[10px] text-slate-400 font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${groupTasks.length}</span></div>`;
+                tasksHtml += `<div class="flex justify-between items-center px-2 mb-3 mt-6"><h3 class="text-xs font-bold ${groupColor} uppercase tracking-wider">${escapeNoteHtml(groupName)}</h3><span class="text-[10px] text-slate-400 font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${groupTasks.length}</span></div>`;
             }
             
             tasksHtml += `<div class="bg-white dark:bg-darkpanel rounded-2xl shadow-sm border border-slate-100 dark:border-darkborder overflow-hidden mb-5 drop-zone" ondragover="onTaskGroupDragOver(event)" ondragleave="onTaskGroupDragLeave(event)" ondrop="onTaskGroupDrop(event, '${escapeNoteHtml(groupName)}')">`;
@@ -1155,10 +1373,271 @@ function clearTaskSearch() {
     handleTaskSearch('');
 }
 
+function renderTmFilterBar() {
+    const f = getTmFilters();
+    const activeCount = getActiveTmFiltersCount();
+    const isFilterView = state.ui.tmView === 'filtered' || state.ui.tmView.startsWith('tv_');
+    const isVisible = isFilterView || !!state.ui.tmFilterOpen || activeCount > 0;
+    if (!isVisible) return '';
+
+    const openMenu = state.ui.tmOpenFilterMenu;
+    const spheres = [...(state.data.spheres || [])].filter(s => !s.archived).sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    const ctxLabel = f.contexts.length === 0
+        ? 'Contesti: Tutti'
+        : (f.contexts.length === 1 ? getTmContextLabel(f.contexts[0]) : `${f.contexts.length} Contesti`);
+
+    const prioOptions = [
+        { val: 3, label: 'Alta (P3)', dot: '#ef4444' },
+        { val: 2, label: 'Media (P2)', dot: '#f59e0b' },
+        { val: 1, label: 'Bassa (P1)', dot: '#3b82f6' },
+        { val: 0, label: 'Nessuna (P0)', dot: '#94a3b8' }
+    ];
+    const prioLabel = f.priorities.length === 0
+        ? 'Priorità: Tutte'
+        : (f.priorities.length === 1 ? (prioOptions.find(p => p.val === f.priorities[0])?.label || '1 Priorità') : `${f.priorities.length} Priorità`);
+
+    const dateOptions = [
+        { val: 'overdue', label: 'Scadute', icon: 'fa-exclamation-triangle text-rose-500' },
+        { val: 'today', label: 'Oggi', icon: 'fa-calendar-day text-amber-500' },
+        { val: 'next7', label: 'Prossimi 7 giorni', icon: 'fa-calendar-week text-purple-500' },
+        { val: 'upcoming', label: 'Future con data', icon: 'fa-calendar-alt text-blue-500' },
+        { val: 'nodate', label: 'Senza data', icon: 'fa-minus-circle text-slate-400' }
+    ];
+    const dateLabel = f.dates.length === 0
+        ? 'Scadenza: Tutte'
+        : (f.dates.length === 1 ? (dateOptions.find(d => d.val === f.dates[0])?.label || '1 Periodo') : `${f.dates.length} Periodi`);
+
+    const extraOptions = [
+        { val: 'hasSubtasks', label: 'Solo con sottotask', icon: 'fa-list-check text-blue-500' },
+        { val: 'recurring', label: 'Solo ricorrenti', icon: 'fa-redo-alt text-purple-500' },
+        { val: 'includeFuture', label: 'Includi non ancora attive', icon: 'fa-hourglass-start text-indigo-500' }
+    ];
+
+    const listConf = tmListSettings[state.ui.tmView] || { groupBy: 'priority', sortBy: 'priority' };
+
+    return `
+        <div class="mx-4 md:mx-8 mt-3 md:mt-0 mb-3 md:mb-5 bg-white dark:bg-slate-800/90 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5 relative z-50">
+            ${openMenu ? `<div onclick="closeTmFilterMenus()" class="fixed inset-0 z-40 bg-transparent"></div>` : ''}
+
+            <div class="flex flex-wrap items-center gap-2 relative z-50">
+                <!-- Dropdown Contesti (Multi-selezione: Sfere, Progetti, Sottoprogetti, Inbox) -->
+                <div class="relative">
+                    <button type="button" onclick="toggleTmFilterMenu('contexts', event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${f.contexts.length > 0 ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 ring-2 ring-teal-500/15' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                        <i class="fas fa-layer-group text-[11px] ${f.contexts.length > 0 ? 'text-teal-500' : 'text-slate-400'}"></i>
+                        <span class="max-w-[145px] truncate">${escapeNoteHtml(ctxLabel)}</span>
+                        ${f.contexts.length > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-teal-600 text-white font-mono">${f.contexts.length}</span>` : ''}
+                        <i class="fas fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                    </button>
+                    ${openMenu === 'contexts' ? `
+                        <div class="absolute left-0 mt-1.5 w-72 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-700">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Seleziona Contesti</span>
+                                ${f.contexts.length > 0 ? `<button type="button" onclick="clearTmFilterGroup('contexts', event)" class="text-[10px] font-bold text-teal-600 dark:text-teal-400 hover:underline">Azzera</button>` : ''}
+                            </div>
+                            <div class="max-h-64 overflow-y-auto space-y-0.5 py-0.5">
+                                <label class="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-xs select-none font-semibold text-slate-700 dark:text-slate-200">
+                                    <input type="checkbox" ${f.contexts.includes('inbox') ? 'checked' : ''} onchange="toggleTmFilterValue('contexts', 'inbox', this.checked, event)" class="rounded text-teal-600 focus:ring-teal-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                    <i class="fas fa-inbox text-slate-400 text-[11px]"></i>
+                                    <span class="truncate">Posta in arrivo</span>
+                                </label>
+                                ${spheres.map(s => {
+                                    const sKey = 's_' + s.id;
+                                    const sChecked = f.contexts.includes(sKey);
+                                    const projs = getChildren('sphere', s.id).filter(p => !p.archived);
+                                    return `
+                                        <div class="pt-1">
+                                            <label class="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-xs select-none font-bold text-slate-800 dark:text-slate-100">
+                                                <input type="checkbox" ${sChecked ? 'checked' : ''} onchange="toggleTmFilterValue('contexts', '${sKey}', this.checked, event)" class="rounded text-teal-600 focus:ring-teal-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                                <i class="fas ${s.icon || 'fa-circle'} text-[11px]" style="color:${s.color}"></i>
+                                                <span class="truncate">${escapeNoteHtml(s.name)}</span>
+                                            </label>
+                                            ${projs.map(p => {
+                                                const pKey = 'p_' + p.id;
+                                                const pChecked = f.contexts.includes(pKey);
+                                                const subs = getChildren('project', p.id).filter(sp => !sp.archived);
+                                                return `
+                                                    <label class="flex items-center gap-2 pl-6 pr-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-xs select-none font-medium text-slate-700 dark:text-slate-300">
+                                                        <input type="checkbox" ${pChecked ? 'checked' : ''} onchange="toggleTmFilterValue('contexts', '${pKey}', this.checked, event)" class="rounded text-teal-600 focus:ring-teal-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                                        <i class="fas ${p.icon || 'fa-folder'} text-[10px] text-slate-400"></i>
+                                                        <span class="truncate">${escapeNoteHtml(p.name)}</span>
+                                                    </label>
+                                                    ${subs.map(sp => {
+                                                        const spKey = 'sp_' + sp.id;
+                                                        const spChecked = f.contexts.includes(spKey);
+                                                        return `
+                                                            <label class="flex items-center gap-2 pl-10 pr-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-[11px] select-none text-slate-600 dark:text-slate-400">
+                                                                <input type="checkbox" ${spChecked ? 'checked' : ''} onchange="toggleTmFilterValue('contexts', '${spKey}', this.checked, event)" class="rounded text-teal-600 focus:ring-teal-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                                                <i class="fas ${sp.icon || 'fa-file-alt'} text-[9px] text-slate-400"></i>
+                                                                <span class="truncate">${escapeNoteHtml(sp.name)}</span>
+                                                            </label>
+                                                        `;
+                                                    }).join('')}
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Dropdown Priorità (Multi-selezione) -->
+                <div class="relative">
+                    <button type="button" onclick="toggleTmFilterMenu('priorities', event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${f.priorities.length > 0 ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/15' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                        <i class="fas fa-flag text-[10px] ${f.priorities.length > 0 ? 'text-amber-500' : 'text-slate-400'}"></i>
+                        <span class="max-w-[130px] truncate">${escapeNoteHtml(prioLabel)}</span>
+                        ${f.priorities.length > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-amber-600 text-white font-mono">${f.priorities.length}</span>` : ''}
+                        <i class="fas fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                    </button>
+                    ${openMenu === 'priorities' ? `
+                        <div class="absolute left-0 mt-1.5 w-52 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-700">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Priorità</span>
+                                ${f.priorities.length > 0 ? `<button type="button" onclick="clearTmFilterGroup('priorities', event)" class="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline">Azzera</button>` : ''}
+                            </div>
+                            <div class="space-y-0.5 py-0.5">
+                                ${prioOptions.map(po => `
+                                    <label class="flex items-center gap-2.5 px-2.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-xs select-none font-semibold text-slate-700 dark:text-slate-200">
+                                        <input type="checkbox" ${f.priorities.includes(po.val) ? 'checked' : ''} onchange="toggleTmFilterValue('priorities', ${po.val}, this.checked, event)" class="rounded text-amber-600 focus:ring-amber-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${po.dot}"></span>
+                                        <span>${po.label}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Dropdown Scadenza (Multi-selezione) -->
+                <div class="relative">
+                    <button type="button" onclick="toggleTmFilterMenu('dates', event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${f.dates.length > 0 ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/15' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                        <i class="far fa-calendar-alt text-[11px] ${f.dates.length > 0 ? 'text-blue-500' : 'text-slate-400'}"></i>
+                        <span class="max-w-[130px] truncate">${escapeNoteHtml(dateLabel)}</span>
+                        ${f.dates.length > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-blue-600 text-white font-mono">${f.dates.length}</span>` : ''}
+                        <i class="fas fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                    </button>
+                    ${openMenu === 'dates' ? `
+                        <div class="absolute left-0 sm:left-0 mt-1.5 w-56 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-700">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Scadenza</span>
+                                ${f.dates.length > 0 ? `<button type="button" onclick="clearTmFilterGroup('dates', event)" class="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline">Azzera</button>` : ''}
+                            </div>
+                            <div class="space-y-0.5 py-0.5">
+                                ${dateOptions.map(doItem => `
+                                    <label class="flex items-center gap-2.5 px-2.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-xs select-none font-semibold text-slate-700 dark:text-slate-200">
+                                        <input type="checkbox" ${f.dates.includes(doItem.val) ? 'checked' : ''} onchange="toggleTmFilterValue('dates', '${doItem.val}', this.checked, event)" class="rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                        <i class="fas ${doItem.icon} text-[11px]"></i>
+                                        <span>${doItem.label}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Dropdown Altro -->
+                <div class="relative">
+                    <button type="button" onclick="toggleTmFilterMenu('extras', event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${f.extras.length > 0 ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/15' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                        <i class="fas fa-sliders-h text-[10px] ${f.extras.length > 0 ? 'text-purple-500' : 'text-slate-400'}"></i>
+                        <span>Altro</span>
+                        ${f.extras.length > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-purple-600 text-white font-mono">${f.extras.length}</span>` : ''}
+                        <i class="fas fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                    </button>
+                    ${openMenu === 'extras' ? `
+                        <div class="absolute right-0 sm:left-0 mt-1.5 w-60 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-700">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Opzioni Extra</span>
+                                ${f.extras.length > 0 ? `<button type="button" onclick="clearTmFilterGroup('extras', event)" class="text-[10px] font-bold text-purple-600 dark:text-purple-400 hover:underline">Azzera</button>` : ''}
+                            </div>
+                            <div class="space-y-0.5 py-0.5">
+                                ${extraOptions.map(eo => `
+                                    <label class="flex items-center gap-2.5 px-2.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-xs select-none font-semibold text-slate-700 dark:text-slate-200">
+                                        <input type="checkbox" ${f.extras.includes(eo.val) ? 'checked' : ''} onchange="toggleTmFilterValue('extras', '${eo.val}', this.checked, event)" class="rounded text-purple-600 focus:ring-purple-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                        <i class="fas ${eo.icon} text-[11px]"></i>
+                                        <span>${eo.label}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Raggruppa rapidamente -->
+                <select onchange="setListSetting('groupBy', this.value)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200">
+                    <option value="priority" ${listConf.groupBy==='priority'?'selected':''}>Gruppo: Priorità</option>
+                    <option value="context" ${listConf.groupBy==='context'?'selected':''}>Gruppo: Contesto</option>
+                    <option value="date" ${listConf.groupBy==='date'?'selected':''}>Gruppo: Data</option>
+                    <option value="none" ${listConf.groupBy==='none'?'selected':''}>Gruppo: Nessuno</option>
+                </select>
+
+                ${!isFilterView ? `
+                    <button type="button" onclick="toggleTmFilterPanel()" class="ml-auto p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition" title="Chiudi barra filtri">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                ` : ''}
+            </div>
+
+            ${activeCount > 0 ? `
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-700/70 text-[10px]">
+                    <span class="font-bold text-slate-400 uppercase tracking-wider mr-1">Attivi:</span>
+                    ${f.contexts.map(cKey => `
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                            ${escapeNoteHtml(getTmContextLabel(cKey))}
+                            <button type="button" onclick="toggleTmFilterValue('contexts', '${cKey}', false, event)" class="hover:text-rose-500 ml-0.5"><i class="fas fa-times text-[9px]"></i></button>
+                        </span>
+                    `).join('')}
+                    ${f.priorities.map(pv => {
+                        const po = prioOptions.find(x => x.val === pv);
+                        return `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                ${po ? po.label : 'P' + pv}
+                                <button type="button" onclick="toggleTmFilterValue('priorities', ${pv}, false, event)" class="hover:text-rose-500 ml-0.5"><i class="fas fa-times text-[9px]"></i></button>
+                            </span>
+                        `;
+                    }).join('')}
+                    ${f.dates.map(dv => {
+                        const dObj = dateOptions.find(x => x.val === dv);
+                        return `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                ${dObj ? dObj.label : dv}
+                                <button type="button" onclick="toggleTmFilterValue('dates', '${dv}', false, event)" class="hover:text-rose-500 ml-0.5"><i class="fas fa-times text-[9px]"></i></button>
+                            </span>
+                        `;
+                    }).join('')}
+                    ${f.extras.map(ev => {
+                        const eObj = extraOptions.find(x => x.val === ev);
+                        return `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                ${eObj ? eObj.label : ev}
+                                <button type="button" onclick="toggleTmFilterValue('extras', '${ev}', false, event)" class="hover:text-rose-500 ml-0.5"><i class="fas fa-times text-[9px]"></i></button>
+                            </span>
+                        `;
+                    }).join('')}
+                    <div class="flex items-center gap-1.5 ml-auto">
+                        <button type="button" onclick="saveCurrentTaskView()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition flex items-center gap-1 active:scale-95" title="Salva questa combinazione di filtri come vista rapida nella sidebar">
+                            <i class="fas fa-bookmark text-[9px]"></i>
+                            <span>Salva vista</span>
+                        </button>
+                        <button type="button" onclick="resetTmFilters()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 transition flex items-center gap-1 active:scale-95" title="Azzera filtri">
+                            <i class="fas fa-undo text-[9px]"></i>
+                            <span>Azzera</span>
+                        </button>
+                    </div>
+                </div>
+            ` : ''}
+        </div>
+    `;
+}
+
 function renderAdvancedTaskManager() {
     if (state.data.features?.eisenhowerMatrix === false && state.ui.tmViewMode === 'eisenhower') {
         state.ui.tmViewMode = 'list';
     }
+    const activeFiltersCount = getActiveTmFiltersCount();
+    const savedViews = state.data.savedTaskViews || [];
+
     let navHtml = `
                 <div class="flex items-center gap-3 p-5 mb-2 md:hidden border-b border-slate-200 dark:border-slate-700">
                     <button onclick="navigate('home')" class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-lg transition hover:text-blue-500 shadow-sm active:scale-95"><i class="fas fa-home"></i></button>
@@ -1181,12 +1660,17 @@ function renderAdvancedTaskManager() {
                             <div class="tm-nav-item ${state.ui.tmView==='inbox'?'active':''}" onclick="state.ui.tmView='inbox'; toggleTmSidebar(); render();"><i class="fas fa-inbox w-5 text-slate-500 text-center"></i> Posta in arrivo</div>
                             <div class="tm-nav-item ${state.ui.tmView==='today'?'active':''}" onclick="state.ui.tmView='today'; toggleTmSidebar(); render();"><i class="fas fa-calendar-day w-5 text-amber-500 text-center"></i> Oggi</div>
                             <div class="tm-nav-item ${state.ui.tmView==='next7'?'active':''}" onclick="state.ui.tmView='next7'; toggleTmSidebar(); render();"><i class="fas fa-calendar-alt w-5 text-purple-500 text-center"></i> Prossimi 7 Giorni</div>
+                            <div class="tm-nav-item ${state.ui.tmView==='filtered'?'active':''}" onclick="openFilteredTaskView()">
+                                <i class="fas fa-sliders-h w-5 text-teal-500 text-center"></i>
+                                <span class="flex-1">Vista Filtrata</span>
+                                ${activeFiltersCount > 0 ? `<span class="text-[9px] font-bold bg-teal-600 text-white px-1.5 py-0.5 rounded-full shrink-0">${activeFiltersCount}</span>` : ''}
+                            </div>
                             
                             <div class="pt-1.5 pb-0.5">
                                 <button type="button" onclick="state.ui.tmAdvancedViewsExpanded = ${!isExpanded}; render();" class="w-full flex items-center justify-between px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-lg transition font-semibold group">
                                     <span class="flex items-center gap-1.5 truncate">
                                         <i class="fas fa-filter text-[10px] text-slate-400 group-hover:text-blue-500 transition-colors"></i>
-                                        <span>Filtri & Viste</span>
+                                        <span>Altre Viste</span>
                                     </span>
                                     <span class="flex items-center gap-1.5 shrink-0">
                                         ${overdueCount > 0 && !isExpanded ? `<span class="text-[9px] font-bold bg-rose-500 text-white px-1.5 py-0.2 rounded-full shrink-0" title="${overdueCount} scadute">${overdueCount}</span>` : ''}
@@ -1210,6 +1694,20 @@ function renderAdvancedTaskManager() {
                         `;
                     })()}
                 </div>
+
+                ${savedViews.length > 0 ? `
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 px-5 md:px-2 border-t border-slate-200 dark:border-slate-700 pt-4">Viste Salvate</div>
+                    <div class="mb-4 space-y-1 px-3 md:px-0">
+                        ${savedViews.map(tv => `
+                            <div class="tm-nav-item group ${state.ui.tmView===tv.id?'active':''}" onclick="applySavedTaskView('${tv.id}')">
+                                <i class="fas fa-bookmark w-5 text-indigo-500 text-center text-xs"></i>
+                                <span class="flex-1 truncate">${escapeNoteHtml(tv.name)}</span>
+                                <button type="button" onclick="deleteSavedTaskView('${tv.id}', event)" class="opacity-60 md:opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 p-1 rounded transition" title="Elimina vista"><i class="fas fa-times text-[10px]"></i></button>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
                 <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 px-5 md:px-2 border-t border-slate-200 dark:border-slate-700 pt-5">Le Tue Liste</div>
                 <div class="space-y-1 max-h-[60vh] overflow-y-auto px-3 md:px-0 pb-20">`;
             
@@ -1245,6 +1743,8 @@ function renderAdvancedTaskManager() {
             let ctxOpts = generateCtxOpts(currentCtxId);
             const { listTitle, listConf } = getFilteredAdvancedTasksData();
             const tasksHtml = generateAdvancedTasksHtml();
+            const filterBarHtml = renderTmFilterBar();
+            const isFilterActive = activeFiltersCount > 0 || state.ui.tmFilterOpen || state.ui.tmView === 'filtered' || state.ui.tmView.startsWith('tv_');
 
             return `
                 <div class="fixed inset-0 md:relative flex overflow-hidden bg-slate-50 dark:bg-darkbg md:rounded-2xl md:border border-slate-200 dark:border-darkborder md:shadow-2xl md:min-h-[85vh] z-[60] md:z-auto">
@@ -1260,14 +1760,19 @@ function renderAdvancedTaskManager() {
                     <div class="flex-1 flex flex-col bg-[#fdfaf5] dark:bg-darkpanel overflow-hidden w-full relative">
                         
                         <!-- HEADER MOBILE & DESKTOP -->
-                        <div class="flex flex-wrap items-center justify-between gap-3 p-4 md:px-8 md:pt-8 bg-white dark:bg-slate-800 md:bg-transparent z-10 shrink-0 border-b border-slate-200 dark:border-slate-700 md:border-none shadow-sm md:shadow-none">
-                            <div class="flex items-center gap-2 sm:gap-3">
-                                <button onclick="toggleTmSidebar()" class="md:hidden text-slate-600 dark:text-slate-300 text-xl p-2 sm:p-1 transition rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95"><i class="fas fa-bars"></i></button>
-                                <h2 id="tmListTitle" class="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center"><i class="far fa-clipboard text-slate-400 mr-2 hidden md:inline-block"></i> ${listTitle}</h2>
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 p-4 md:px-8 md:pt-8 md:pb-4 bg-white dark:bg-slate-800 md:bg-transparent z-10 shrink-0 border-b border-slate-200 dark:border-slate-700 md:border-none shadow-sm md:shadow-none">
+                            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                                <button onclick="toggleTmSidebar()" class="md:hidden text-slate-600 dark:text-slate-300 text-xl p-2 sm:p-1 transition rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 shrink-0"><i class="fas fa-bars"></i></button>
+                                <h2 id="tmListTitle" class="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center truncate"><i class="far fa-clipboard text-slate-400 mr-2 hidden md:inline-block"></i> ${escapeNoteHtml(listTitle)}</h2>
                             </div>
                             
-                            <div class="flex items-center gap-2 sm:gap-3 flex-1 justify-end">
-                                <div class="relative w-36 sm:w-64">
+                            <div class="flex items-center gap-2 flex-1 justify-end">
+                                <button type="button" onclick="toggleTmFilterPanel()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition active:scale-95 shrink-0 ${isFilterActive ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300' : 'bg-slate-100 dark:bg-slate-800/80 border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}" title="Mostra/Nascondi Filtri Multipli">
+                                    <i class="fas fa-sliders-h text-[11px]"></i>
+                                    <span class="hidden sm:inline">Filtri</span>
+                                    ${activeFiltersCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-teal-600 text-white font-mono">${activeFiltersCount}</span>` : ''}
+                                </button>
+                                <div class="relative w-32 sm:w-56">
                                     <i class="fas fa-search absolute left-3 top-2.5 text-xs text-slate-400"></i>
                                     <input type="text" id="tmSearchInput" value="${state.ui.taskSearchQuery || ''}" 
                                            placeholder="Cerca..." 
@@ -1282,6 +1787,7 @@ function renderAdvancedTaskManager() {
                                         <select class="input-base text-sm font-bold mb-4" onchange="setListSetting('groupBy', this.value)">
                                             <option value="none" ${listConf.groupBy==='none'?'selected':''}>Nessuno</option>
                                             <option value="priority" ${listConf.groupBy==='priority'?'selected':''}>Priorità</option>
+                                            <option value="context" ${listConf.groupBy==='context'?'selected':''}>Contesto / Lista</option>
                                             <option value="date" ${listConf.groupBy==='date'?'selected':''}>Data</option>
                                         </select>
                                         <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 mb-2">Ordina per</div>
@@ -1295,6 +1801,8 @@ function renderAdvancedTaskManager() {
                                 </div>
                             </div>
                         </div>
+
+                        ${filterBarHtml}
                         
                         <!-- BARRA INSERIMENTO TASK (Desktop) -->
                         <div class="hidden md:flex mx-8 mb-6 bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex-row gap-3 shadow-sm relative z-40">

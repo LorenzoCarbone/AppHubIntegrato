@@ -21,6 +21,7 @@ class LifeHubDataManager {
             gcalCompleted: [],
             trash: [],
             pages: [],
+            savedTaskViews: [],
             documentTypes: [
                 { id: 'riunione', name: 'Riunione', color: '#64748b' },
                 { id: 'colloquio', name: 'Colloquio', color: '#10b981' },
@@ -306,6 +307,7 @@ class LifeHubDataManager {
         n.dailyNotes = (d.dailyNotes && typeof d.dailyNotes === 'object') ? d.dailyNotes : {};
         n.gcalCompleted = d.gcalCompleted || [];
         n.trash = d.trash || [];
+        n.savedTaskViews = Array.isArray(d.savedTaskViews) ? d.savedTaskViews : [];
         
         let savedFeatures = null;
         try {
@@ -474,6 +476,10 @@ class LifeHubDataManager {
             }
             if (Array.isArray(parsed.pinnedLevels) && parsed.pinnedLevels.length > 0) {
                 mergeArray(this.data.pinnedLevels, parsed.pinnedLevels);
+            }
+            if (Array.isArray(parsed.savedTaskViews) && parsed.savedTaskViews.length > 0) {
+                if (!Array.isArray(this.data.savedTaskViews)) this.data.savedTaskViews = [];
+                mergeArray(this.data.savedTaskViews, parsed.savedTaskViews);
             }
         }
         this.triggerSave();
