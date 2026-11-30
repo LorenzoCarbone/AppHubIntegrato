@@ -143,7 +143,7 @@ function renderDailyNoteInteractiveHtml(dateStr, content) {
             lineContent = lineContent.replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
             html += `
                 <div class="flex items-start gap-2 py-0.5 group">
-                    <input type="checkbox" class="task-checkbox task-checkbox-sm mt-0.5 shrink-0 cursor-pointer ${isDone ? 'checked:!bg-emerald-500 checked:!border-emerald-500' : '!border-amber-400'}" ${isDone ? 'checked' : ''} onchange="toggleDailyNoteCheck('${dateStr}', ${idx}, this.checked, event)">
+                    <input type="checkbox" class="task-checkbox task-checkbox-sm task-checkbox-note mt-0.5 shrink-0 cursor-pointer" ${isDone ? 'checked' : ''} onchange="toggleDailyNoteCheck('${dateStr}', ${idx}, this.checked, event)">
                     <span class="text-xs leading-snug break-words flex-1 cursor-pointer select-none ${isDone ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}" onclick="toggleDailyNoteCheck('${dateStr}', ${idx}, ${!isDone}, event)">${lineContent}</span>
                 </div>
             `;
@@ -523,17 +523,6 @@ function isBlockOnDate(block, dateStr) {
     return false;
 }
 
-        function toggleBlockTypeFields() {
-            const type = document.getElementById('bmType').value;
-            if(type === 'simple') {
-                document.getElementById('bmSimpleArea').classList.remove('hidden');
-                document.getElementById('bmTaskArea').classList.add('hidden');
-            } else {
-                document.getElementById('bmSimpleArea').classList.add('hidden');
-                document.getElementById('bmTaskArea').classList.remove('hidden');
-            }
-        }
-
         function toggleRecurrenceFields() {
             const isRec = document.getElementById('bmIsRecurring').checked;
             const area = document.getElementById('bmRecurrenceArea');
@@ -549,10 +538,114 @@ function isBlockOnDate(block, dateStr) {
         }
 
 let currentBlockModalSelectedIds = new Set();
+let currentBlockModalSelectedProjectIds = new Set();
+let currentBlockModalLinkerTab = null; // null | 'projects' | 'tasks'
 
 function updateBlockModalSelectedCount() {
-    const el = document.getElementById('bmSelectedTasksCount');
-    if (el) el.innerText = `${currentBlockModalSelectedIds.size} selezionate`;
+    const pBadge = document.getElementById('bmSelectedProjectsBadge');
+    const tBadge = document.getElementById('bmSelectedTasksBadge');
+    if (pBadge) {
+        pBadge.innerText = currentBlockModalSelectedProjectIds.size;
+        if (currentBlockModalSelectedProjectIds.size > 0) pBadge.classList.remove('hidden');
+        else pBadge.classList.add('hidden');
+    }
+    if (tBadge) {
+        tBadge.innerText = currentBlockModalSelectedIds.size;
+        if (currentBlockModalSelectedIds.size > 0) tBadge.classList.remove('hidden');
+        else tBadge.classList.add('hidden');
+    }
+}
+
+function renderBlockLinksPreview() {
+    updateBlockModalSelectedCount();
+    const container = document.getElementById('bmSelectedLinksPreview');
+    if (!container) return;
+
+    const projChips = Array.from(currentBlockModalSelectedProjectIds).map(pid => {
+        const ctx = typeof getContextInfo === 'function' ? getContextInfo(pid) : { name: pid, color: '#8b5cf6', icon: 'fa-folder' };
+        return `
+            <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-bold border shadow-2xs" style="color:${ctx.color}; border-color:${ctx.color}45; background-color:${ctx.color}14;">
+                <i class="fas ${ctx.icon || 'fa-folder'} text-[10px]"></i>
+                <span class="truncate max-w-[150px]">${escapeHtml(ctx.name)}</span>
+                <button type="button" onclick="unlinkBlockProject('${pid}')" class="ml-0.5 hover:opacity-70 text-[10px] leading-none px-0.5" title="Scollega">&times;</button>
+            </span>`;
+    }).join('');
+
+    const taskChips = Array.from(currentBlockModalSelectedIds).map(tid => {
+        const t = (state.data.tasks || []).find(x => x.id === tid);
+        if (!t) return '';
+        return `
+            <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shadow-2xs">
+                <i class="fas fa-check-circle text-[10px] text-blue-500"></i>
+                <span class="truncate max-w-[160px] ${t.completed ? 'line-through opacity-60' : ''}">${escapeHtml(t.title)}</span>
+                <button type="button" onclick="unlinkBlockTask('${tid}')" class="ml-0.5 hover:opacity-70 text-[10px] leading-none px-0.5" title="Scollega">&times;</button>
+            </span>`;
+    }).join('');
+
+    if (!projChips && !taskChips) {
+        container.innerHTML = `<span class="text-[11px] text-slate-400 dark:text-slate-500 italic">Nessun progetto o task collegato — puoi collegare liberamente uno o più elementi.</span>`;
+    } else {
+        container.innerHTML = projChips + taskChips;
+    }
+}
+
+function unlinkBlockProject(pid) {
+    currentBlockModalSelectedProjectIds.delete(pid);
+    renderBlockLinksPreview();
+    if (currentBlockModalLinkerTab === 'projects') {
+        renderBlockLinkerList(document.getElementById('bmLinkSearch')?.value || '');
+    }
+}
+
+function unlinkBlockTask(tid) {
+    currentBlockModalSelectedIds.delete(tid);
+    renderBlockLinksPreview();
+    if (currentBlockModalLinkerTab === 'tasks') {
+        renderBlockLinkerList(document.getElementById('bmLinkSearch')?.value || '');
+    }
+}
+
+function toggleBlockLinkerTab(tab) {
+    const body = document.getElementById('bmLinkerBody');
+    const btnP = document.getElementById('bmTabBtnProjects');
+    const btnT = document.getElementById('bmTabBtnTasks');
+    const searchEl = document.getElementById('bmLinkSearch');
+
+    if (currentBlockModalLinkerTab === tab) {
+        currentBlockModalLinkerTab = null;
+        if (body) body.classList.add('hidden');
+    } else {
+        currentBlockModalLinkerTab = tab;
+        if (body) body.classList.remove('hidden');
+        if (searchEl) {
+            searchEl.value = '';
+            searchEl.placeholder = tab === 'projects'
+                ? 'Cerca progetto, sottoprogetto o sfera...'
+                : 'Cerca task o premi Invio per crearla...';
+            setTimeout(() => searchEl.focus(), 40);
+        }
+        renderBlockLinkerList('');
+    }
+
+    if (btnP) {
+        btnP.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1.5 active:scale-95 ${currentBlockModalLinkerTab === 'projects' ? 'bg-purple-50 dark:bg-purple-950/60 border-purple-400 dark:border-purple-600 text-purple-700 dark:text-purple-200 shadow-2xs' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-purple-400'}`;
+    }
+    if (btnT) {
+        btnT.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1.5 active:scale-95 ${currentBlockModalLinkerTab === 'tasks' ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-400 dark:border-blue-600 text-blue-700 dark:text-blue-200 shadow-2xs' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400'}`;
+    }
+}
+
+function handleBlockLinkerSearchKeyDown(e, inputEl) {
+    if (e.key === 'Enter' && currentBlockModalLinkerTab === 'tasks') {
+        e.preventDefault();
+        createAndSelectBlockTask(inputEl.value);
+    }
+}
+
+function toggleBlockProjectSelection(projectId, isChecked) {
+    if (isChecked) currentBlockModalSelectedProjectIds.add(projectId);
+    else currentBlockModalSelectedProjectIds.delete(projectId);
+    renderBlockLinksPreview();
 }
 
 function createAndSelectBlockTask(title) {
@@ -561,7 +654,8 @@ function createAndSelectBlockTask(title) {
         showToast("Inserisci un titolo per la task", "warning");
         return;
     }
-    const currentEntityId = state.path.subprojId || state.path.projId || null;
+    const firstSelectedProject = Array.from(currentBlockModalSelectedProjectIds)[0] || null;
+    const currentEntityId = firstSelectedProject || state.path.subprojId || state.path.projId || state.path.sphereId || null;
     const newTask = {
         id: 't_' + Date.now(),
         title: rawTitle,
@@ -578,9 +672,10 @@ function createAndSelectBlockTask(title) {
     currentBlockModalSelectedIds.add(newTask.id);
     AppData.triggerSave();
 
-    const searchInput = document.getElementById('bmTaskSearch');
+    const searchInput = document.getElementById('bmLinkSearch');
     if (searchInput) searchInput.value = '';
-    renderBlockModalTaskList('');
+    renderBlockLinksPreview();
+    renderBlockLinkerList('');
     showToast(`Task "${rawTitle}" creata e collegata al blocco`, "success");
 }
 window.createAndSelectBlockTask = createAndSelectBlockTask;
@@ -588,16 +683,78 @@ window.createAndSelectBlockTask = createAndSelectBlockTask;
 function toggleBlockTaskSelection(taskId, isChecked) {
     if (isChecked) currentBlockModalSelectedIds.add(taskId);
     else currentBlockModalSelectedIds.delete(taskId);
-    updateBlockModalSelectedCount();
+    renderBlockLinksPreview();
+}
+
+function renderBlockLinkerList(searchQuery = '') {
+    if (currentBlockModalLinkerTab === 'projects') {
+        renderBlockModalProjectList(searchQuery);
+    } else if (currentBlockModalLinkerTab === 'tasks') {
+        renderBlockModalTaskList(searchQuery);
+    }
+}
+
+function renderBlockModalProjectList(searchQuery = '') {
+    const listEl = document.getElementById('bmLinkerList');
+    if (!listEl) return;
+
+    const q = (searchQuery || '').toLowerCase().trim();
+    const spheres = (state.data.spheres || []).filter(s => !s.archived || currentBlockModalSelectedProjectIds.has(s.id));
+    const projects = (state.data.projects || []).filter(p => !p.archived || currentBlockModalSelectedProjectIds.has(p.id));
+    const subprojects = (state.data.subprojects || []).filter(sp => !sp.archived || currentBlockModalSelectedProjectIds.has(sp.id));
+
+    let items = [];
+    spheres.forEach(s => {
+        const sMatch = !q || (s.name || '').toLowerCase().includes(q);
+        const sProjects = projects.filter(p => p.sphereId === s.id);
+        let sphereAdded = false;
+
+        if (sMatch) {
+            items.push({ id: s.id, name: s.name, color: s.color || '#64748b', icon: s.icon || 'fa-layer-group', level: 'Sfera', indent: 0 });
+            sphereAdded = true;
+        }
+
+        sProjects.forEach(p => {
+            const pMatch = !q || (p.name || '').toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q);
+            const pSubs = subprojects.filter(sp => sp.projectId === p.id);
+            const matchingSubs = pSubs.filter(sp => !q || (sp.name || '').toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q));
+
+            if (pMatch || matchingSubs.length > 0) {
+                items.push({ id: p.id, name: p.name, color: p.color || s.color || '#3b82f6', icon: p.icon || 'fa-folder', level: s.name, indent: 1 });
+                matchingSubs.forEach(sp => {
+                    items.push({ id: sp.id, name: sp.name, color: sp.color || p.color || '#6366f1', icon: sp.icon || 'fa-file-alt', level: `${s.name} / ${p.name}`, indent: 2 });
+                });
+            }
+        });
+    });
+
+    if (items.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 italic p-3 text-center">Nessun progetto trovato${q ? ' per "' + escapeHtml(q) + '"' : ''}.</p>`;
+        return;
+    }
+
+    listEl.innerHTML = items.map(it => {
+        const isChecked = currentBlockModalSelectedProjectIds.has(it.id);
+        const padLeft = it.indent === 0 ? 'pl-2' : (it.indent === 1 ? 'pl-4' : 'pl-7');
+        return `
+            <label class="flex items-center gap-2.5 p-1.5 ${padLeft} pr-2 hover:bg-white dark:hover:bg-slate-800 rounded-lg cursor-pointer transition border ${isChecked ? 'border-purple-300 dark:border-purple-700 bg-purple-50/60 dark:bg-purple-950/30' : 'border-transparent'}">
+                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500 shrink-0" value="${it.id}" ${isChecked ? 'checked' : ''} onchange="toggleBlockProjectSelection('${it.id}', this.checked)">
+                <i class="fas ${it.icon} text-xs shrink-0" style="color:${it.color}"></i>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate leading-tight">${escapeHtml(it.name)}</p>
+                    <span class="text-[9px] text-slate-400 truncate block">${escapeHtml(it.level)}</span>
+                </div>
+            </label>`;
+    }).join('');
 }
 
 function renderBlockModalTaskList(searchQuery = '') {
-    const listEl = document.getElementById('bmTaskAreaList');
+    const listEl = document.getElementById('bmLinkerList');
     if (!listEl) return;
     
     const trimmedQuery = (searchQuery || '').trim();
     const createRowHtml = trimmedQuery ? `
-        <div onclick="createAndSelectBlockTask(document.getElementById('bmTaskSearch')?.value)" class="p-2 rounded-xl border border-dashed border-blue-400 dark:border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 transition cursor-pointer flex items-center justify-between gap-2 mb-2 font-bold text-xs group active:scale-95">
+        <div onclick="createAndSelectBlockTask(document.getElementById('bmLinkSearch')?.value)" class="p-2 rounded-xl border border-dashed border-blue-400 dark:border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 transition cursor-pointer flex items-center justify-between gap-2 mb-2 font-bold text-xs group active:scale-95">
             <div class="flex items-center gap-2 min-w-0">
                 <i class="fas fa-plus-circle text-blue-500"></i>
                 <span class="truncate">Crea "${escapeHtml(trimmedQuery)}" e seleziona</span>
@@ -607,7 +764,7 @@ function renderBlockModalTaskList(searchQuery = '') {
     ` : '';
 
     // Mostra solo task attive non completate (o quelle già selezionate in precedenza per questo blocco)
-    let tasks = state.data.tasks.filter(t => !t.completed || currentBlockModalSelectedIds.has(t.id));
+    let tasks = (state.data.tasks || []).filter(t => !t.completed || currentBlockModalSelectedIds.has(t.id));
     
     if (trimmedQuery) {
         const q = trimmedQuery.toLowerCase();
@@ -621,11 +778,11 @@ function renderBlockModalTaskList(searchQuery = '') {
 
     if (tasks.length === 0) {
         listEl.innerHTML = createRowHtml + `<p class="text-xs text-slate-400 italic p-3 text-center">Nessuna task attiva trovata ${trimmedQuery ? 'per "' + escapeHtml(trimmedQuery) + '"' : ''}.</p>`;
-        updateBlockModalSelectedCount();
+        renderBlockLinksPreview();
         return;
     }
 
-    // Raggruppa ordinatamente per contesto
+    // Raggruppa ordinatamente per contesto (dando priorità ai contesti eventualmente collegati al blocco)
     const grouped = {};
     tasks.forEach(t => {
         const key = t.contextId || 'inbox';
@@ -633,14 +790,21 @@ function renderBlockModalTaskList(searchQuery = '') {
         grouped[key].push(t);
     });
 
+    const sortedKeys = Object.keys(grouped).sort((a, b) => {
+        const aSel = currentBlockModalSelectedProjectIds.has(a) ? 0 : 1;
+        const bSel = currentBlockModalSelectedProjectIds.has(b) ? 0 : 1;
+        return aSel - bSel;
+    });
+
     let html = createRowHtml;
-    for (const [key, groupTasks] of Object.entries(grouped)) {
+    for (const key of sortedKeys) {
+        const groupTasks = grouped[key];
         const ctx = getContextInfo(key === 'inbox' ? '' : key);
         html += `
             <div class="mb-2">
                 <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1 py-0.5 flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-700 mb-1">
                     <i class="fas ${ctx.icon || 'fa-folder'}" style="color:${ctx.color || '#94a3b8'}"></i>
-                    <span>${ctx.name || 'Posta in arrivo / Senza contesto'}</span>
+                    <span>${escapeHtml(ctx.name || 'Posta in arrivo / Senza contesto')}</span>
                 </div>
                 <div class="space-y-1">`;
         groupTasks.forEach(t => {
@@ -651,12 +815,12 @@ function renderBlockModalTaskList(searchQuery = '') {
             else if (t.priority === 1) priClass = '!border-blue-400 checked:!bg-blue-500 text-blue-500';
 
             html += `
-                <label class="flex items-center gap-2.5 p-1.5 px-2 hover:bg-slate-100 dark:hover:bg-slate-700/60 rounded-lg cursor-pointer transition border border-transparent hover:border-slate-200 dark:hover:border-slate-600">
+                <label class="flex items-center gap-2.5 p-1.5 px-2 hover:bg-white dark:hover:bg-slate-800 rounded-lg cursor-pointer transition border ${isChecked ? 'border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/30' : 'border-transparent'}">
                     <input type="checkbox" class="bm-task-chk w-4 h-4 rounded ${priClass} focus:ring-blue-500 shrink-0" 
                            value="${t.id}" ${isChecked ? 'checked' : ''} 
                            onchange="toggleBlockTaskSelection('${t.id}', this.checked)">
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate leading-tight">${t.title}</p>
+                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate leading-tight">${escapeHtml(t.title)}</p>
                         ${t.dueDate ? `<span class="text-[9px] text-slate-400 font-normal"><i class="far fa-calendar-alt text-[8px] mr-0.5"></i>${formatDisplayDate(t.dueDate)}</span>` : ''}
                     </div>
                 </label>`;
@@ -664,7 +828,7 @@ function renderBlockModalTaskList(searchQuery = '') {
         html += `</div></div>`;
     }
     listEl.innerHTML = html;
-    updateBlockModalSelectedCount();
+    renderBlockLinksPreview();
     return html;
 }
 
@@ -676,21 +840,32 @@ function renderBlockModalTaskList(searchQuery = '') {
             modal.classList.remove('hidden'); modal.classList.add('flex');
 
             const recNotice = document.getElementById('bmRecurringNotice');
+            currentBlockModalLinkerTab = null;
+            const linkerBody = document.getElementById('bmLinkerBody');
+            if (linkerBody) linkerBody.classList.add('hidden');
+            const btnP = document.getElementById('bmTabBtnProjects');
+            const btnT = document.getElementById('bmTabBtnTasks');
+            if (btnP) btnP.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1.5 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-purple-400 active:scale-95';
+            if (btnT) btnT.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1.5 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400 active:scale-95';
 
             if (id) {
                 const b = state.data.calendarBlocks.find(x => x.id === id);
                 if(!b) return;
                 currentBlockModalSelectedIds = new Set(b.taskIds || (b.taskId ? [b.taskId] : []));
+                currentBlockModalSelectedProjectIds = new Set(b.projectIds || (b.projectId ? [b.projectId] : []));
                 document.getElementById('bmTitle').innerHTML = '<i class="fas fa-edit text-blue-500 mr-2"></i> Modifica Blocco';
-                document.getElementById('bmType').value = b.type;
                 document.getElementById('bmCat').value = b.category || 'focus';
                 document.getElementById('bmStart').value = b.startTime;
                 document.getElementById('bmEnd').value = b.endTime;
                 document.getElementById('bmDate').value = b.isRecurring ? blockEditDate : b.date; 
                 document.getElementById('bmNotes').value = b.notes || '';
                 
-                if (b.type === 'simple') {
-                    document.getElementById('bmTextTitle').value = b.title;
+                if (typeof b.customTitle === 'string') {
+                    document.getElementById('bmTextTitle').value = b.customTitle;
+                } else if (b.type === 'simple' || (!b.taskIds?.length && !b.taskId && !b.projectIds?.length)) {
+                    document.getElementById('bmTextTitle').value = b.title || '';
+                } else {
+                    document.getElementById('bmTextTitle').value = '';
                 }
 
                 document.getElementById('bmIsRecurring').checked = b.isRecurring;
@@ -720,8 +895,8 @@ function renderBlockModalTaskList(searchQuery = '') {
                 const dupBtn = document.getElementById('bmDuplicateBtn'); if (dupBtn) dupBtn.classList.remove('hidden');
             } else {
                 currentBlockModalSelectedIds = new Set();
+                currentBlockModalSelectedProjectIds = new Set();
                 document.getElementById('bmTitle').innerHTML = '<i class="fas fa-plus-circle text-blue-500 mr-2"></i> Nuovo Blocco';
-                document.getElementById('bmType').value = 'simple';
                 document.getElementById('bmCat').value = 'focus';
                 document.getElementById('bmTextTitle').value = '';
                 document.getElementById('bmNotes').value = '';
@@ -740,11 +915,9 @@ function renderBlockModalTaskList(searchQuery = '') {
                 const dupBtn = document.getElementById('bmDuplicateBtn'); if (dupBtn) dupBtn.classList.add('hidden');
             }
 
-            const sInput = document.getElementById('bmTaskSearch');
+            const sInput = document.getElementById('bmLinkSearch');
             if (sInput) sInput.value = '';
-            renderBlockModalTaskList('');
-
-            toggleBlockTypeFields();
+            renderBlockLinksPreview();
             toggleRecurrenceFields();
             toggleRecurrenceDetails();
         }
@@ -755,28 +928,48 @@ function renderBlockModalTaskList(searchQuery = '') {
         }
 
         function saveBlock() {
-            const type = document.getElementById('bmType').value;
             const category = document.getElementById('bmCat').value;
             const start = document.getElementById('bmStart').value;
             const end = document.getElementById('bmEnd').value;
             const date = document.getElementById('bmDate').value;
             const isRec = document.getElementById('bmIsRecurring').checked;
             const notes = document.getElementById('bmNotes').value.trim();
+            const customTitle = document.getElementById('bmTextTitle').value.trim();
             
-            let title = "", taskIds = [];
-            if(type === 'simple') {
-                title = document.getElementById('bmTextTitle').value.trim();
-                if(!title) { showToast("Inserisci cosa devi fare", "error"); return; }
-            } else {
-                taskIds = Array.from(currentBlockModalSelectedIds);
-                if(taskIds.length === 0) { showToast("Seleziona almeno una task", "error"); return; }
-                if (taskIds.length === 1) {
-                    const t = state.data.tasks.find(x => x.id === taskIds[0]);
-                    title = t ? t.title : 'Task sconosciuta';
+            const taskIds = Array.from(currentBlockModalSelectedIds);
+            const projectIds = Array.from(currentBlockModalSelectedProjectIds);
+
+            if (!customTitle && taskIds.length === 0 && projectIds.length === 0) {
+                showToast("Inserisci un titolo oppure collega almeno un progetto o una task", "error");
+                return;
+            }
+
+            let title = customTitle;
+            if (!title) {
+                if (projectIds.length > 0 && taskIds.length === 0) {
+                    if (projectIds.length === 1) {
+                        const ctx = getContextInfo(projectIds[0]);
+                        title = ctx ? ctx.name : 'Progetto';
+                    } else {
+                        title = `${projectIds.length} Progetti`;
+                    }
+                } else if (taskIds.length > 0 && projectIds.length === 0) {
+                    if (taskIds.length === 1) {
+                        const t = (state.data.tasks || []).find(x => x.id === taskIds[0]);
+                        title = t ? t.title : 'Task';
+                    } else {
+                        title = `${taskIds.length} Task collegate`;
+                    }
                 } else {
-                    title = `${taskIds.length} Task collegate`;
+                    const ctx = getContextInfo(projectIds[0]);
+                    const pLabel = projectIds.length === 1 ? (ctx ? ctx.name : 'Progetto') : `${projectIds.length} Progetti`;
+                    title = `${pLabel} (+${taskIds.length} task)`;
                 }
             }
+
+            const type = (taskIds.length > 0 && projectIds.length === 0 && !customTitle)
+                ? 'task'
+                : (projectIds.length > 0 || taskIds.length > 0 ? 'linked' : 'simple');
 
             if(!start || !end || !date) { showToast("Compila orari e date", "error"); return; }
             if(start >= end) { showToast("L'orario di fine deve essere dopo l'inizio", "error"); return; }
@@ -797,7 +990,7 @@ function renderBlockModalTaskList(searchQuery = '') {
                 }
             }
 
-            const payload = { title, type, taskId: taskIds[0], taskIds, category, startTime: start, endTime: end, date, isRecurring: isRec, recurrence: recurrenceObj, notes };
+            const payload = { title, customTitle, type, taskId: taskIds[0] || null, taskIds, projectIds, category, startTime: start, endTime: end, date, isRecurring: isRec, recurrence: recurrenceObj, notes };
 
             if(blockEditId) {
                 let b = state.data.calendarBlocks.find(x => x.id === blockEditId);
@@ -954,8 +1147,8 @@ function duplicateBlock(id = null) {
             } else {
                 b.completedDates.push(dateStr);
                 // Completa tutte le task associate se non è ricorrente
-                if(b.type === 'task' && !b.isRecurring) {
-                    const tIds = b.taskIds || (b.taskId ? [b.taskId] : []);
+                const tIds = b.taskIds || (b.taskId ? [b.taskId] : []);
+                if(tIds.length > 0 && !b.isRecurring) {
                     let tasksCompleted = 0;
                     tIds.forEach(tid => {
                         const t = state.data.tasks.find(x => x.id === tid);
@@ -966,6 +1159,68 @@ function duplicateBlock(id = null) {
             }
             AppData.triggerSave(); render();
         }
+
+function navigateToCalendarContext(ctxId) {
+    if (!ctxId) return;
+    const sp = getEntity('subproject', ctxId);
+    if (sp) {
+        const p = getEntity('project', sp.projectId);
+        navigate('subproject', p ? p.sphereId : null, sp.projectId, sp.id);
+        return;
+    }
+    const p = getEntity('project', ctxId);
+    if (p) {
+        navigate('project', p.sphereId, p.id);
+        return;
+    }
+    const s = getEntity('sphere', ctxId);
+    if (s) {
+        navigate('sphere', s.id);
+    }
+}
+window.navigateToCalendarContext = navigateToCalendarContext;
+
+function renderBlockLinkedItemsHtml(b, compact = false) {
+    const pIds = b.projectIds || (b.projectId ? [b.projectId] : []);
+    const tIds = b.taskIds || (b.taskId ? [b.taskId] : []);
+    let out = '';
+
+    if (pIds.length > 0) {
+        out += `<div class="flex flex-wrap gap-1 ${compact ? 'mt-1' : 'mt-1.5'}">`;
+        pIds.forEach(pid => {
+            const ctx = typeof getContextInfo === 'function' ? getContextInfo(pid) : null;
+            if (!ctx || !ctx.name) return;
+            const padCls = compact ? 'text-[8px] px-1.5 py-0.2' : 'text-[9px] px-1.5 py-0.5';
+            out += `<span onclick="event.stopPropagation(); navigateToCalendarContext('${pid}')" class="inline-flex items-center gap-1 ${padCls} rounded-md font-bold border hover:opacity-80 transition cursor-pointer" style="color:${ctx.color}; border-color:${ctx.color}40; background-color:${ctx.color}14;" title="Apri ${escapeHtml(ctx.name)}">
+                <i class="fas ${ctx.icon || 'fa-folder'} text-[8px]"></i>
+                <span class="truncate max-w-[130px]">${escapeHtml(ctx.name)}</span>
+            </span>`;
+        });
+        out += `</div>`;
+    }
+
+    if (tIds.length > 0) {
+        const wrapCls = compact
+            ? 'mt-1 space-y-1 pl-1 border-l border-current opacity-90 overflow-y-auto max-h-full pb-1'
+            : 'mt-2 space-y-1.5 pl-1 border-l-2 border-slate-200 dark:border-slate-600/50';
+        const rowCls = compact
+            ? 'text-[9px] flex items-center gap-1.5 font-medium'
+            : 'text-[11px] flex items-center gap-2 opacity-95 text-slate-700 dark:text-slate-200';
+
+        out += `<div class="${wrapCls}">`;
+        tIds.forEach(tid => {
+            const t = (state.data.tasks || []).find(x => x.id === tid);
+            if (!t) return;
+            const cbTClass = 'task-checkbox-p' + (t.priority || 0);
+            out += `<div class="${rowCls}" onclick="event.stopPropagation()">
+                <input type="checkbox" class="task-checkbox task-checkbox-sm ${cbTClass}" ${t.completed ? 'checked' : ''} onchange="toggleTask('${t.id}')">
+                <span class="leading-tight ${compact ? 'truncate' : 'font-medium'} ${t.completed ? 'line-through opacity-50' : ''} cursor-pointer" onclick="toggleTask('${t.id}')">${escapeHtml(t.title)}</span>
+            </div>`;
+        });
+        out += `</div>`;
+    }
+    return out;
+}
 
         function renderCalendar() {
             let daysArr = [];
@@ -1079,7 +1334,7 @@ function duplicateBlock(id = null) {
                 // Filtro visualizzazione blocchi (Multi-select)
                 blocks = blocks.filter(b => {
                     if (b.isGcal) return state.ui.calFilters.gcal;
-                    if (b.type === 'task') return state.ui.calFilters.task;
+                    if (b.type === 'task' && !(b.projectIds && b.projectIds.length > 0)) return state.ui.calFilters.task;
                     if (b.category === 'focus') return state.ui.calFilters.focus;
                     if (b.category === 'routine') return state.ui.calFilters.routine;
                     if (b.category === 'break') return state.ui.calFilters.break;
@@ -1144,16 +1399,12 @@ function duplicateBlock(id = null) {
                             let isDone = b.isGcal ? (state.data.gcalCompleted && state.data.gcalCompleted.includes(b.id + '_' + dateStr)) : (b.completedDates && b.completedDates.includes(dateStr));
                             const catClass = b.isGcal ? '' : "block-" + (b.category || 'routine');
                             const gcalStyle = b.isGcal ? `border-left: 4px solid ${b.color}; background-color: ${b.color}15; color: ${b.color};` : '';
-                            let icon = b.isGcal ? 'fab fa-google' : (b.type === 'task' ? 'fas fa-link' : (b.category === 'focus' ? 'fas fa-laptop-code' : (b.category === 'break' ? 'fas fa-mug-hot' : 'fas fa-list-ul')));
+                            const hasLinks = !b.isGcal && ((b.taskIds && b.taskIds.length > 0) || !!b.taskId || (b.projectIds && b.projectIds.length > 0) || !!b.projectId);
+                            let icon = b.isGcal ? 'fab fa-google' : (hasLinks ? 'fas fa-link' : (b.category === 'focus' ? 'fas fa-laptop-code' : (b.category === 'break' ? 'fas fa-mug-hot' : 'fas fa-list-ul')));
                             const onClickAction = b.isGcal ? (b.link ? `window.open('${b.link}', '_blank')` : '') : `openBlockModal('${b.id}', '${dateStr}')`;
 
                             const overlaps = getBlockOverlaps(b, blocks);
                             const hasOverlap = overlaps.length > 0;
-
-                            const hasLinkedTasks = b.type === 'task' && b.taskIds && b.taskIds.length > 0;
-                            const isNonTaskSimple = b.type === 'simple' && (b.category === 'break' || b.category === 'routine');
-                            const hideMainCheckbox = b.isGcal || isNonTaskSimple || hasLinkedTasks;
-                            const chkHtml = hideMainCheckbox ? '' : `<input type="checkbox" class="task-checkbox min-w-[12px] min-h-[12px] w-3 h-3 shrink-0 mt-0.5 border-current checked:!bg-current checked:!border-current" style="color:inherit" ${isDone ? 'checked' : ''} onclick="event.stopPropagation(); toggleBlockCompleted('${b.id}', '${dateStr}')">`;
 
                             const parseTime = (tStr) => {
                                 if(!tStr || tStr === "Tutto il giorno") return null;
@@ -1178,21 +1429,7 @@ function duplicateBlock(id = null) {
                                 sMins = 0; 
                             }
 
-                            let extraHtml = '';
-                            if (hasLinkedTasks) {
-                                extraHtml += `<div class="mt-1 space-y-1 pl-1 border-l border-current opacity-90 overflow-y-auto max-h-full pb-1">`;
-                                b.taskIds.forEach(tid => {
-                                    const t = state.data.tasks.find(x => x.id === tid);
-                                    if(t) {
-                                        let cbTClass = "task-checkbox-p" + (t.priority || 0);
-                                        extraHtml += `<div class="text-[9px] flex items-center gap-1 font-medium" onclick="event.stopPropagation()">
-                                            <input type="checkbox" class="task-checkbox min-w-[10px] min-h-[10px] w-2.5 h-2.5 ${cbTClass}" ${t.completed ? 'checked' : ''} onclick="toggleTask('${t.id}')">
-                                            <span class="truncate ${t.completed?'line-through opacity-50':''}" onclick="toggleTask('${t.id}')">${t.title}</span>
-                                        </div>`;
-                                    }
-                                });
-                                extraHtml += `</div>`;
-                            }
+                            const extraHtml = b.isGcal ? '' : renderBlockLinkedItemsHtml(b, true);
 
                             blocksHtml += `
                                 <div class="absolute left-1.5 right-1.5 rounded-lg p-1.5 overflow-hidden border border-l-[4px] shadow-sm transition-all hover:z-20 cursor-pointer ${catClass} ${isDone ? 'opacity-50 grayscale' : ''}"
@@ -1203,7 +1440,7 @@ function duplicateBlock(id = null) {
                                         <div class="flex items-start gap-1.5 w-full">
                                             <div class="flex-1 min-w-0 flex flex-col justify-start">
                                                 <div class="font-bold text-[11px] truncate flex items-center justify-between">
-                                                    <span class="truncate"><i class="${icon} text-[9px] mr-1 opacity-80"></i>${b.title}</span>
+                                                    <span class="truncate"><i class="${icon} text-[9px] mr-1 opacity-80"></i>${escapeHtml(b.title)}</span>
                                                     ${hasOverlap ? `<i class="fas fa-exclamation-triangle text-amber-500 text-[10px] ml-1" title="Sovrapposizione oraria rilevata"></i>` : ''}
                                                 </div>
                                                 <div class="text-[9px] font-black uppercase tracking-wider opacity-70 mt-0.5 truncate">${b.startTime} - ${b.endTime}</div>
@@ -1230,37 +1467,21 @@ function duplicateBlock(id = null) {
                             let isDone = b.isGcal ? (state.data.gcalCompleted && state.data.gcalCompleted.includes(b.id + '_' + dateStr)) : (b.completedDates && b.completedDates.includes(dateStr));
                             const catClass = b.isGcal ? '' : "block-" + (b.category || 'routine');
                             const gcalStyle = b.isGcal ? `border-left: 4px solid ${b.color}; background-color: ${b.color}15; color: ${b.color};` : '';
-                            let icon = b.isGcal ? 'fab fa-google' : (b.type === 'task' ? 'fas fa-link' : (b.category === 'focus' ? 'fas fa-laptop-code' : (b.category === 'break' ? 'fas fa-mug-hot' : 'fas fa-list-ul')));
+                            const hasLinks = !b.isGcal && ((b.taskIds && b.taskIds.length > 0) || !!b.taskId || (b.projectIds && b.projectIds.length > 0) || !!b.projectId);
+                            let icon = b.isGcal ? 'fab fa-google' : (hasLinks ? 'fas fa-link' : (b.category === 'focus' ? 'fas fa-laptop-code' : (b.category === 'break' ? 'fas fa-mug-hot' : 'fas fa-list-ul')));
                             
                             const overlaps = getBlockOverlaps(b, blocks);
                             const hasOverlap = overlaps.length > 0;
                             const conflictGlow = hasOverlap ? 'calendar-conflict-glow ring-2 ring-amber-400 dark:ring-amber-500' : '';
 
                             const isBreak = !b.isGcal && b.category === 'break';
-                            const isRoutine = !b.isGcal && b.category === 'routine';
                             const pClass = isBreak ? 'p-2 py-1.5' : 'p-3';
                             const titleSize = isBreak ? 'text-xs' : 'text-sm';
                             const headSize = isBreak ? 'text-[9px]' : 'text-[10px]';
-                            
-                            const hasLinkedTasks = b.type === 'task' && b.taskIds && b.taskIds.length > 0;
 
                             let extraHtml = '';
-                            if(!isBreak) { 
-                                if(hasLinkedTasks) {
-                                    extraHtml += `<div class="mt-2 space-y-1.5 pl-1 border-l-2 border-slate-200 dark:border-slate-600/50">`;
-                                    b.taskIds.forEach(tid => {
-                                        const t = state.data.tasks.find(x => x.id === tid);
-                                        if(t) {
-                                            let cbTClass = "task-checkbox-p" + (t.priority || 0);
-
-                                            extraHtml += `<div class="text-[11px] flex items-center gap-2 opacity-95 text-slate-700 dark:text-slate-200" onclick="event.stopPropagation()">
-                                                <input type="checkbox" class="task-checkbox min-w-[14px] min-h-[14px] w-3.5 h-3.5 ${cbTClass}" ${t.completed ? 'checked' : ''} onclick="toggleTask('${t.id}')">
-                                                <span class="leading-tight ${t.completed?'line-through opacity-50':''} font-medium cursor-pointer" onclick="toggleTask('${t.id}')">${t.title}</span>
-                                            </div>`;
-                                        }
-                                    });
-                                    extraHtml += `</div>`;
-                                }
+                            if(!isBreak && !b.isGcal) { 
+                                extraHtml += renderBlockLinkedItemsHtml(b, false);
                                 if(b.notes && b.notes.trim()) {
                                     extraHtml += `<div class="text-[10px] text-slate-600 dark:text-slate-400 opacity-90 mt-2 bg-slate-100/50 dark:bg-slate-800/30 p-1.5 rounded whitespace-pre-wrap leading-tight max-h-20 overflow-y-auto"><i class="fas fa-align-left mr-1.5 opacity-50"></i>${escapeHtml(b.notes)}</div>`;
                                 }
@@ -1282,7 +1503,7 @@ function duplicateBlock(id = null) {
                                                 ${b.isRecurring ? `<i class="fas fa-sync-alt text-[9px] opacity-60"></i>` : ''}
                                             </div>
                                         </div>
-                                        <p class="font-bold ${titleSize} leading-tight word-wrap ${isDone ? 'line-through opacity-70' : ''}"><i class="${icon} text-[10px] mr-1.5 opacity-80"></i>${b.title}</p>
+                                        <p class="font-bold ${titleSize} leading-tight word-wrap ${isDone ? 'line-through opacity-70' : ''}"><i class="${icon} text-[10px] mr-1.5 opacity-80"></i>${escapeHtml(b.title)}</p>
                                         ${extraHtml}
                                     </div>
                                 </div>`;

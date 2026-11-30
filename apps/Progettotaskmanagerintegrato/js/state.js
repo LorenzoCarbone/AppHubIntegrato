@@ -342,6 +342,87 @@ window.openImportModal = openImportModal;
 window.closeImportModal = closeImportModal;
 window.executeImport = executeImport;
 
+function saveNavigationState() {
+    try {
+        const navPayload = {
+            view: state.view || 'home',
+            path: state.path || { sphereId: null, projId: null, subprojId: null },
+            activeSubpageId: (typeof activeSubpageId !== 'undefined') ? activeSubpageId : null,
+            currentNotebookTab: (typeof currentNotebookTab !== 'undefined') ? currentNotebookTab : 'active',
+            ui: {
+                tmView: state.ui.tmView || 'all',
+                calViewMode: state.ui.calViewMode || 'normal',
+                pagesViewMode: state.ui.pagesViewMode || 'table',
+                pagesGroupBy: state.ui.pagesGroupBy || 'none',
+                selectedPageSpheres: state.ui.selectedPageSpheres || [],
+                selectedPageProjects: state.ui.selectedPageProjects || [],
+                selectedPageTipologie: state.ui.selectedPageTipologie || [],
+                pageSearchQuery: state.ui.pageSearchQuery || ''
+            },
+            savedAt: Date.now()
+        };
+        localStorage.setItem('hub_nav_state', JSON.stringify(navPayload));
+    } catch (e) {}
+}
+window.saveNavigationState = saveNavigationState;
+
+function restoreNavigationState() {
+    try {
+        const raw = localStorage.getItem('hub_nav_state');
+        if (!raw) return;
+        const nav = JSON.parse(raw);
+        if (!nav || !nav.view) return;
+
+        const validViews = ['home', 'sphere', 'project', 'subproject', 'global_tasks', 'global_contacts', 'global_calendar', 'global_pages'];
+        let targetView = validViews.includes(nav.view) ? nav.view : 'home';
+        const p = nav.path || {};
+
+        let sId = (p.sphereId && getEntity('sphere', p.sphereId)) ? p.sphereId : null;
+        let pId = (p.projId && getEntity('project', p.projId)) ? p.projId : null;
+        let spId = (p.subprojId && getEntity('subproject', p.subprojId)) ? p.subprojId : null;
+
+        if (targetView === 'sphere' && !sId) targetView = 'home';
+        if (targetView === 'project' && !pId) targetView = sId ? 'sphere' : 'home';
+        if (targetView === 'subproject' && !spId) targetView = pId ? 'project' : (sId ? 'sphere' : 'home');
+
+        state.view = targetView;
+        state.path = { sphereId: sId, projId: pId, subprojId: spId };
+
+        if (typeof activeSubpageId !== 'undefined') {
+            const pageExists = nav.activeSubpageId && (state.data.pages || []).some(pg => pg.id === nav.activeSubpageId);
+            activeSubpageId = pageExists ? nav.activeSubpageId : null;
+        }
+        if (typeof currentNotebookTab !== 'undefined' && nav.currentNotebookTab) {
+            currentNotebookTab = nav.currentNotebookTab;
+        }
+        if (nav.ui && typeof nav.ui === 'object') {
+            if (nav.ui.tmView) state.ui.tmView = nav.ui.tmView;
+            if (nav.ui.calViewMode) state.ui.calViewMode = nav.ui.calViewMode;
+            if (nav.ui.pagesViewMode) state.ui.pagesViewMode = nav.ui.pagesViewMode;
+            if (nav.ui.pagesGroupBy) state.ui.pagesGroupBy = nav.ui.pagesGroupBy;
+            if (Array.isArray(nav.ui.selectedPageSpheres)) state.ui.selectedPageSpheres = nav.ui.selectedPageSpheres;
+            if (Array.isArray(nav.ui.selectedPageProjects)) state.ui.selectedPageProjects = nav.ui.selectedPageProjects;
+            if (Array.isArray(nav.ui.selectedPageTipologie)) state.ui.selectedPageTipologie = nav.ui.selectedPageTipologie;
+            if (typeof nav.ui.pageSearchQuery === 'string') state.ui.pageSearchQuery = nav.ui.pageSearchQuery;
+        }
+
+        const headers = document.querySelectorAll('.hidden-in-tm');
+        headers.forEach(h => {
+            if(['global_tasks', 'global_calendar'].includes(state.view)) h.classList.add('hidden', 'md:flex');
+            else h.classList.remove('hidden', 'md:flex');
+        });
+
+        if (state.view === 'global_calendar' && !state.ui.calAnchorDate && typeof getSmartCalendarDefaultDate === 'function') {
+            state.ui.calSelectedDate = getSmartCalendarDefaultDate();
+        }
+
+        if (typeof history !== 'undefined' && history.replaceState) {
+            history.replaceState({ view: state.view, path: state.path }, '', window.location.href);
+        }
+    } catch (e) {}
+}
+window.restoreNavigationState = restoreNavigationState;
+
 async function navigate(view, sId=null, pId=null, spId=null, fromPopState=false) { 
     state.view = view; 
     state.path = { sphereId: sId, projId: pId, subprojId: spId }; 
@@ -363,6 +444,7 @@ async function navigate(view, sId=null, pId=null, spId=null, fromPopState=false)
         }
     }
     
+    saveNavigationState();
     render(); 
     updateMobileBottomNav();
 
@@ -391,6 +473,7 @@ if (typeof window !== 'undefined' && !window.__appHistoryPopstateAttached) {
             if (typeof closePageExportModal === 'function') closePageExportModal();
             if (typeof closeDocumentTypesModal === 'function') closeDocumentTypesModal();
             if (typeof closeImportModal === 'function') closeImportModal();
+            if (typeof closePwaGuideModal === 'function') closePwaGuideModal();
             history.pushState({ view: state.view, path: state.path }, '', window.location.href);
             return;
         }

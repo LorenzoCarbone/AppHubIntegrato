@@ -1452,6 +1452,9 @@ function createNotebookSubpage(type, entityId, initialTitle = null, initialTipol
 function openNotebookSubpage(pageId) {
     activeSubpageId = pageId;
     currentNotebookTab = 'pages';
+    if (typeof history !== 'undefined' && history.pushState) {
+        history.pushState({ view: state.view, path: state.path, activeSubpageId: pageId }, '', window.location.href);
+    }
     render();
 }
 

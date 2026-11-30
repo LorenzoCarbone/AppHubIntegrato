@@ -47,32 +47,53 @@ class LifeHubDataManager {
     isConfigured() { return this.supabaseUrl.length > 0 && this.anonKey.length > 0; }
 
     async initialize() {
+        const isFirstBoot = !window.__appDataInitializedOnce;
+        window.__appDataInitializedOnce = true;
+
         if (!this.isConfigured()) {
-            this.loadLocal();
+            this.loadLocal(true);
+            if (isFirstBoot && typeof restoreNavigationState === 'function') restoreNavigationState();
+            render();
             return;
         }
         const btn = document.getElementById('syncBtn');
         if(btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin text-base"></i>';
-        
-        try {
-            const res = await fetch(`${this.supabaseUrl}/rest/v1/app_states?app_name=eq.life_hub&select=data`, {
-                headers: { 'apikey': this.anonKey, 'Authorization': `Bearer ${this.anonKey}` },
-                cache: 'no-store'
-            });
-            if (!res.ok) throw new Error("Errore API Supabase");
-            
-            const rows = await res.json();
-            if (rows && rows.length > 0) {
-                this.data = this.migrateData(rows[0].data);
-                this.saveLocal();
-            } else {
-                this.pushToCloud();
+
+        const pendingSyncTs = localStorage.getItem('hub_pending_cloud_sync');
+        const hasLocalCopy = !!localStorage.getItem('hub_local_data');
+
+        if (pendingSyncTs && hasLocalCopy) {
+            // Ci sono modifiche locali non ancora sincronizzate su Supabase (es. app sospesa durante scrittura)
+            this.loadLocal(true);
+            if (isFirstBoot && typeof restoreNavigationState === 'function') restoreNavigationState();
+            render();
+            try {
+                await this.pushToCloud();
+            } catch(e) { console.error("Pending sync flush error:", e); }
+        } else {
+            try {
+                const res = await fetch(`${this.supabaseUrl}/rest/v1/app_states?app_name=eq.life_hub&select=data`, {
+                    headers: { 'apikey': this.anonKey, 'Authorization': `Bearer ${this.anonKey}` },
+                    cache: 'no-store'
+                });
+                if (!res.ok) throw new Error("Errore API Supabase");
+                
+                const rows = await res.json();
+                if (rows && rows.length > 0) {
+                    this.data = this.migrateData(rows[0].data);
+                    this.saveLocal();
+                } else {
+                    this.pushToCloud();
+                }
+                if(btn) btn.innerHTML = '<i class="fas fa-check text-green-500 text-base"></i>';
+            } catch (error) {
+                console.error("Supabase Load Error:", error);
+                this.loadLocal(true); 
+                if(btn) btn.innerHTML = '<i class="fas fa-exclamation-triangle text-amber-500 text-base"></i>';
             }
-            if(btn) btn.innerHTML = '<i class="fas fa-check text-green-500 text-base"></i>';
-        } catch (error) {
-            console.error("Supabase Load Error:", error);
-            this.loadLocal(); 
-            if(btn) btn.innerHTML = '<i class="fas fa-exclamation-triangle text-amber-500 text-base"></i>';
+            if (isFirstBoot && typeof restoreNavigationState === 'function') {
+                restoreNavigationState();
+            }
         }
         
         // Se Google Calendar è configurato, carica gli eventi all'avvio
@@ -224,6 +245,7 @@ class LifeHubDataManager {
 
     triggerSave() {
         this.saveLocal();
+        localStorage.setItem('hub_pending_cloud_sync', String(Date.now()));
         if (this.saveTimeout) clearTimeout(this.saveTimeout);
         this.saveTimeout = setTimeout(() => { this.pushToCloud(); }, 2500);
     }
@@ -231,6 +253,7 @@ class LifeHubDataManager {
     async pushToCloud() {
         if (!this.isConfigured() || this.isSyncing) return;
         this.isSyncing = true;
+        const syncStartTs = localStorage.getItem('hub_pending_cloud_sync') || '';
         const btn = document.getElementById('syncBtn');
         if(btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin text-base"></i>';
 
@@ -246,6 +269,9 @@ class LifeHubDataManager {
                 body: JSON.stringify({ app_name: 'life_hub', data: this.data })
             });
             if (!res.ok) throw new Error("Supabase Push failed");
+            if (localStorage.getItem('hub_pending_cloud_sync') === syncStartTs) {
+                localStorage.removeItem('hub_pending_cloud_sync');
+            }
             if(btn) btn.innerHTML = '<i class="fas fa-check text-green-500 text-base"></i>';
         } catch (error) {
             console.error("Supabase Save Error:", error);
@@ -256,11 +282,11 @@ class LifeHubDataManager {
         }
     }
 
-    loadLocal() {
+    loadLocal(skipRender = false) {
         const local = localStorage.getItem('hub_local_data');
         if (local) this.data = this.migrateData(JSON.parse(local));
         else this.data = JSON.parse(JSON.stringify(this.defaultData));
-        render();
+        if (!skipRender) render();
     }
 
     saveLocal() { localStorage.setItem('hub_local_data', JSON.stringify(this.data)); }
@@ -472,4 +498,22 @@ async function forceSync() {
     } else {
         AppData.pushToCloud(); 
     }
+}
+
+// Protezione stato e sincronizzazione automatica quando si esce dall'app / scheda in background
+if (typeof document !== 'undefined' && !window.__appLifecycleFlushAttached) {
+    window.__appLifecycleFlushAttached = true;
+    const flushStateAndSync = () => {
+        if (typeof saveNavigationState === 'function') saveNavigationState();
+        if (AppData.saveTimeout) {
+            clearTimeout(AppData.saveTimeout);
+            AppData.saveTimeout = null;
+            AppData.saveLocal();
+            AppData.pushToCloud();
+        }
+    };
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushStateAndSync();
+    });
+    window.addEventListener('pagehide', flushStateAndSync);
 }
