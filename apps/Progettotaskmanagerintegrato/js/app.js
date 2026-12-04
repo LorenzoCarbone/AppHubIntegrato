@@ -2,11 +2,28 @@
 function render() {
             renderBreadcrumbs();
             const c = document.getElementById('app-content');
-            
-            // Trigger animation re-flow
-            c.classList.remove('page-fade');
-            void c.offsetWidth;
-            c.classList.add('page-fade');
+            const viewKey = `${state.view}|${state.path?.sphereId || ''}|${state.path?.projId || ''}|${state.path?.subprojId || ''}`;
+            const isSameView = window.__lastRenderViewKey === viewKey;
+            window.__lastRenderViewKey = viewKey;
+
+            // Salva posizioni scroll & stato sidebar prima del re-render per evitare salti e sfarfallii
+            const prevWinScrollY = isSameView ? window.scrollY : 0;
+            const prevTmList = document.getElementById('tmTasksListContainer');
+            const prevTmListScroll = (isSameView && prevTmList) ? prevTmList.scrollTop : 0;
+            const prevSidebar = document.getElementById('tmSidebar');
+            const prevSidebarList = prevSidebar ? prevSidebar.querySelector('.overflow-y-auto') : null;
+            const prevSidebarSelfScroll = (isSameView && prevSidebar) ? prevSidebar.scrollTop : 0;
+            const prevSidebarScroll = (isSameView && prevSidebarList) ? prevSidebarList.scrollTop : 0;
+            const wasSidebarOpen = !!(isSameView && prevSidebar && prevSidebar.classList.contains('open'));
+
+            // Anima page-fade solo al cambio effettivo di vista (mai su global_tasks/calendar o aggiornamenti in-place)
+            if (!isSameView && !['global_tasks', 'global_calendar'].includes(state.view)) {
+                c.classList.remove('page-fade');
+                void c.offsetWidth;
+                c.classList.add('page-fade');
+            } else {
+                c.classList.remove('page-fade');
+            }
 
             if(state.view === 'home') c.innerHTML = renderDashboard();
             else if(state.view === 'sphere') c.innerHTML = renderSphere();
@@ -16,6 +33,32 @@ function render() {
             else if(state.view === 'global_contacts') c.innerHTML = renderGlobalContacts();
             else if(state.view === 'global_calendar') c.innerHTML = renderCalendar(); 
             else if(state.view === 'global_pages') c.innerHTML = renderGlobalPages(); 
+
+            if (isSameView && state.view === 'global_tasks') {
+                const newTmList = document.getElementById('tmTasksListContainer');
+                if (newTmList && prevTmListScroll > 0) newTmList.scrollTop = prevTmListScroll;
+
+                const newSidebar = document.getElementById('tmSidebar');
+                if (newSidebar) {
+                    const newSidebarList = newSidebar.querySelector('.overflow-y-auto');
+                    if (prevSidebarSelfScroll > 0) newSidebar.scrollTop = prevSidebarSelfScroll;
+                    if (newSidebarList && prevSidebarScroll > 0) newSidebarList.scrollTop = prevSidebarScroll;
+                    if (wasSidebarOpen) {
+                        const newOverlay = document.getElementById('tmOverlayInner');
+                        newSidebar.style.transition = 'none';
+                        newSidebar.classList.add('open');
+                        if (newOverlay) {
+                            newOverlay.style.transition = 'none';
+                            newOverlay.classList.add('open');
+                        }
+                        void newSidebar.offsetWidth;
+                        newSidebar.style.transition = '';
+                        if (newOverlay) newOverlay.style.transition = '';
+                    }
+                }
+            } else if (isSameView && prevWinScrollY > 0) {
+                window.scrollTo(0, prevWinScrollY);
+            }
             
             initQuillEditors(); 
             if(typeof updateMobileBottomNav === 'function') updateMobileBottomNav();
@@ -1286,7 +1329,7 @@ function generateAdvancedTasksHtml() {
                              ondragleave="onTaskDragLeave(event)" 
                              ondrop="onTaskDrop(event, '${t.id}', '${escapeNoteHtml(groupName)}')"
                              class="p-2.5 md:p-3 flex flex-col ${borderBottom} group hover:bg-slate-50 dark:hover:bg-[#202938] transition-colors border-l-[3px] ${t.completed ? 'opacity-50 grayscale' : ''}" 
-                             style="${ctxBorder}">
+                             style="touch-action: pan-y; ${ctxBorder}">
                             <div class="flex items-start gap-2.5 w-full">
                                 <div class="task-drag-handle cursor-grab active:cursor-grabbing text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-400 opacity-20 sm:opacity-0 group-hover:opacity-100 transition-opacity flex items-center pt-1 shrink-0 select-none" title="Trascina per riordinare">
                                     <i class="fas fa-grip-vertical text-xs"></i>

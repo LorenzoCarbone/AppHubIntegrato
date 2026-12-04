@@ -34,8 +34,8 @@
     let isDragging = false;
     let currentDataTransfer = null;
     let currentDropTarget = null;
-    const HOLD_DELAY_MS = 500; // 500ms di pressione continua prima di attivare il drag
-    const MOVE_THRESHOLD_PX = 9; // Più di 9px prima dei 500ms = normale scroll touch!
+    const HOLD_DELAY_MS = 550; // 550ms di pressione continua prima di attivare il drag
+    const MOVE_THRESHOLD_PX = 7; // Più di 7px prima dei 550ms = normale scroll touch!
 
     // Swipe calendario
     let calSwipeStartX = 0;
@@ -45,6 +45,15 @@
     let tmSwipeStartX = 0;
     let tmSwipeStartY = 0;
     let tmSwipeStartOnEmpty = false;
+
+    function hasScrolledAncestor(el) {
+        let cur = el && el.nodeType === 1 ? el : (el ? el.parentElement : null);
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            if (cur.scrollTop > 2) return true;
+            cur = cur.parentElement;
+        }
+        return window.scrollY > 2;
+    }
 
     function getClosestDraggable(el) {
         if (!el || !(el instanceof Element)) return null;
@@ -89,15 +98,20 @@
         const draggableEl = getClosestDraggable(e.target);
         if (!draggableEl) return;
 
-        // Se il tap è su un bottone, input, checkbox, ecc., escludiamo il drag
-        if (e.target.closest('button, input, textarea, select, a, .task-checkbox')) {
+        // Se il tap è su un bottone, input, checkbox, link o label, escludiamo il drag
+        if (e.target.closest('button, input, textarea, select, a, label, .task-checkbox')) {
+            return;
+        }
+
+        // Su una riga task (#taskRow_), su touch attiviamo il drag SOLO dalla maniglia dedicata (.task-drag-handle)
+        if (draggableEl.id && draggableEl.id.startsWith('taskRow_') && !e.target.closest('.task-drag-handle')) {
             return;
         }
 
         activeDraggable = draggableEl;
         isDragging = false;
 
-        // Avvia il timer di 500ms
+        // Avvia il timer di 550ms
         holdTimer = setTimeout(() => {
             if (!activeDraggable) return;
             isDragging = true;
@@ -229,10 +243,28 @@
         activeDraggable = null;
     }
 
+    function resetPtrIndicator() {
+        const indicator = document.getElementById('pullToRefreshIndicator');
+        if (indicator) {
+            indicator.style.transform = 'translate(-50%, -64px)';
+            indicator.style.opacity = '0';
+        }
+        ptrPulling = false;
+    }
+
     function onTouchCancel(e) {
         tmSwipeStartOnEmpty = false;
         tmSwipeStartX = 0;
         tmSwipeStartY = 0;
+        calSwipeStartX = 0;
+        calSwipeStartY = 0;
+        resetPtrIndicator();
+        if (activeSwipeTaskEl) {
+            activeSwipeTaskEl.style.transform = '';
+            activeSwipeTaskEl.style.backgroundColor = '';
+            activeSwipeTaskEl = null;
+        }
+        taskSwipeLockedOut = false;
         if (holdTimer) {
             clearTimeout(holdTimer);
             holdTimer = null;
@@ -254,6 +286,7 @@
     }
 
     // Pull-to-refresh
+    let ptrStartX = 0;
     let ptrStartY = 0;
     let ptrPulling = false;
 
@@ -261,38 +294,59 @@
     let taskSwipeStartX = 0;
     let taskSwipeStartY = 0;
     let activeSwipeTaskEl = null;
+    let taskSwipeLockedOut = false;
 
     function handlePtrStart(e) {
-        if (window.scrollY === 0 && e.touches.length === 1) {
-            ptrStartY = e.touches[0].clientY;
+        if (e.touches.length !== 1) {
+            ptrPulling = false;
+            activeSwipeTaskEl = null;
+            return;
+        }
+
+        const touch = e.touches[0];
+        const targetEl = e.target && e.target.nodeType === 1 ? e.target : null;
+
+        // Disabilita Pull-to-Refresh su task manager, calendario, modali, sidebar, elementi interattivi o container già scrollati
+        const inModalOrFixedApp = targetEl && targetEl.closest('.modal-overlay:not(.hidden), #blockModal:not(.hidden), #taskEditModal:not(.hidden), #mobileQuickAddModal:not(.hidden), #tmSidebar, #tmTasksListContainer, #calDaysContainer, [id^="taskRow_"], button, input, textarea, select, a, label, .task-checkbox, .task-drag-handle');
+        const inGlobalFixedView = typeof state !== 'undefined' && state && ['global_tasks', 'global_calendar'].includes(state.view);
+
+        if (!inModalOrFixedApp && !inGlobalFixedView && window.scrollY === 0 && !hasScrolledAncestor(targetEl)) {
+            ptrStartX = touch.clientX;
+            ptrStartY = touch.clientY;
             ptrPulling = true;
         } else {
             ptrPulling = false;
         }
 
-        // Check task swipe
-        const taskRow = e.target.closest('[id^="taskRow_"]');
-        if (taskRow && !e.target.closest('button, input, textarea, select')) {
+        // Check task swipe (solo se non tocca controlli, handle, bottoni, checkbox o modali)
+        taskSwipeLockedOut = false;
+        const taskRow = targetEl ? targetEl.closest('[id^="taskRow_"]') : null;
+        if (taskRow && !targetEl.closest('button, input, textarea, select, a, label, .task-checkbox, .task-drag-handle, .modal-overlay')) {
             activeSwipeTaskEl = taskRow;
-            taskSwipeStartX = e.touches[0].clientX;
-            taskSwipeStartY = e.touches[0].clientY;
+            taskSwipeStartX = touch.clientX;
+            taskSwipeStartY = touch.clientY;
         } else {
             activeSwipeTaskEl = null;
         }
     }
 
     function handlePtrMove(e) {
-        if (ptrPulling && e.touches.length === 1) {
-            const currentY = e.touches[0].clientY;
-            const diff = currentY - ptrStartY;
-            if (diff > 20 && window.scrollY === 0) {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+
+        if (ptrPulling) {
+            const diffY = touch.clientY - ptrStartY;
+            const diffX = Math.abs(touch.clientX - ptrStartX);
+            if (diffY < 0 || diffX > 25 || window.scrollY > 0 || hasScrolledAncestor(e.target)) {
+                resetPtrIndicator();
+            } else if (diffY > 36 && diffY > diffX * 2.5) {
                 const indicator = document.getElementById('pullToRefreshIndicator');
                 const text = document.getElementById('pullToRefreshText');
                 if (indicator) {
-                    const translateY = Math.min(diff * 0.45, 60);
+                    const translateY = Math.min((diffY - 20) * 0.45, 60);
                     indicator.style.transform = `translate(-50%, ${translateY}px)`;
                     indicator.style.opacity = '1';
-                    if (diff > 85 && text) {
+                    if (diffY > 135 && text) {
                         text.textContent = 'Rilascia per sincronizzare';
                     } else if (text) {
                         text.textContent = 'Trascina per sincronizzare';
@@ -301,19 +355,23 @@
             }
         }
 
-        // Task swipe visual feedback
-        if (activeSwipeTaskEl && e.touches.length === 1) {
-            const currentX = e.touches[0].clientX;
-            const diffX = currentX - taskSwipeStartX;
-            const diffY = Math.abs(e.touches[0].clientY - taskSwipeStartY);
-            if (Math.abs(diffX) > 20 && Math.abs(diffX) > diffY * 1.5) {
+        // Task swipe visual feedback (con blocco immediato se l'utente sta scrollando in verticale)
+        if (activeSwipeTaskEl && !isDragging && !taskSwipeLockedOut) {
+            const diffX = touch.clientX - taskSwipeStartX;
+            const diffY = Math.abs(touch.clientY - taskSwipeStartY);
+            if (diffY > 10 && Math.abs(diffX) < 40) {
+                taskSwipeLockedOut = true;
+                activeSwipeTaskEl.style.transform = '';
+                activeSwipeTaskEl.style.backgroundColor = '';
+                activeSwipeTaskEl = null;
+                return;
+            }
+            if (Math.abs(diffX) > 40 && Math.abs(diffX) > diffY * 2.2) {
                 if (diffX > 0) {
-                    // Swipe verso destra: completa
-                    activeSwipeTaskEl.style.transform = `translateX(${Math.min(diffX * 0.5, 70)}px)`;
+                    activeSwipeTaskEl.style.transform = `translateX(${Math.min((diffX - 40) * 0.55, 70)}px)`;
                     activeSwipeTaskEl.style.backgroundColor = 'rgba(16, 185, 129, 0.12)';
                 } else {
-                    // Swipe verso sinistra: modifica/elimina
-                    activeSwipeTaskEl.style.transform = `translateX(${Math.max(diffX * 0.5, -70)}px)`;
+                    activeSwipeTaskEl.style.transform = `translateX(${Math.max((diffX + 40) * 0.55, -70)}px)`;
                     activeSwipeTaskEl.style.backgroundColor = 'rgba(59, 130, 246, 0.12)';
                 }
             }
@@ -324,8 +382,9 @@
         if (ptrPulling) {
             const touch = e.changedTouches ? e.changedTouches[0] : null;
             if (touch) {
-                const diff = touch.clientY - ptrStartY;
-                if (diff > 85 && window.scrollY === 0) {
+                const diffY = touch.clientY - ptrStartY;
+                const diffX = Math.abs(touch.clientX - ptrStartX);
+                if (diffY > 135 && diffY > diffX * 2.5 && window.scrollY === 0) {
                     const text = document.getElementById('pullToRefreshText');
                     if (text) text.textContent = 'Sincronizzazione in corso...';
                     if (typeof triggerHaptic === 'function') triggerHaptic('medium');
@@ -340,42 +399,38 @@
                     }
                 }
             }
-            const indicator = document.getElementById('pullToRefreshIndicator');
-            if (indicator) {
-                indicator.style.transform = 'translate(-50%, -64px)';
-                indicator.style.opacity = '0';
-            }
-            ptrPulling = false;
+            resetPtrIndicator();
         }
 
-        // Complete task swipe
-        if (activeSwipeTaskEl && e.changedTouches && e.changedTouches.length > 0) {
+        // Complete task swipe (richiede swipe intenzionale netto > 110px)
+        if (activeSwipeTaskEl && !isDragging && !taskSwipeLockedOut && e.changedTouches && e.changedTouches.length > 0) {
             const diffX = e.changedTouches[0].clientX - taskSwipeStartX;
             const diffY = Math.abs(e.changedTouches[0].clientY - taskSwipeStartY);
             const taskId = activeSwipeTaskEl.id.replace('taskRow_', '');
             
-            if (Math.abs(diffX) > 65 && Math.abs(diffX) > diffY * 1.4) {
+            if (Math.abs(diffX) > 110 && Math.abs(diffX) > diffY * 2.2) {
                 if (diffX > 0) {
-                    // Swipe destra -> toggle task
                     if (typeof toggleTask === 'function') toggleTask(taskId);
                 } else {
-                    // Swipe sinistra -> edit task
                     if (typeof editTask === 'function') editTask(taskId);
                 }
             }
-
+        }
+        if (activeSwipeTaskEl) {
             activeSwipeTaskEl.style.transform = '';
             activeSwipeTaskEl.style.backgroundColor = '';
             activeSwipeTaskEl = null;
         }
+        taskSwipeLockedOut = false;
     }
 
     document.addEventListener('touchstart', handlePtrStart, { passive: true });
     document.addEventListener('touchmove', handlePtrMove, { passive: true });
     document.addEventListener('touchend', handlePtrEnd, { passive: true });
+    document.addEventListener('touchcancel', resetPtrIndicator, { passive: true });
 
     document.addEventListener('touchstart', onTouchStart, { passive: true });
-    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchmove', onTouchMove, { passive: true });
     document.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('touchcancel', onTouchCancel, { passive: true });
 

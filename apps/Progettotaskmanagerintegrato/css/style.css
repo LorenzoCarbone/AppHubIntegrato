@@ -1,6 +1,12 @@
+html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
 body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s; }
-        .panel { border-radius: 12px; overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-        .panel-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); cursor: pointer; }
+        .panel { border-radius: 12px; overflow: hidden; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+        @media (hover: hover) {
+            .panel-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); cursor: pointer; }
+        }
+        @media (hover: none) {
+            .panel-hover:hover { cursor: pointer; }
+        }
         
         /* Animazioni Globali */
         .page-fade { animation: pageFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
@@ -230,12 +236,15 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helve
         .dark .input-base:focus { border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa; }
         .input-base:focus { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
         
-        .tm-nav-item { padding: 0.75rem 1rem; border-radius: 8px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; font-weight: 600; color: #475569; margin-bottom: 0.2rem; }
+        .tm-nav-item { padding: 0.75rem 1rem; border-radius: 8px; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; font-weight: 600; color: #475569; margin-bottom: 0.2rem; touch-action: manipulation; }
         .dark .tm-nav-item { color: #cbd5e1; }
-        .dark .tm-nav-item:hover { background-color: rgba(255,255,255,0.05); transform: translateX(3px); }
-        .tm-nav-item:hover { background-color: rgba(0,0,0,0.03); transform: translateX(3px); }
+        @media (hover: hover) {
+            .dark .tm-nav-item:hover { background-color: rgba(255,255,255,0.05); transform: translateX(3px); }
+            .tm-nav-item:hover { background-color: rgba(0,0,0,0.03); transform: translateX(3px); }
+        }
         .dark .tm-nav-item.active { background-color: rgba(59, 130, 246, 0.15); color: #93c5fd; }
         .tm-nav-item.active { background-color: #e0f2fe; color: #0284c7; }
+        #tmTasksListContainer, #tmSidebar, .tm-sidebar-mobile { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 
         .ql-toolbar.ql-snow { border: none !important; border-bottom: 1px solid #e2e8f0 !important; background: transparent; padding: 8px 0 !important; }
         .dark .ql-toolbar.ql-snow { border-bottom-color: #475569 !important; }
@@ -706,6 +715,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helve
             box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.25), 0 8px 10px -6px rgba(59, 130, 246, 0.25) !important;
             z-index: 50 !important;
             opacity: 0.92 !important;
+            touch-action: none !important;
             transition: transform 0.15s ease, box-shadow 0.15s ease !important;
         }
 
