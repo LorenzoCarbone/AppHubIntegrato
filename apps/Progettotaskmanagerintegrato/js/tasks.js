@@ -71,7 +71,7 @@ function addTaskFromGlobalMobile() {
     if (pIn) pIn.value = '0';
     closeMobileQuickAdd();
     showToast("Task creata con successo", "success");
-    AppData.triggerSave(); render();
+    AppData.triggerSave(true); render();
 }
 
 function toggleTmSidebar() {
@@ -193,44 +193,47 @@ function toggleTask(id) {
     const prevCompleted = t.completed;
     const taskEl = document.getElementById('taskRow_' + id);
     if(taskEl && !t.completed) taskEl.classList.add('task-completing-anim');
-    
-    setTimeout(() => {
-        t.completed = !prevCompleted; 
-        if (t.completed) {
-            triggerHaptic('success');
-            // Gestione ricorrenza automatica
-            if (t.recurrence && t.recurrence.frequency && t.recurrence.frequency !== 'none') {
-                const nextDate = calculateNextRecurrenceDate(t.dueDate, t.recurrence);
-                const nextTask = {
-                    id: 't_' + Date.now(),
-                    title: t.title,
-                    completed: false,
-                    priority: t.priority,
-                    dueDate: nextDate,
-                    startDate: '',
-                    contextId: t.contextId,
-                    recurrence: { ...t.recurrence },
-                    estimatedMinutes: t.estimatedMinutes || 0,
-                    spentMinutes: 0,
-                    subtasks: (t.subtasks || []).map(st => ({ id: 'st_' + Date.now() + '_' + Math.random().toString(36).substr(2, 3), title: st.title, completed: false }))
-                };
-                state.data.tasks.push(nextTask);
-                showToast(`Task completata! Prossima ricorrenza creata per il ${formatDisplayDate(nextDate)}`, "success");
-            }
-        }
-        
-        if (typeof UndoManager !== 'undefined') {
-            UndoManager.push({
-                label: `${t.completed ? 'Completata' : 'Riaperta'}: ${t.title}`,
-                undo: () => {
-                    t.completed = prevCompleted;
-                }
-            });
-        }
 
-        AppData.triggerSave(); 
+    // Applica e salva subito in modo sincrono così un cambio scheda/uscita immediata non perde lo stato
+    t.completed = !prevCompleted;
+    if (t.completed) {
+        triggerHaptic('success');
+        if (t.recurrence && t.recurrence.frequency && t.recurrence.frequency !== 'none') {
+            const nextDate = calculateNextRecurrenceDate(t.dueDate, t.recurrence);
+            const nextTask = {
+                id: 't_' + Date.now(),
+                title: t.title,
+                completed: false,
+                priority: t.priority,
+                dueDate: nextDate,
+                startDate: '',
+                contextId: t.contextId,
+                recurrence: { ...t.recurrence },
+                estimatedMinutes: t.estimatedMinutes || 0,
+                spentMinutes: 0,
+                subtasks: (t.subtasks || []).map(st => ({ id: 'st_' + Date.now() + '_' + Math.random().toString(36).substr(2, 3), title: st.title, completed: false }))
+            };
+            state.data.tasks.push(nextTask);
+            showToast(`Task completata! Prossima ricorrenza creata per il ${formatDisplayDate(nextDate)}`, "success");
+        }
+    }
+
+    if (typeof UndoManager !== 'undefined') {
+        UndoManager.push({
+            label: `${t.completed ? 'Completata' : 'Riaperta'}: ${t.title}`,
+            undo: () => {
+                t.completed = prevCompleted;
+            }
+        });
+    }
+
+    AppData.triggerSave(true);
+
+    if (taskEl && !prevCompleted) {
+        setTimeout(() => { render(); }, 220);
+    } else {
         render();
-    }, taskEl && !prevCompleted ? 250 : 0);
+    }
 }
 
 function editTask(id) { 
@@ -395,7 +398,7 @@ function saveTaskModal() {
 
     t.notes = document.getElementById('temNotes').value.trim();
 
-    AppData.triggerSave();
+    AppData.triggerSave(true);
     closeTaskModal();
     showToast("Task aggiornata con successo", "success");
 

@@ -11,10 +11,23 @@ class LifeHubDataManager {
         this.lastGCalError = null;
         
         this.saveTimeout = null;
+        this.retryTimeout = null;
         this.isSyncing = false;
+        this.pendingRepush = false;
+        this.retryAttempt = 0;
+        this.lastToastErrorAt = 0;
+        this.deviceId = localStorage.getItem('hub_device_id');
+        if (!this.deviceId) {
+            this.deviceId = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+            try { localStorage.setItem('hub_device_id', this.deviceId); } catch(e) {}
+        }
+        this.lastSyncedAt = parseInt(localStorage.getItem('hub_last_synced_at') || '0', 10) || 0;
         
         this.defaultData = {
             version: "5.1",
+            _updatedAt: 0,
+            _deviceId: this.deviceId,
+            _deletedIds: {},
             spheres: [], projects: [], subprojects: [], tasks: [], contacts: [],
             calendarBlocks: [],
             dailyNotes: {},
@@ -47,54 +60,186 @@ class LifeHubDataManager {
 
     isConfigured() { return this.supabaseUrl.length > 0 && this.anonKey.length > 0; }
 
+    updateSyncStatusUI(status) {
+        const btn = document.getElementById('syncBtn');
+        if (btn) {
+            if (status === 'syncing') btn.innerHTML = '<i class="fas fa-spinner fa-spin text-base"></i>';
+            else if (status === 'synced') btn.innerHTML = '<i class="fas fa-check text-green-500 text-base"></i>';
+            else if (status === 'pending') btn.innerHTML = '<i class="fas fa-cloud-upload-alt text-amber-500 text-base" title="Salvataggio cloud in coda"></i>';
+            else if (status === 'error') btn.innerHTML = '<i class="fas fa-exclamation-triangle text-red-500 text-base" title="Errore sync cloud - riprovo"></i>';
+            else btn.innerHTML = '<i class="fas fa-cloud-sync text-base"></i>';
+        }
+        const mobileBadge = document.getElementById('mobileSyncStatusDot');
+        if (mobileBadge) {
+            mobileBadge.className = status === 'error'
+                ? 'w-2 h-2 rounded-full bg-red-500 inline-block ml-1 animate-pulse'
+                : (status === 'pending' || status === 'syncing'
+                    ? 'w-2 h-2 rounded-full bg-amber-400 inline-block ml-1 animate-pulse'
+                    : 'hidden');
+        }
+    }
+
+    markDeleted(id) {
+        if (!id) return;
+        if (!this.data._deletedIds || typeof this.data._deletedIds !== 'object') this.data._deletedIds = {};
+        this.data._deletedIds[id] = Date.now();
+        const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        Object.keys(this.data._deletedIds).forEach(k => {
+            if ((this.data._deletedIds[k] || 0) < cutoff) delete this.data._deletedIds[k];
+        });
+    }
+
+    unmarkDeleted(id) {
+        if (!id || !this.data._deletedIds) return;
+        delete this.data._deletedIds[id];
+    }
+
+    mergeStates(localRaw, remoteRaw, opts = {}) {
+        const preferLocal = opts.preferLocal !== false;
+        const local = this.migrateData(localRaw || {});
+        const remote = this.migrateData(remoteRaw || {});
+        const merged = this.migrateData(preferLocal ? local : remote);
+
+        const localDel = local._deletedIds || {};
+        const remoteDel = remote._deletedIds || {};
+        const mergedDel = {};
+        const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        new Set([...Object.keys(localDel), ...Object.keys(remoteDel)]).forEach(id => {
+            const ts = Math.max(localDel[id] || 0, remoteDel[id] || 0);
+            if (ts >= cutoff) mergedDel[id] = ts;
+        });
+
+        const mergeCollection = (localArr, remoteArr) => {
+            const map = new Map();
+            const primary = preferLocal ? (localArr || []) : (remoteArr || []);
+            const secondary = preferLocal ? (remoteArr || []) : (localArr || []);
+
+            primary.forEach(item => {
+                if (item && item.id && !mergedDel[item.id]) {
+                    map.set(item.id, JSON.parse(JSON.stringify(item)));
+                }
+            });
+            secondary.forEach(item => {
+                if (!item || !item.id || mergedDel[item.id]) return;
+                if (!map.has(item.id)) {
+                    map.set(item.id, JSON.parse(JSON.stringify(item)));
+                }
+            });
+            return Array.from(map.values());
+        };
+
+        merged.spheres = mergeCollection(local.spheres, remote.spheres);
+        merged.projects = mergeCollection(local.projects, remote.projects);
+        merged.subprojects = mergeCollection(local.subprojects, remote.subprojects);
+        merged.tasks = mergeCollection(local.tasks, remote.tasks);
+        merged.contacts = mergeCollection(local.contacts, remote.contacts);
+        merged.calendarBlocks = mergeCollection(local.calendarBlocks, remote.calendarBlocks);
+        merged.pages = mergeCollection(local.pages, remote.pages);
+        merged.savedTaskViews = mergeCollection(local.savedTaskViews, remote.savedTaskViews);
+        merged.pinnedLevels = mergeCollection(local.pinnedLevels, remote.pinnedLevels);
+        if (merged.pinnedLevels.length === 0) merged.pinnedLevels = [{ id: 'pl_default', name: 'In Evidenza' }];
+
+        // Merge dailyNotes preservando tutte le note non vuote
+        const notesMerged = { ...(preferLocal ? remote.dailyNotes : local.dailyNotes), ...(preferLocal ? local.dailyNotes : remote.dailyNotes) };
+        Object.keys(remote.dailyNotes || {}).forEach(dk => {
+            if (!notesMerged[dk] || !String(notesMerged[dk]).trim()) {
+                if (remote.dailyNotes[dk] && String(remote.dailyNotes[dk]).trim()) {
+                    notesMerged[dk] = remote.dailyNotes[dk];
+                }
+            }
+        });
+        Object.keys(local.dailyNotes || {}).forEach(dk => {
+            if (!notesMerged[dk] || !String(notesMerged[dk]).trim()) {
+                if (local.dailyNotes[dk] && String(local.dailyNotes[dk]).trim()) {
+                    notesMerged[dk] = local.dailyNotes[dk];
+                }
+            }
+        });
+        merged.dailyNotes = notesMerged;
+        merged.gcalCompleted = Array.from(new Set([...(local.gcalCompleted || []), ...(remote.gcalCompleted || [])]));
+        merged._deletedIds = mergedDel;
+        merged._updatedAt = Math.max(local._updatedAt || 0, remote._updatedAt || 0, Date.now());
+        merged._deviceId = this.deviceId;
+        return merged;
+    }
+
     async initialize() {
         const isFirstBoot = !window.__appDataInitializedOnce;
         window.__appDataInitializedOnce = true;
 
-        if (!this.isConfigured()) {
+        const hasLocalCopy = !!localStorage.getItem('hub_local_data');
+        if (hasLocalCopy) {
             this.loadLocal(true);
             if (isFirstBoot && typeof restoreNavigationState === 'function') restoreNavigationState();
             render();
+        }
+
+        if (!this.isConfigured()) {
+            if (!hasLocalCopy) {
+                this.loadLocal(true);
+                if (isFirstBoot && typeof restoreNavigationState === 'function') restoreNavigationState();
+                render();
+            }
             return;
         }
-        const btn = document.getElementById('syncBtn');
-        if(btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin text-base"></i>';
 
+        this.updateSyncStatusUI('syncing');
         const pendingSyncTs = localStorage.getItem('hub_pending_cloud_sync');
-        const hasLocalCopy = !!localStorage.getItem('hub_local_data');
 
-        if (pendingSyncTs && hasLocalCopy) {
-            // Ci sono modifiche locali non ancora sincronizzate su Supabase (es. app sospesa durante scrittura)
-            this.loadLocal(true);
-            if (isFirstBoot && typeof restoreNavigationState === 'function') restoreNavigationState();
-            render();
-            try {
-                await this.pushToCloud();
-            } catch(e) { console.error("Pending sync flush error:", e); }
-        } else {
-            try {
-                const res = await fetch(`${this.supabaseUrl}/rest/v1/app_states?app_name=eq.life_hub&select=data`, {
-                    headers: { 'apikey': this.anonKey, 'Authorization': `Bearer ${this.anonKey}` },
-                    cache: 'no-store'
-                });
-                if (!res.ok) throw new Error("Errore API Supabase");
-                
-                const rows = await res.json();
-                if (rows && rows.length > 0) {
-                    this.data = this.migrateData(rows[0].data);
+        try {
+            const res = await fetch(`${this.supabaseUrl}/rest/v1/app_states?app_name=eq.life_hub&select=data`, {
+                headers: { 'apikey': this.anonKey, 'Authorization': `Bearer ${this.anonKey}` },
+                cache: 'no-store'
+            });
+            if (!res.ok) throw new Error("Errore API Supabase (" + res.status + ")");
+
+            const rows = await res.json();
+            if (!rows || rows.length === 0) {
+                await this.pushToCloud({ skipRemoteCheck: true });
+            } else {
+                const cloudData = this.migrateData(rows[0].data);
+                const cloudUpdatedAt = cloudData._updatedAt || 0;
+                const localUpdatedAt = this.data._updatedAt || 0;
+
+                if (pendingSyncTs && hasLocalCopy) {
+                    // Ci sono modifiche locali non ancora confermate su Supabase: non sovrascriverle mai!
+                    // Se anche il cloud è cambiato da un altro dispositivo, unisci i dati in modo sicuro.
+                    if (cloudUpdatedAt > this.lastSyncedAt && cloudData._deviceId !== this.deviceId) {
+                        this.data = this.mergeStates(this.data, cloudData, { preferLocal: true });
+                    }
                     this.saveLocal();
+                    render();
+                    await this.pushToCloud({ skipRemoteCheck: true });
+                } else if (hasLocalCopy && localUpdatedAt > 0 && cloudUpdatedAt > 0 && localUpdatedAt > cloudUpdatedAt) {
+                    // Il dato locale è più recente di quello sul cloud (es. push precedente interrotto)
+                    this.data = this.mergeStates(this.data, cloudData, { preferLocal: true });
+                    this.saveLocal();
+                    render();
+                    await this.pushToCloud({ skipRemoteCheck: true });
+                } else if (hasLocalCopy && cloudUpdatedAt === 0 && localUpdatedAt > 0 && (
+                    (this.data.contacts || []).length > (cloudData.contacts || []).length ||
+                    (this.data.tasks || []).length > (cloudData.tasks || []).length
+                )) {
+                    // Cloud privo di _updatedAt e con meno elementi: unisci per non perdere contatti/task locali
+                    this.data = this.mergeStates(this.data, cloudData, { preferLocal: true });
+                    this.saveLocal();
+                    render();
+                    await this.pushToCloud({ skipRemoteCheck: true });
                 } else {
-                    this.pushToCloud();
+                    this.data = cloudData;
+                    this.lastSyncedAt = cloudUpdatedAt || Date.now();
+                    try { localStorage.setItem('hub_last_synced_at', String(this.lastSyncedAt)); } catch(e) {}
+                    this.saveLocal();
+                    if (isFirstBoot && typeof restoreNavigationState === 'function') restoreNavigationState();
                 }
-                if(btn) btn.innerHTML = '<i class="fas fa-check text-green-500 text-base"></i>';
-            } catch (error) {
-                console.error("Supabase Load Error:", error);
-                this.loadLocal(true); 
-                if(btn) btn.innerHTML = '<i class="fas fa-exclamation-triangle text-amber-500 text-base"></i>';
             }
-            if (isFirstBoot && typeof restoreNavigationState === 'function') {
-                restoreNavigationState();
-            }
+            this.updateSyncStatusUI('synced');
+        } catch (error) {
+            console.error("Supabase Load Error:", error);
+            if (!hasLocalCopy) this.loadLocal(true);
+            if (isFirstBoot && !hasLocalCopy && typeof restoreNavigationState === 'function') restoreNavigationState();
+            this.updateSyncStatusUI('error');
+            if (pendingSyncTs) this.scheduleRetryPush();
         }
         
         // Se Google Calendar è configurato, carica gli eventi all'avvio
@@ -104,7 +249,9 @@ class LifeHubDataManager {
             } catch(e) { console.error("Error fetching GCal on init:", e); }
         }
         
-        if(btn) setTimeout(() => btn.innerHTML = '<i class="fas fa-cloud-sync text-base"></i>', 2000);
+        setTimeout(() => {
+            if (!localStorage.getItem('hub_pending_cloud_sync')) this.updateSyncStatusUI('idle');
+        }, 2000);
         render();
     }
 
@@ -244,22 +391,75 @@ class LifeHubDataManager {
         return results;
     }
 
-    triggerSave() {
+    triggerSave(urgent = false) {
+        const nowTs = Date.now();
+        this.data._updatedAt = Math.max((this.data._updatedAt || 0) + 1, nowTs);
+        this.data._deviceId = this.deviceId;
         this.saveLocal();
-        localStorage.setItem('hub_pending_cloud_sync', String(Date.now()));
+        localStorage.setItem('hub_pending_cloud_sync', String(this.data._updatedAt));
+        this.updateSyncStatusUI('pending');
+
+        if (this.retryTimeout) {
+            clearTimeout(this.retryTimeout);
+            this.retryTimeout = null;
+        }
         if (this.saveTimeout) clearTimeout(this.saveTimeout);
-        this.saveTimeout = setTimeout(() => { this.pushToCloud(); }, 2500);
+        this.saveTimeout = setTimeout(() => {
+            this.saveTimeout = null;
+            this.pushToCloud();
+        }, urgent ? 150 : 650);
     }
 
-    async pushToCloud() {
-        if (!this.isConfigured() || this.isSyncing) return;
+    scheduleRetryPush() {
+        if (this.retryTimeout) clearTimeout(this.retryTimeout);
+        const delays = [5000, 15000, 30000];
+        const delay = delays[Math.min(this.retryAttempt, delays.length - 1)];
+        this.retryAttempt++;
+        this.retryTimeout = setTimeout(() => {
+            this.retryTimeout = null;
+            if (localStorage.getItem('hub_pending_cloud_sync')) {
+                this.pushToCloud();
+            }
+        }, delay);
+    }
+
+    async pushToCloud(opts = {}) {
+        if (!this.isConfigured()) return;
+        if (this.isSyncing) {
+            this.pendingRepush = true;
+            return;
+        }
         this.isSyncing = true;
-        const syncStartTs = localStorage.getItem('hub_pending_cloud_sync') || '';
-        const btn = document.getElementById('syncBtn');
-        if(btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin text-base"></i>';
+        this.updateSyncStatusUI('syncing');
 
         try {
-            const res = await fetch(`${this.supabaseUrl}/rest/v1/app_states`, {
+            // Se riprendiamo dopo errore/offline, controlla il cloud per evitare di sovrascrivere modifiche di altri dispositivi
+            if (!opts.skipRemoteCheck && !opts.fromHide && this.retryAttempt > 0) {
+                try {
+                    const checkRes = await fetch(`${this.supabaseUrl}/rest/v1/app_states?app_name=eq.life_hub&select=data`, {
+                        headers: { 'apikey': this.anonKey, 'Authorization': `Bearer ${this.anonKey}` },
+                        cache: 'no-store'
+                    });
+                    if (checkRes.ok) {
+                        const rows = await checkRes.json();
+                        if (rows && rows.length > 0 && rows[0].data) {
+                            const cloudData = this.migrateData(rows[0].data);
+                            if ((cloudData._updatedAt || 0) > this.lastSyncedAt && cloudData._deviceId !== this.deviceId) {
+                                this.data = this.mergeStates(this.data, cloudData, { preferLocal: true });
+                                this.saveLocal();
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (!this.data._updatedAt) this.data._updatedAt = Date.now();
+            this.data._deviceId = this.deviceId;
+            const syncStartTs = localStorage.getItem('hub_pending_cloud_sync') || String(this.data._updatedAt);
+            const payloadObj = { app_name: 'life_hub', data: this.data, updated_at: new Date().toISOString() };
+            const bodyStr = JSON.stringify(payloadObj);
+
+            const fetchOpts = {
                 method: 'POST',
                 headers: { 
                     'apikey': this.anonKey, 
@@ -267,35 +467,79 @@ class LifeHubDataManager {
                     'Content-Type': 'application/json',
                     'Prefer': 'resolution=merge-duplicates'
                 },
-                body: JSON.stringify({ app_name: 'life_hub', data: this.data })
-            });
-            if (!res.ok) throw new Error("Supabase Push failed");
-            if (localStorage.getItem('hub_pending_cloud_sync') === syncStartTs) {
-                localStorage.removeItem('hub_pending_cloud_sync');
+                body: bodyStr
+            };
+            if (opts.fromHide && bodyStr.length < 60000) {
+                fetchOpts.keepalive = true;
             }
-            if(btn) btn.innerHTML = '<i class="fas fa-check text-green-500 text-base"></i>';
+
+            const res = await fetch(`${this.supabaseUrl}/rest/v1/app_states?on_conflict=app_name`, fetchOpts);
+            if (!res.ok) throw new Error("Supabase Push failed (" + res.status + ")");
+
+            this.retryAttempt = 0;
+            this.lastSyncedAt = this.data._updatedAt;
+            try { localStorage.setItem('hub_last_synced_at', String(this.lastSyncedAt)); } catch(e) {}
+
+            if (!this.pendingRepush && (localStorage.getItem('hub_pending_cloud_sync') === syncStartTs || Number(localStorage.getItem('hub_pending_cloud_sync') || 0) <= this.data._updatedAt)) {
+                localStorage.removeItem('hub_pending_cloud_sync');
+                this.updateSyncStatusUI('synced');
+            } else {
+                this.updateSyncStatusUI('pending');
+            }
         } catch (error) {
             console.error("Supabase Save Error:", error);
-            if(btn) btn.innerHTML = '<i class="fas fa-times text-red-500 text-base"></i>';
+            this.updateSyncStatusUI('error');
+            if (!opts.fromHide && typeof showToast === 'function' && (Date.now() - this.lastToastErrorAt > 30000)) {
+                this.lastToastErrorAt = Date.now();
+                showToast("Salvataggio cloud in sospeso: dati al sicuro in locale, riprovo automaticamente", "error");
+            }
+            this.scheduleRetryPush();
         } finally {
             this.isSyncing = false;
-            if(btn) setTimeout(() => btn.innerHTML = '<i class="fas fa-cloud-sync text-base"></i>', 2000);
+            if (this.pendingRepush) {
+                this.pendingRepush = false;
+                this.pushToCloud({ fromHide: opts.fromHide });
+            } else {
+                setTimeout(() => {
+                    if (!localStorage.getItem('hub_pending_cloud_sync') && !this.isSyncing) {
+                        this.updateSyncStatusUI('idle');
+                    }
+                }, 2000);
+            }
         }
     }
 
     loadLocal(skipRender = false) {
         const local = localStorage.getItem('hub_local_data');
-        if (local) this.data = this.migrateData(JSON.parse(local));
-        else this.data = JSON.parse(JSON.stringify(this.defaultData));
+        if (local) {
+            try {
+                this.data = this.migrateData(JSON.parse(local));
+            } catch (e) {
+                const backup = localStorage.getItem('hub_safety_backup');
+                this.data = backup ? this.migrateData(JSON.parse(backup)) : JSON.parse(JSON.stringify(this.defaultData));
+            }
+        } else {
+            this.data = JSON.parse(JSON.stringify(this.defaultData));
+        }
         if (!skipRender) render();
     }
 
-    saveLocal() { localStorage.setItem('hub_local_data', JSON.stringify(this.data)); }
+    saveLocal() {
+        const json = JSON.stringify(this.data);
+        localStorage.setItem('hub_local_data', json);
+        const totalItems = (this.data.tasks?.length || 0) + (this.data.contacts?.length || 0) + (this.data.projects?.length || 0);
+        if (totalItems > 0) {
+            try { localStorage.setItem('hub_safety_backup', json); } catch (e) {}
+        }
+    }
 
     migrateData(d) {
         if (!d || Object.keys(d).length === 0) return JSON.parse(JSON.stringify(this.defaultData));
         let n = { 
             version: "5.1", 
+            _updatedAt: typeof d._updatedAt === 'number' ? d._updatedAt : 0,
+            _deviceId: d._deviceId || '',
+            _deletedIds: (d._deletedIds && typeof d._deletedIds === 'object') ? { ...d._deletedIds } : {},
             spheres: [], 
             projects: [], 
             subprojects: [], 
@@ -506,7 +750,7 @@ async function forceSync() {
     }
 }
 
-// Protezione stato e sincronizzazione automatica quando si esce dall'app / scheda in background
+// Protezione stato e sincronizzazione automatica quando si esce / si rientra / torna online
 if (typeof document !== 'undefined' && !window.__appLifecycleFlushAttached) {
     window.__appLifecycleFlushAttached = true;
     const flushStateAndSync = () => {
@@ -514,12 +758,25 @@ if (typeof document !== 'undefined' && !window.__appLifecycleFlushAttached) {
         if (AppData.saveTimeout) {
             clearTimeout(AppData.saveTimeout);
             AppData.saveTimeout = null;
-            AppData.saveLocal();
-            AppData.pushToCloud();
+        }
+        AppData.saveLocal();
+        if (localStorage.getItem('hub_pending_cloud_sync')) {
+            AppData.pushToCloud({ fromHide: true });
         }
     };
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') flushStateAndSync();
+        if (document.visibilityState === 'hidden') {
+            flushStateAndSync();
+        } else if (document.visibilityState === 'visible') {
+            if (localStorage.getItem('hub_pending_cloud_sync')) {
+                AppData.pushToCloud();
+            }
+        }
     });
     window.addEventListener('pagehide', flushStateAndSync);
+    window.addEventListener('online', () => {
+        if (localStorage.getItem('hub_pending_cloud_sync')) {
+            AppData.pushToCloud();
+        }
+    });
 }

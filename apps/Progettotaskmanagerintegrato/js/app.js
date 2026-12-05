@@ -412,14 +412,14 @@ function renderDashboard() {
         focusTasksHtml = `
             <div class="panel p-4 sm:p-5 bg-white dark:bg-darkpanel border border-slate-200 dark:border-darkborder rounded-2xl shadow-sm space-y-3.5">
                 <!-- Header Focus con indicatore di stato e link Task Manager -->
-                <div class="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-darkborder">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                        <h2 class="text-xs font-bold uppercase tracking-widest text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                            <i class="fas fa-crosshairs text-rose-500"></i> Focus & Urgenze del Giorno
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-darkborder">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+                        <h2 class="text-xs font-bold uppercase tracking-widest text-slate-800 dark:text-slate-100 flex items-center gap-2 truncate">
+                            <i class="fas fa-crosshairs text-rose-500 shrink-0"></i> <span class="truncate">Focus & Urgenze del Giorno</span>
                         </h2>
                     </div>
-                    <button onclick="navigate('global_tasks')" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                    <button onclick="navigate('global_tasks')" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">
                         Task Manager <i class="fas fa-arrow-right text-[10px]"></i>
                     </button>
                 </div>
@@ -1790,7 +1790,7 @@ function renderAdvancedTaskManager() {
             const isFilterActive = activeFiltersCount > 0 || state.ui.tmFilterOpen || state.ui.tmView === 'filtered' || state.ui.tmView.startsWith('tv_');
 
             return `
-                <div class="fixed inset-0 md:relative flex overflow-hidden bg-slate-50 dark:bg-darkbg md:rounded-2xl md:border border-slate-200 dark:border-darkborder md:shadow-2xl md:min-h-[85vh] z-[60] md:z-auto">
+                <div class="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:inset-auto md:relative flex overflow-hidden bg-slate-50 dark:bg-darkbg md:rounded-2xl md:border border-slate-200 dark:border-darkborder md:shadow-2xl md:min-h-[85vh] z-auto">
                     
                     <div id="tmOverlayInner" class="tm-overlay md:hidden" style="z-index: 50;" onclick="toggleTmSidebar()"></div>
 
@@ -1803,19 +1803,20 @@ function renderAdvancedTaskManager() {
                     <div class="flex-1 flex flex-col bg-[#fdfaf5] dark:bg-darkpanel overflow-hidden w-full relative">
                         
                         <!-- HEADER MOBILE & DESKTOP -->
-                        <div class="flex flex-wrap items-center justify-between gap-2.5 p-4 md:px-8 md:pt-8 md:pb-4 bg-white dark:bg-slate-800 md:bg-transparent z-10 shrink-0 border-b border-slate-200 dark:border-slate-700 md:border-none shadow-sm md:shadow-none">
-                            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                                <button onclick="toggleTmSidebar()" class="md:hidden text-slate-600 dark:text-slate-300 text-xl p-2 sm:p-1 transition rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 shrink-0"><i class="fas fa-bars"></i></button>
-                                <h2 id="tmListTitle" class="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center truncate"><i class="far fa-clipboard text-slate-400 mr-2 hidden md:inline-block"></i> ${escapeNoteHtml(listTitle)}</h2>
+                        <div class="flex items-center justify-between gap-2 px-3 py-3 md:px-8 md:pt-8 md:pb-4 bg-white dark:bg-slate-800 md:bg-transparent z-10 shrink-0 border-b border-slate-200 dark:border-slate-700 md:border-none shadow-sm md:shadow-none">
+                            <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                                <button type="button" onclick="toggleTmSidebar()" class="md:hidden w-8 h-8 rounded-lg text-slate-600 dark:text-slate-300 flex items-center justify-center transition hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 shrink-0" title="Menu Task Manager"><i class="fas fa-bars text-base"></i></button>
+                                <button type="button" onclick="navigate('home')" class="md:hidden w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-200 flex items-center justify-center transition hover:text-blue-600 active:scale-95 shrink-0" title="Torna alla Home"><i class="fas fa-home text-xs"></i></button>
+                                <h2 id="tmListTitle" class="text-base sm:text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center truncate"><i class="far fa-clipboard text-slate-400 mr-2 hidden md:inline-block"></i> ${escapeNoteHtml(listTitle)}</h2>
                             </div>
                             
-                            <div class="flex items-center gap-2 flex-1 justify-end">
+                            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                                 <button type="button" onclick="toggleTmFilterPanel()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition active:scale-95 shrink-0 ${isFilterActive ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300' : 'bg-slate-100 dark:bg-slate-800/80 border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}" title="Mostra/Nascondi Filtri Multipli">
                                     <i class="fas fa-sliders-h text-[11px]"></i>
                                     <span class="hidden sm:inline">Filtri</span>
                                     ${activeFiltersCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-teal-600 text-white font-mono">${activeFiltersCount}</span>` : ''}
                                 </button>
-                                <div class="relative w-32 sm:w-56">
+                                <div class="relative w-24 sm:w-56">
                                     <i class="fas fa-search absolute left-3 top-2.5 text-xs text-slate-400"></i>
                                     <input type="text" id="tmSearchInput" value="${state.ui.taskSearchQuery || ''}" 
                                            placeholder="Cerca..." 
@@ -1859,7 +1860,7 @@ function renderAdvancedTaskManager() {
                         </div>
 
                         <!-- LISTA TASKS SCROLLABILE -->
-                        <div id="tmTasksListContainer" class="flex-1 overflow-y-auto px-4 md:px-8 pb-28 pt-4 md:pt-0">
+                        <div id="tmTasksListContainer" class="flex-1 overflow-y-auto px-4 md:px-8 pb-10 md:pb-16 pt-4 md:pt-0">
                             ${tasksHtml}
                         </div>
                     </div>

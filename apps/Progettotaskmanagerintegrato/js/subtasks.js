@@ -59,8 +59,8 @@ function getSubtaskProgressHtml(task) {
             : 'bg-amber-500';
     
     return `
-        <div class="flex items-center gap-2 mt-1 w-full max-w-[220px]" title="${done}/${total} sottotask completate (${pct}%)">
-            <div class="flex-1 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+        <div class="flex items-center gap-2 mt-0.5 w-full max-w-[220px]" title="${done}/${total} sottotask completate (${pct}%)">
+            <div class="flex-1 h-1.5 bg-slate-200 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-600/70 rounded-full overflow-hidden">
                 <div class="${colorClass} h-full transition-all duration-300 rounded-full" style="width: ${pct}%;"></div>
             </div>
             <span class="text-[9px] font-bold text-slate-500 dark:text-slate-400 shrink-0">${done}/${total} (${pct}%)</span>

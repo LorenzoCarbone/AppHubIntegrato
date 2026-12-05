@@ -1307,8 +1307,8 @@ function renderBlockLinkedItemsHtml(b, compact = false) {
 
                 let colHeaderColor = 'text-slate-600 dark:text-slate-300';
                 let colHeaderBg = 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
-                let colContainerClass = 'calendar-col flex-col h-full pb-20 md:pb-0 transition-all';
-                let innerContainerClass = 'flex-1 overflow-y-auto px-1 no-scrollbar';
+                let colContainerClass = 'calendar-col flex-col h-full pb-4 md:pb-0 transition-all';
+                let innerContainerClass = 'flex-1 overflow-y-auto px-1 pb-24 md:pb-2 no-scrollbar';
 
                 if (isToday) {
                     colHeaderColor = 'text-emerald-600 dark:text-emerald-400';
@@ -1319,7 +1319,7 @@ function renderBlockLinkedItemsHtml(b, compact = false) {
                 } else if (isYesterday) {
                     colContainerClass += ' border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-2xl opacity-60 p-1.5';
                     colHeaderBg = 'bg-transparent border-b border-dashed border-slate-300 dark:border-slate-600 mb-2';
-                    innerContainerClass = 'flex-1 overflow-y-auto px-1 no-scrollbar mt-2';
+                    innerContainerClass = 'flex-1 overflow-y-auto px-1 pb-24 md:pb-2 no-scrollbar mt-2';
                 } else if (isMonday) {
                     colHeaderColor = 'text-purple-600 dark:text-purple-400';
                     colHeaderBg = 'bg-purple-50 dark:bg-purple-900/10 border-purple-200 dark:border-purple-800';
@@ -1512,7 +1512,7 @@ function renderBlockLinkedItemsHtml(b, compact = false) {
                     }
                 }
 
-                const mobileVisibility = isMobileTarget ? 'block md:flex' : 'hidden md:flex';
+                const mobileVisibility = isMobileTarget ? 'flex md:flex' : 'hidden md:flex';
                 return `
                     <div class="${colContainerClass} ${mobileVisibility}"
                          data-date="${dateStr}"
@@ -1622,7 +1622,7 @@ function renderBlockLinkedItemsHtml(b, compact = false) {
                         </div>
                     </div>
                     ${mobileTabsHtml}
-                    <div class="mt-4 md:mt-0 flex-1 flex flex-row gap-4 overflow-hidden h-[calc(100vh-250px)] md:h-[calc(100vh-160px)]">
+                    <div class="mt-4 md:mt-0 flex-1 flex flex-row gap-4 overflow-hidden h-[calc(100vh-14.5rem-env(safe-area-inset-bottom))] md:h-[calc(100vh-160px)]">
                         <div class="flex-1 overflow-x-auto snap-x md:snap-none h-full">
                             ${desktopColsHtml}
                         </div>

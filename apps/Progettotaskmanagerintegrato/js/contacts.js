@@ -205,7 +205,7 @@ function addContactInteraction() {
         text: textInput.value.trim()
     });
     textInput.value = '';
-    AppData.triggerSave();
+    AppData.triggerSave(true);
     renderContactInteractions(c);
     showToast("Interazione aggiunta", "success");
 }
@@ -237,17 +237,18 @@ function saveContact() {
         state.data.contacts.push({ id: 'c_'+Date.now(), ...payload, contextIds: ctxLink ? [ctxLink] : [], interactions: [] });
         showToast("Contatto salvato", "success");
     }
-    closeContactModal(); AppData.triggerSave(); render();
+    closeContactModal(); AppData.triggerSave(true); render();
 }
 
 function deleteContact() { 
     const c = state.data.contacts.find(x => x.id === contactEditId);
     if(confirm("Spostare il contatto nel cestino?")) { 
         if (c && typeof moveToTrash === 'function') moveToTrash('contact', c);
+        else if (typeof AppData !== 'undefined' && AppData.markDeleted) AppData.markDeleted(contactEditId);
         state.data.contacts = state.data.contacts.filter(x => x.id !== contactEditId); 
         closeContactModal(); 
         triggerHaptic('medium');
-        AppData.triggerSave(); 
+        AppData.triggerSave(true); 
         render(); 
     } 
 }

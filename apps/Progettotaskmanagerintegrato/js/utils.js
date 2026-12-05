@@ -88,6 +88,9 @@ const UndoManager = {
 // --- CESTINO DI RECUPERO (SOFT DELETE) ---
 function moveToTrash(type, item, contextInfo = '') {
     if (!state.data.trash) state.data.trash = [];
+    if (item && item.id && typeof AppData !== 'undefined' && AppData.markDeleted) {
+        AppData.markDeleted(item.id);
+    }
     const trashEntry = {
         trashId: 'trash_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
         type: type, // 'task' | 'project' | 'subproject' | 'block' | 'contact'
@@ -111,6 +114,9 @@ function restoreFromTrash(trashId) {
     if (idx === -1) return;
     const entry = state.data.trash[idx];
     state.data.trash.splice(idx, 1);
+    if (entry.data && entry.data.id && typeof AppData !== 'undefined' && AppData.unmarkDeleted) {
+        AppData.unmarkDeleted(entry.data.id);
+    }
     
     if (entry.type === 'task') {
         state.data.tasks.push(entry.data);

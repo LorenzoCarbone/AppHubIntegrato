@@ -590,13 +590,6 @@
             </div>
         </div>
     </div>
-                <div class="flex gap-2 ml-auto">
-                    <button onclick="closeContactModal()" class="px-4 py-2 text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition rounded-lg">Annulla</button>
-                    <button onclick="saveContact()" class="px-5 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold shadow transition active:scale-[0.98]">Salva</button>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Modale Time Block (Calendario) -->
     <div id="blockModal" class="fixed inset-0 bg-black/60 dark:bg-black/80 hidden flex justify-center items-start pt-6 md:items-center md:pt-0 backdrop-blur-sm z-50 p-3 sm:p-4 overflow-y-auto overflow-x-hidden">
@@ -1057,13 +1050,13 @@
                 </button>
             </div>
 
-            <button onclick="navigate('global_tasks')" id="bottomNavTasks" class="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition active:scale-95">
+            <button onclick="if(state.view==='global_tasks'){state.ui.tmView='all';render();}else{navigate('global_tasks');}" id="bottomNavTasks" class="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition active:scale-95">
                 <i class="fas fa-check-double text-lg mb-0.5"></i>
                 <span class="text-[10px] font-bold">Tasks</span>
             </button>
             <button onclick="openMobileMoreSheet()" id="bottomNavMore" class="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 transition active:scale-95">
                 <i class="fas fa-bars text-lg mb-0.5"></i>
-                <span class="text-[10px] font-bold">Menu</span>
+                <span class="text-[10px] font-bold flex items-center">Menu<span id="mobileSyncStatusDot" class="hidden"></span></span>
             </button>
         </div>
     </nav>
@@ -1252,17 +1245,17 @@
     </div>
 
     <!-- Moduli Applicativi Life Hub OS (Zero Setup - Funzionamento nativo via doppio clic) -->
-    <script src="js/touchManager.js?v=20261204"></script>
-    <script src="js/utils.js"></script>
-    <script src="js/data.js?v=20261130c"></script>
-    <script src="js/state.js?v=20261130c"></script>
-    <script src="js/smartInput.js"></script>
-    <script src="js/subtasks.js"></script>
-    <script src="js/tasks.js?v=20261130c"></script>
-    <script src="js/calendar.js?v=20261130c"></script>
-    <script src="js/entities.js?v=20261130c"></script>
-    <script src="js/contacts.js"></script>
-    <script src="js/pwa.js?v=20261130c"></script>
-    <script src="js/app.js?v=20261204"></script>
+    <script src="js/touchManager.js?v=20261205"></script>
+    <script src="js/utils.js?v=20261205"></script>
+    <script src="js/data.js?v=20261205"></script>
+    <script src="js/state.js?v=20261205"></script>
+    <script src="js/smartInput.js?v=20261205"></script>
+    <script src="js/subtasks.js?v=20261205"></script>
+    <script src="js/tasks.js?v=20261205"></script>
+    <script src="js/calendar.js?v=20261205"></script>
+    <script src="js/entities.js?v=20261205"></script>
+    <script src="js/contacts.js?v=20261205"></script>
+    <script src="js/pwa.js?v=20261205"></script>
+    <script src="js/app.js?v=20261205"></script>
 </body>
 </html>
