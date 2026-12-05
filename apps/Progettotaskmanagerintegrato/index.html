@@ -180,7 +180,7 @@
                 </div>
             </div>
 
-            <!-- Sezione Priorità e Contesto -->
+            <!-- Sezione Priorità, Stato e Contesto -->
             <div class="grid grid-cols-2 gap-2.5">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Priorità</label>
@@ -192,6 +192,16 @@
                     </select>
                 </div>
                 <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Stato Operativo</label>
+                    <select id="gtStatusMobile" class="input-base text-xs font-bold py-2.5 w-full bg-slate-50 dark:bg-slate-800/50">
+                        <option value="ready">⚡ Lavorabile subito</option>
+                        <option value="in_progress">▶ In corso</option>
+                        <option value="waiting">⏳ In attesa</option>
+                        <option value="blocked">🔒 Bloccata</option>
+                        <option value="backlog">📦 Backlog / Parcheggio</option>
+                    </select>
+                </div>
+                <div class="col-span-2">
                     <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Contesto</label>
                     <div id="mobileCtxContainer"></div>
                 </div>
@@ -412,7 +422,35 @@
                     </div>
                 </div>
 
-                <!-- 2. Sezione Pianificazione & Date -->
+                <!-- 2. Stato Operativo -->
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
+                    <input type="hidden" id="temWorkStatus" value="ready">
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fas fa-traffic-light text-emerald-500"></i> Stato Operativo
+                    </label>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                        <button type="button" data-status="ready" onclick="selectEditModalWorkStatus('ready')" class="tem-status-pill px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <i class="fas fa-bolt text-emerald-500 text-[10px]"></i><span>Pronta</span>
+                        </button>
+                        <button type="button" data-status="in_progress" onclick="selectEditModalWorkStatus('in_progress')" class="tem-status-pill px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <i class="fas fa-play-circle text-blue-500 text-[10px]"></i><span>In corso</span>
+                        </button>
+                        <button type="button" data-status="waiting" onclick="selectEditModalWorkStatus('waiting')" class="tem-status-pill px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <i class="fas fa-hourglass-half text-amber-500 text-[10px]"></i><span>In attesa</span>
+                        </button>
+                        <button type="button" data-status="blocked" onclick="selectEditModalWorkStatus('blocked')" class="tem-status-pill px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <i class="fas fa-ban text-rose-500 text-[10px]"></i><span>Bloccata</span>
+                        </button>
+                        <button type="button" data-status="backlog" onclick="selectEditModalWorkStatus('backlog')" class="tem-status-pill col-span-2 sm:col-span-1 px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <i class="fas fa-archive text-slate-400 text-[10px]"></i><span>Backlog</span>
+                        </button>
+                    </div>
+                    <div id="temStatusNoteWrap" class="hidden pt-1">
+                        <input type="text" id="temStatusNote" class="input-base text-xs py-2 w-full bg-white dark:bg-darkpanel border-amber-200 dark:border-amber-800/60" placeholder="Chi o cosa stai aspettando? (es. Risposta da Marco, firma documento...)">
+                    </div>
+                </div>
+
+                <!-- 3. Sezione Pianificazione & Date -->
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
@@ -1300,17 +1338,17 @@
     </div>
 
     <!-- Moduli Applicativi Life Hub OS (Zero Setup - Funzionamento nativo via doppio clic) -->
-    <script src="js/touchManager.js?v=20261205b"></script>
-    <script src="js/utils.js?v=20261205b"></script>
-    <script src="js/data.js?v=20261205b"></script>
-    <script src="js/state.js?v=20261205b"></script>
-    <script src="js/smartInput.js?v=20261205b"></script>
-    <script src="js/subtasks.js?v=20261205b"></script>
-    <script src="js/tasks.js?v=20261205b"></script>
-    <script src="js/calendar.js?v=20261205b"></script>
-    <script src="js/entities.js?v=20261205b"></script>
-    <script src="js/contacts.js?v=20261205b"></script>
-    <script src="js/pwa.js?v=20261205b"></script>
-    <script src="js/app.js?v=20261205b"></script>
+    <script src="js/touchManager.js?v=20261205c"></script>
+    <script src="js/utils.js?v=20261205c"></script>
+    <script src="js/data.js?v=20261205c"></script>
+    <script src="js/state.js?v=20261205c"></script>
+    <script src="js/smartInput.js?v=20261205c"></script>
+    <script src="js/subtasks.js?v=20261205c"></script>
+    <script src="js/tasks.js?v=20261205c"></script>
+    <script src="js/calendar.js?v=20261205c"></script>
+    <script src="js/entities.js?v=20261205c"></script>
+    <script src="js/contacts.js?v=20261205c"></script>
+    <script src="js/pwa.js?v=20261205c"></script>
+    <script src="js/app.js?v=20261205c"></script>
 </body>
 </html>

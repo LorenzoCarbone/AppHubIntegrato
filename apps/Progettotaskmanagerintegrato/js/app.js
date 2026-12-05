@@ -336,11 +336,13 @@ function renderDashboard() {
     const uncompletedTasks = (state.data.tasks || []).filter(t => !t.completed);
     // In Scadenza Oggi: mostra tutte le task in scadenza oggi, indipendentemente dalla data di attivazione
     const todayTasks = uncompletedTasks.filter(t => t.dueDate === todayIso);
-    // Massima Priorità (P3): esclude le task non ancora attivate (startDate futura)
-    const highPriTasks = uncompletedTasks.filter(t => t.priority === 3 && !(t.startDate && t.startDate > todayIso));
+    // Massima Priorità (P3): mostra le P3 attive e lavorabili subito / in corso (esclude future, in attesa, bloccate, backlog)
+    const allActiveP3 = uncompletedTasks.filter(t => t.priority === 3 && !(t.startDate && t.startDate > todayIso));
+    const highPriTasks = allActiveP3.filter(t => isTaskActionable(t));
+    const pausedHighPriCount = allActiveP3.length - highPriTasks.length;
 
     let focusTasksHtml = '';
-    if (todayTasks.length > 0 || highPriTasks.length > 0) {
+    if (todayTasks.length > 0 || allActiveP3.length > 0) {
         // Helper per renderizzare una singola riga task in modo compatto ed elegante
         function renderFocusTaskRow(t, mode) {
             const ctx = getContextInfo(t.contextId);
@@ -446,6 +448,12 @@ function renderDashboard() {
                             <span class="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${highPriTasks.length > 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">${highPriTasks.length}</span>
                         </div>
                         ${highPriListHtml}
+                        ${pausedHighPriCount > 0 ? `
+                            <button type="button" onclick="state.ui.tmFilters={contexts:[],priorities:[3],statuses:['waiting','blocked','backlog'],dates:[],extras:[]}; openFilteredTaskView();" class="w-full py-1.5 px-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/40 text-[10px] font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-100/80 transition flex items-center justify-between">
+                                <span class="flex items-center gap-1.5"><i class="fas fa-hourglass-half"></i> ${pausedHighPriCount} P3 in attesa / bloccate / backlog</span>
+                                <span>Vedi <i class="fas fa-arrow-right text-[9px] ml-0.5"></i></span>
+                            </button>
+                        ` : ''}
                     </div>
                 </div>
             </div>
@@ -798,6 +806,8 @@ function renderInlineTasks(contextId, showGlobal=false, showCompletedOption=true
                             <input type="text" id="etTitle_${t.id}" value="${t.title}" class="input-base font-bold text-sm py-1.5">
                             <div class="flex flex-wrap gap-2">
                                 <select id="etPri_${t.id}" class="input-base w-24 text-xs font-bold py-1.5"><option value="0" ${t.priority===0?'selected':''}>No Prio</option><option value="1" ${t.priority===1?'selected':''}>Bassa</option><option value="2" ${t.priority===2?'selected':''}>Media</option><option value="3" ${t.priority===3?'selected':''}>Alta</option></select>
+                                <select id="etStatus_${t.id}" class="input-base w-36 text-xs font-bold py-1.5">${generateWorkStatusOpts(getTaskWorkStatus(t))}</select>
+                                <input type="text" id="etStatusNote_${t.id}" value="${escapeNoteHtml(t.statusNote||'')}" placeholder="Nota attesa/blocco..." class="input-base w-44 text-xs py-1.5">
                                 <input type="date" id="etDate_${t.id}" value="${t.dueDate||''}" class="input-base w-32 text-xs font-bold py-1.5" title="Data Scadenza">
                                 <div class="flex items-center gap-1 bg-indigo-50/50 dark:bg-indigo-950/20 px-2 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-800/40">
                                     <span class="text-[9px] text-indigo-500 font-bold uppercase" title="Visibile solo a partire da questa data">Attiva dal:</span>
@@ -846,7 +856,7 @@ function renderInlineTasks(contextId, showGlobal=false, showCompletedOption=true
                                 <input type="checkbox" class="task-checkbox shrink-0 mt-0.5 ml-1 ${effectiveCbClass}" ${t.completed ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleTask('${t.id}')" title="${isBlocked ? 'Task bloccata: devi prima completare ' + blockers.join(', ') : ''}">
                                 <div class="flex-1 min-w-0 flex flex-col justify-center cursor-pointer select-none" onclick="editTask('${t.id}')">
                                     <p class="${t.completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-200'} text-[13px] sm:text-[14px] font-medium leading-snug break-words">${t.title}</p>
-                                    ${(t.dueDate || (t.contextId && showGlobal) || hasSub || t.startDate || t.recurrence || t.estimatedMinutes || t.spentMinutes) ? `
+                                    ${(!t.completed || t.dueDate || (t.contextId && showGlobal) || hasSub || t.startDate || t.recurrence || t.estimatedMinutes || t.spentMinutes) ? `
                                     <div class="flex flex-wrap items-center gap-2 mt-1.5">
                                         ${duePill}
                                         ${typeof renderTaskBadges === 'function' ? renderTaskBadges(t) : ''}
@@ -892,10 +902,11 @@ function renderInlineTasks(contextId, showGlobal=false, showCompletedOption=true
 
 function getTmFilters() {
     if (!state.ui.tmFilters || typeof state.ui.tmFilters !== 'object') {
-        state.ui.tmFilters = { contexts: [], priorities: [], dates: [], extras: [] };
+        state.ui.tmFilters = { contexts: [], priorities: [], statuses: [], dates: [], extras: [] };
     }
     if (!Array.isArray(state.ui.tmFilters.contexts)) state.ui.tmFilters.contexts = [];
     if (!Array.isArray(state.ui.tmFilters.priorities)) state.ui.tmFilters.priorities = [];
+    if (!Array.isArray(state.ui.tmFilters.statuses)) state.ui.tmFilters.statuses = [];
     if (!Array.isArray(state.ui.tmFilters.dates)) state.ui.tmFilters.dates = [];
     if (!Array.isArray(state.ui.tmFilters.extras)) state.ui.tmFilters.extras = [];
     return state.ui.tmFilters;
@@ -903,7 +914,7 @@ function getTmFilters() {
 
 function getActiveTmFiltersCount() {
     const f = getTmFilters();
-    return f.contexts.length + f.priorities.length + f.dates.length + f.extras.length;
+    return f.contexts.length + f.priorities.length + f.statuses.length + f.dates.length + f.extras.length;
 }
 
 function taskMatchesTmContextSelection(t, selectedContexts) {
@@ -965,7 +976,7 @@ function clearTmFilterGroup(group, e) {
 }
 
 function resetTmFilters() {
-    state.ui.tmFilters = { contexts: [], priorities: [], dates: [], extras: [] };
+    state.ui.tmFilters = { contexts: [], priorities: [], statuses: [], dates: [], extras: [] };
     state.ui.tmOpenFilterMenu = null;
     render();
 }
@@ -1005,6 +1016,9 @@ function saveCurrentTaskView() {
         const pMap = { 3: 'Alta', 2: 'Media', 1: 'Bassa', 0: 'No Prio' };
         suggestedParts.push(f.priorities.map(p => pMap[p] || '').filter(Boolean).join('+'));
     }
+    if (f.statuses.length > 0 && f.statuses.length <= 2) {
+        suggestedParts.push(f.statuses.map(s => getTaskWorkStatusMeta(s).shortLabel).join('+'));
+    }
     const defaultName = suggestedParts.join(' · ') || 'Vista Personalizzata';
     const name = prompt("Nome della vista salvata:", defaultName);
     if (!name || !name.trim()) return;
@@ -1032,6 +1046,7 @@ function applySavedTaskView(viewId) {
     state.ui.tmFilters = {
         contexts: Array.isArray(tf.contexts) ? [...tf.contexts] : [],
         priorities: Array.isArray(tf.priorities) ? [...tf.priorities] : [],
+        statuses: Array.isArray(tf.statuses) ? [...tf.statuses] : [],
         dates: Array.isArray(tf.dates) ? [...tf.dates] : [],
         extras: Array.isArray(tf.extras) ? [...tf.extras] : []
     };
@@ -1081,6 +1096,22 @@ function getFilteredAdvancedTasksData() {
         tasks = tasks.filter(t => t.startDate && t.startDate > todayStr && !t.completed);
         listTitle = "In Attesa di Attivazione (Future)";
     }
+    else if(state.ui.tmView === 'ready_now') {
+        tasks = tasks.filter(t => !t.completed && isTaskActionable(t));
+        listTitle = "Pronte da Fare";
+    }
+    else if(state.ui.tmView === 'waiting') {
+        tasks = tasks.filter(t => !t.completed && getTaskWorkStatus(t) === 'waiting');
+        listTitle = "In Attesa (Follow-up)";
+    }
+    else if(state.ui.tmView === 'blocked') {
+        tasks = tasks.filter(t => !t.completed && getTaskWorkStatus(t) === 'blocked');
+        listTitle = "Bloccate";
+    }
+    else if(state.ui.tmView === 'backlog') {
+        tasks = tasks.filter(t => !t.completed && getTaskWorkStatus(t) === 'backlog');
+        listTitle = "Backlog / Parcheggio";
+    }
     else if(state.ui.tmView === 'filtered') {
         listTitle = "Vista Filtrata";
     }
@@ -1120,12 +1151,15 @@ function getFilteredAdvancedTasksData() {
         tasks = tasks.filter(t => !(t.startDate && t.startDate > todayStr && !t.completed));
     }
 
-    // Applica filtri multipli (Contesti, Priorità, Scadenza, Altro)
+    // Applica filtri multipli (Contesti, Priorità, Stato Operativo, Scadenza, Altro)
     if (f.contexts.length > 0) {
         tasks = tasks.filter(t => taskMatchesTmContextSelection(t, f.contexts));
     }
     if (f.priorities.length > 0) {
         tasks = tasks.filter(t => f.priorities.includes(Number(t.priority || 0)));
+    }
+    if (f.statuses.length > 0) {
+        tasks = tasks.filter(t => f.statuses.includes(getTaskWorkStatus(t)));
     }
     if (f.dates.length > 0) {
         tasks = tasks.filter(t => {
@@ -1183,6 +1217,13 @@ function getFilteredAdvancedTasksData() {
             if(b.priority !== a.priority) return b.priority - a.priority;
             return (a.order ?? 0) - (b.order ?? 0);
         }
+        if(listConf.sortBy === 'status') {
+            const ra = getTaskWorkStatusMeta(getTaskWorkStatus(a)).rank;
+            const rb = getTaskWorkStatusMeta(getTaskWorkStatus(b)).rank;
+            if(ra !== rb) return ra - rb;
+            if(b.priority !== a.priority) return b.priority - a.priority;
+            return (a.order ?? 0) - (b.order ?? 0);
+        }
         if(listConf.sortBy === 'date') {
             const da = a.dueDate || '9999-12-31';
             const db = b.dueDate || '9999-12-31';
@@ -1229,6 +1270,13 @@ function generateAdvancedTasksHtml() {
             if (!groups[gName]) groups[gName] = [];
             groups[gName].push(t);
         });
+    } else if (listConf.groupBy === 'status') {
+        TASK_WORK_STATUSES.forEach(s => { groups[s.label] = []; });
+        tasks.forEach(t => {
+            const meta = getTaskWorkStatusMeta(getTaskWorkStatus(t));
+            if (!groups[meta.label]) groups[meta.label] = [];
+            groups[meta.label].push(t);
+        });
     } else if (listConf.groupBy === 'none') {
         groups = { "": tasks }; 
     }
@@ -1242,9 +1290,10 @@ function generateAdvancedTasksHtml() {
             if(groupTasks.length === 0) continue;
             
             let groupColor = "text-slate-500";
-            if(groupName === "Alta") groupColor = "text-red-500";
-            if(groupName === "Media") groupColor = "text-amber-500";
-            if(groupName === "Bassa") groupColor = "text-blue-500";
+            if(groupName === "Alta" || groupName === "Bloccata") groupColor = "text-red-500";
+            if(groupName === "Media" || groupName === "In attesa") groupColor = "text-amber-500";
+            if(groupName === "Bassa" || groupName === "In corso") groupColor = "text-blue-500";
+            if(groupName === "Lavorabile subito") groupColor = "text-emerald-500";
 
             if(groupName !== "") {
                 tasksHtml += `<div class="flex justify-between items-center px-2 mb-3 mt-6"><h3 class="text-xs font-bold ${groupColor} uppercase tracking-wider">${escapeNoteHtml(groupName)}</h3><span class="text-[10px] text-slate-400 font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${groupTasks.length}</span></div>`;
@@ -1270,6 +1319,8 @@ function generateAdvancedTasksHtml() {
                             <input type="text" id="etTitle_${t.id}" value="${t.title}" class="input-base font-bold text-base py-2">
                             <div class="flex flex-wrap items-center gap-3">
                                 <select id="etPri_${t.id}" class="input-base w-28 text-xs font-bold py-2"><option value="0" ${t.priority===0?'selected':''}>No Prio</option><option value="1" ${t.priority===1?'selected':''}>Bassa</option><option value="2" ${t.priority===2?'selected':''}>Media</option><option value="3" ${t.priority===3?'selected':''}>Alta</option></select>
+                                <select id="etStatus_${t.id}" class="input-base w-40 text-xs font-bold py-2">${generateWorkStatusOpts(getTaskWorkStatus(t))}</select>
+                                <input type="text" id="etStatusNote_${t.id}" value="${escapeNoteHtml(t.statusNote||'')}" placeholder="Nota attesa/blocco..." class="input-base w-44 text-xs py-2">
                                 <input type="date" id="etDate_${t.id}" value="${t.dueDate||''}" class="input-base w-32 text-xs font-bold py-2" title="Data Scadenza">
                                 <div class="flex items-center gap-1.5 bg-indigo-50/50 dark:bg-indigo-950/20 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/40">
                                     <span class="text-[10px] text-indigo-500 font-bold uppercase" title="Visibile solo a partire da questa data">Attiva dal:</span>
@@ -1337,7 +1388,7 @@ function generateAdvancedTasksHtml() {
                                 <input type="checkbox" class="task-checkbox shrink-0 mt-0.5 ml-0.5 ${effectiveCbClass}" ${t.completed ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleTask('${t.id}')">
                                 <div class="flex-1 min-w-0 flex flex-col justify-center cursor-pointer select-none" onclick="editTask('${t.id}')">
                                     <p class="${t.completed ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'} text-[13px] sm:text-[14px] font-medium leading-snug break-words">${t.title}</p>
-                                    ${(t.dueDate || t.contextId || hasSub || t.startDate || t.recurrence || t.estimatedMinutes || t.spentMinutes) ? `
+                                    ${(!t.completed || t.dueDate || t.contextId || hasSub || t.startDate || t.recurrence || t.estimatedMinutes || t.spentMinutes) ? `
                                     <div class="flex flex-wrap items-center gap-2 mt-1.5">
                                         ${duePill}
                                         ${typeof renderTaskBadges === 'function' ? renderTaskBadges(t) : ''}
@@ -1440,6 +1491,10 @@ function renderTmFilterBar() {
         ? 'Priorità: Tutte'
         : (f.priorities.length === 1 ? (prioOptions.find(p => p.val === f.priorities[0])?.label || '1 Priorità') : `${f.priorities.length} Priorità`);
 
+    const statusLabel = f.statuses.length === 0
+        ? 'Stato: Tutti'
+        : (f.statuses.length === 1 ? getTaskWorkStatusMeta(f.statuses[0]).shortLabel : `${f.statuses.length} Stati`);
+
     const dateOptions = [
         { val: 'overdue', label: 'Scadute', icon: 'fa-exclamation-triangle text-rose-500' },
         { val: 'today', label: 'Oggi', icon: 'fa-calendar-day text-amber-500' },
@@ -1463,7 +1518,7 @@ function renderTmFilterBar() {
         <div class="mx-4 md:mx-8 mt-3 md:mt-0 mb-3 md:mb-5 bg-white dark:bg-slate-800/90 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5 relative z-50">
             ${openMenu ? `<div onclick="closeTmFilterMenus()" class="fixed inset-0 z-40 bg-transparent"></div>` : ''}
 
-            <div class="flex flex-wrap items-center gap-2 relative z-50">
+            <div class="flex flex-wrap items-center gap-1.5 relative z-50">
                 <!-- Dropdown Contesti (Multi-selezione: Sfere, Progetti, Sottoprogetti, Inbox) -->
                 <div class="relative">
                     <button type="button" onclick="toggleTmFilterMenu('contexts', event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${f.contexts.length > 0 ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 ring-2 ring-teal-500/15' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">
@@ -1553,6 +1608,33 @@ function renderTmFilterBar() {
                     ` : ''}
                 </div>
 
+                <!-- Dropdown Stato Operativo (Multi-selezione) -->
+                <div class="relative">
+                    <button type="button" onclick="toggleTmFilterMenu('statuses', event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${f.statuses.length > 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/15' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                        <i class="fas fa-traffic-light text-[10px] ${f.statuses.length > 0 ? 'text-emerald-500' : 'text-slate-400'}"></i>
+                        <span class="max-w-[130px] truncate">${escapeNoteHtml(statusLabel)}</span>
+                        ${f.statuses.length > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-600 text-white font-mono">${f.statuses.length}</span>` : ''}
+                        <i class="fas fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                    </button>
+                    ${openMenu === 'statuses' ? `
+                        <div class="absolute left-0 mt-1.5 w-60 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-700">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stato Operativo</span>
+                                ${f.statuses.length > 0 ? `<button type="button" onclick="clearTmFilterGroup('statuses', event)" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Azzera</button>` : ''}
+                            </div>
+                            <div class="space-y-0.5 py-0.5">
+                                ${TASK_WORK_STATUSES.map(so => `
+                                    <label class="flex items-center gap-2.5 px-2.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-xl cursor-pointer text-xs select-none font-semibold text-slate-700 dark:text-slate-200">
+                                        <input type="checkbox" ${f.statuses.includes(so.id) ? 'checked' : ''} onchange="toggleTmFilterValue('statuses', '${so.id}', this.checked, event)" class="rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                                        <i class="fas ${so.icon} text-[11px]" style="color:${so.dot}"></i>
+                                        <span class="truncate">${so.label}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
                 <!-- Dropdown Scadenza (Multi-selezione) -->
                 <div class="relative">
                     <button type="button" onclick="toggleTmFilterMenu('dates', event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${f.dates.length > 0 ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/15' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">
@@ -1610,6 +1692,7 @@ function renderTmFilterBar() {
                 <!-- Raggruppa rapidamente -->
                 <select onchange="setListSetting('groupBy', this.value)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200">
                     <option value="priority" ${listConf.groupBy==='priority'?'selected':''}>Gruppo: Priorità</option>
+                    <option value="status" ${listConf.groupBy==='status'?'selected':''}>Gruppo: Stato Operativo</option>
                     <option value="context" ${listConf.groupBy==='context'?'selected':''}>Gruppo: Contesto</option>
                     <option value="date" ${listConf.groupBy==='date'?'selected':''}>Gruppo: Data</option>
                     <option value="none" ${listConf.groupBy==='none'?'selected':''}>Gruppo: Nessuno</option>
@@ -1637,6 +1720,15 @@ function renderTmFilterBar() {
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                 ${po ? po.label : 'P' + pv}
                                 <button type="button" onclick="toggleTmFilterValue('priorities', ${pv}, false, event)" class="hover:text-rose-500 ml-0.5"><i class="fas fa-times text-[9px]"></i></button>
+                            </span>
+                        `;
+                    }).join('')}
+                    ${f.statuses.map(sv => {
+                        const so = getTaskWorkStatusMeta(sv);
+                        return `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                ${so.shortLabel}
+                                <button type="button" onclick="toggleTmFilterValue('statuses', '${sv}', false, event)" class="hover:text-rose-500 ml-0.5"><i class="fas fa-times text-[9px]"></i></button>
                             </span>
                         `;
                     }).join('')}
@@ -1691,14 +1783,24 @@ function renderAdvancedTaskManager() {
                 <div class="mb-4 space-y-1 mt-4 md:mt-0 px-3 md:px-0">
                     ${(() => {
                         const todayIso = getISODate(new Date());
+                        const openActiveTasks = (state.data.tasks || []).filter(t => !t.completed && !(t.startDate && t.startDate > todayIso));
+                        const readyNowCount = openActiveTasks.filter(t => isTaskActionable(t)).length;
+                        const waitingCount = openActiveTasks.filter(t => getTaskWorkStatus(t) === 'waiting').length;
+                        const blockedCount = openActiveTasks.filter(t => getTaskWorkStatus(t) === 'blocked').length;
+                        const backlogCount = openActiveTasks.filter(t => getTaskWorkStatus(t) === 'backlog').length;
                         const overdueCount = (state.data.tasks || []).filter(t => t.dueDate && t.dueDate < todayIso && !t.completed).length;
                         const futureCount = (state.data.tasks || []).filter(t => t.startDate && t.startDate > todayIso && !t.completed).length;
                         
-                        const advancedViews = ['overdue', 'future'];
+                        const advancedViews = ['waiting', 'blocked', 'backlog', 'overdue', 'future'];
                         const isAdvancedActive = advancedViews.includes(state.ui.tmView);
                         const isExpanded = state.ui.tmAdvancedViewsExpanded !== undefined ? state.ui.tmAdvancedViewsExpanded : isAdvancedActive;
 
                         return `
+                            <div class="tm-nav-item ${state.ui.tmView==='ready_now'?'active':''}" onclick="state.ui.tmView='ready_now'; toggleTmSidebar(); render();">
+                                <i class="fas fa-bolt w-5 text-emerald-500 text-center"></i>
+                                <span class="flex-1">Pronte da Fare</span>
+                                ${readyNowCount > 0 ? `<span class="text-[9px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full shrink-0">${readyNowCount}</span>` : ''}
+                            </div>
                             <div class="tm-nav-item ${state.ui.tmView==='all'?'active':''}" onclick="state.ui.tmView='all'; toggleTmSidebar(); render();"><i class="fas fa-layer-group w-5 text-blue-500 text-center"></i> Tutte le task</div>
                             <div class="tm-nav-item ${state.ui.tmView==='inbox'?'active':''}" onclick="state.ui.tmView='inbox'; toggleTmSidebar(); render();"><i class="fas fa-inbox w-5 text-slate-500 text-center"></i> Posta in arrivo</div>
                             <div class="tm-nav-item ${state.ui.tmView==='today'?'active':''}" onclick="state.ui.tmView='today'; toggleTmSidebar(); render();"><i class="fas fa-calendar-day w-5 text-amber-500 text-center"></i> Oggi</div>
@@ -1713,15 +1815,30 @@ function renderAdvancedTaskManager() {
                                 <button type="button" onclick="state.ui.tmAdvancedViewsExpanded = ${!isExpanded}; render();" class="w-full flex items-center justify-between px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-lg transition font-semibold group">
                                     <span class="flex items-center gap-1.5 truncate">
                                         <i class="fas fa-filter text-[10px] text-slate-400 group-hover:text-blue-500 transition-colors"></i>
-                                        <span>Altre Viste</span>
+                                        <span>Stati & Altre Viste</span>
                                     </span>
                                     <span class="flex items-center gap-1.5 shrink-0">
-                                        ${overdueCount > 0 && !isExpanded ? `<span class="text-[9px] font-bold bg-rose-500 text-white px-1.5 py-0.2 rounded-full shrink-0" title="${overdueCount} scadute">${overdueCount}</span>` : ''}
+                                        ${(waitingCount + blockedCount) > 0 && !isExpanded ? `<span class="text-[9px] font-bold bg-amber-500 text-white px-1.5 py-0.2 rounded-full shrink-0" title="${waitingCount} in attesa, ${blockedCount} bloccate">${waitingCount + blockedCount}</span>` : ''}
                                         <i class="fas fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-blue-500' : ''}"></i>
                                     </span>
                                 </button>
                                 
                                 <div class="${isExpanded ? 'block' : 'hidden'} space-y-1 mt-1 pl-2.5 border-l-2 border-slate-200/80 dark:border-slate-700/80 ml-2.5">
+                                    <div class="tm-nav-item ${state.ui.tmView==='waiting'?'active':''}" onclick="state.ui.tmView='waiting'; toggleTmSidebar(); render();">
+                                        <i class="fas fa-hourglass-half w-5 text-amber-500 text-center"></i>
+                                        <span class="flex-1">In Attesa</span>
+                                        ${waitingCount > 0 ? `<span class="text-[9px] font-bold bg-amber-500 text-white px-1.5 py-0.5 rounded-full shrink-0">${waitingCount}</span>` : ''}
+                                    </div>
+                                    <div class="tm-nav-item ${state.ui.tmView==='blocked'?'active':''}" onclick="state.ui.tmView='blocked'; toggleTmSidebar(); render();">
+                                        <i class="fas fa-ban w-5 text-rose-500 text-center"></i>
+                                        <span class="flex-1">Bloccate</span>
+                                        ${blockedCount > 0 ? `<span class="text-[9px] font-bold bg-rose-500 text-white px-1.5 py-0.5 rounded-full shrink-0">${blockedCount}</span>` : ''}
+                                    </div>
+                                    <div class="tm-nav-item ${state.ui.tmView==='backlog'?'active':''}" onclick="state.ui.tmView='backlog'; toggleTmSidebar(); render();">
+                                        <i class="fas fa-archive w-5 text-slate-400 text-center"></i>
+                                        <span class="flex-1">Backlog</span>
+                                        ${backlogCount > 0 ? `<span class="text-[9px] font-bold bg-slate-500 text-white px-1.5 py-0.5 rounded-full shrink-0">${backlogCount}</span>` : ''}
+                                    </div>
                                     <div class="tm-nav-item ${state.ui.tmView==='overdue'?'active':''}" onclick="state.ui.tmView='overdue'; toggleTmSidebar(); render();">
                                         <i class="fas fa-exclamation-triangle w-5 text-rose-500 text-center"></i> 
                                         <span class="flex-1">Scadute</span>
@@ -1729,7 +1846,7 @@ function renderAdvancedTaskManager() {
                                     </div>
                                     <div class="tm-nav-item ${state.ui.tmView==='future'?'active':''}" onclick="state.ui.tmView='future'; toggleTmSidebar(); render();">
                                         <i class="fas fa-hourglass-start w-5 text-indigo-500 text-center"></i>
-                                        <span class="flex-1">In Attesa di Attivazione</span>
+                                        <span class="flex-1">Attivazione Futura</span>
                                         ${futureCount > 0 ? `<span class="text-[9px] font-bold bg-indigo-500 text-white px-1.5 py-0.5 rounded-full shrink-0">${futureCount}</span>` : ''}
                                     </div>
                                 </div>
@@ -1831,12 +1948,14 @@ function renderAdvancedTaskManager() {
                                         <select class="input-base text-sm font-bold mb-4" onchange="setListSetting('groupBy', this.value)">
                                             <option value="none" ${listConf.groupBy==='none'?'selected':''}>Nessuno</option>
                                             <option value="priority" ${listConf.groupBy==='priority'?'selected':''}>Priorità</option>
+                                            <option value="status" ${listConf.groupBy==='status'?'selected':''}>Stato Operativo</option>
                                             <option value="context" ${listConf.groupBy==='context'?'selected':''}>Contesto / Lista</option>
                                             <option value="date" ${listConf.groupBy==='date'?'selected':''}>Data</option>
                                         </select>
                                         <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 mb-2">Ordina per</div>
                                         <select class="input-base text-sm font-bold" onchange="setListSetting('sortBy', this.value)">
                                             <option value="priority" ${listConf.sortBy==='priority'?'selected':''}>Priorità</option>
+                                            <option value="status" ${listConf.sortBy==='status'?'selected':''}>Stato Operativo</option>
                                             <option value="date" ${listConf.sortBy==='date'?'selected':''}>Data</option>
                                             <option value="name" ${listConf.sortBy==='name'?'selected':''}>Nome</option>
                                             <option value="manual" ${listConf.sortBy==='manual'?'selected':''}>Ordine Manuale</option>
@@ -1849,12 +1968,13 @@ function renderAdvancedTaskManager() {
                         ${filterBarHtml}
                         
                         <!-- BARRA INSERIMENTO TASK (Desktop) -->
-                        <div class="hidden md:flex mx-8 mb-6 bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex-row gap-3 shadow-sm relative z-40">
+                        <div class="hidden md:flex mx-8 mb-6 bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex-row gap-2.5 shadow-sm relative z-40">
                             <div class="flex-1 relative">
                                 <input type="text" id="gtIn" class="input-base w-full font-semibold text-sm py-2 px-3 border-transparent bg-transparent focus:bg-slate-50 dark:focus:bg-slate-900 transition-colors" placeholder="Scrivi una nuova task... (es. Studiare p3 @domani #Progetto)" onkeydown="return handleSmartInputKeyDown(event, this)" onkeypress="if(event.key==='Enter') addTaskFromGlobal()" onkeyup="handleSmartInput(this, '')" onfocus="handleSmartInput(this, '')" onblur="setTimeout(()=>this.nextElementSibling?.classList.add('hidden'), 200)">
                             </div>
-                            <select id="gtCtx" class="input-base w-36 text-xs font-bold py-2">${ctxOpts}</select>
-                            <select id="gtPri" class="input-base w-28 text-xs font-bold py-2"><option value="0">No Prio</option><option value="1">Bassa</option><option value="2">Media</option><option value="3">Alta</option></select>
+                            <select id="gtCtx" class="input-base w-32 lg:w-36 text-xs font-bold py-2">${ctxOpts}</select>
+                            <select id="gtPri" class="input-base w-24 text-xs font-bold py-2"><option value="0">No Prio</option><option value="1">Bassa</option><option value="2">Media</option><option value="3">Alta</option></select>
+                            <select id="gtStatus" class="input-base w-40 text-xs font-bold py-2">${generateWorkStatusOpts(['in_progress','waiting','blocked','backlog'].includes(state.ui.tmView) ? state.ui.tmView : 'ready')}</select>
                             <input type="date" id="gtDate" class="input-base w-[130px] text-xs font-bold py-2">
                             <button onclick="addTaskFromGlobal()" class="bg-blue-600 hover:bg-blue-700 px-5 py-2 rounded-lg text-white font-bold shadow transition active:scale-95"><i class="fas fa-plus"></i></button>
                         </div>

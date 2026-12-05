@@ -1,4 +1,180 @@
-// --- GESTIONE TASKS (Creazione, Modifica, Eliminazione, Completamento & Vincoli) ---
+// --- GESTIONE TASKS (Creazione, Modifica, Eliminazione, Completamento & Stato Operativo) ---
+const TASK_WORK_STATUSES = [
+    {
+        id: 'in_progress',
+        label: 'In corso',
+        shortLabel: 'In corso',
+        desc: 'Attività già avviata su cui stai lavorando',
+        icon: 'fa-play-circle',
+        dot: '#3b82f6',
+        rank: 0,
+        badgeClass: 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-800/70 hover:bg-blue-100 dark:hover:bg-blue-900/50'
+    },
+    {
+        id: 'ready',
+        label: 'Lavorabile subito',
+        shortLabel: 'Pronta',
+        desc: 'Tutto pronto: eseguibile immediatamente',
+        icon: 'fa-bolt',
+        dot: '#10b981',
+        rank: 1,
+        badgeClass: 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+    },
+    {
+        id: 'waiting',
+        label: 'In attesa',
+        shortLabel: 'In attesa',
+        desc: 'Dipende da una risposta, consegna o terzi',
+        icon: 'fa-hourglass-half',
+        dot: '#f59e0b',
+        rank: 2,
+        badgeClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+    },
+    {
+        id: 'blocked',
+        label: 'Bloccata',
+        shortLabel: 'Bloccata',
+        desc: 'Richiede sblocco o decisione preliminare',
+        icon: 'fa-ban',
+        dot: '#ef4444',
+        rank: 3,
+        badgeClass: 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/50'
+    },
+    {
+        id: 'backlog',
+        label: 'Backlog / Parcheggio',
+        shortLabel: 'Backlog',
+        desc: 'Parcheggiata: fuori dal focus operativo attuale',
+        icon: 'fa-archive',
+        dot: '#64748b',
+        rank: 4,
+        badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+    }
+];
+
+function getTaskWorkStatus(t) {
+    const raw = t && t.workStatus;
+    return TASK_WORK_STATUSES.some(s => s.id === raw) ? raw : 'ready';
+}
+
+function getTaskWorkStatusMeta(statusId) {
+    return TASK_WORK_STATUSES.find(s => s.id === statusId) || TASK_WORK_STATUSES[1];
+}
+
+function isTaskActionable(t) {
+    const st = getTaskWorkStatus(t);
+    return st === 'ready' || st === 'in_progress';
+}
+
+function generateWorkStatusOpts(selectedId = 'ready') {
+    const cur = TASK_WORK_STATUSES.some(s => s.id === selectedId) ? selectedId : 'ready';
+    return TASK_WORK_STATUSES.map(s => `<option value="${s.id}" ${s.id === cur ? 'selected' : ''}>${s.label}</option>`).join('');
+}
+
+function renderWorkStatusBadge(t) {
+    if (!t || t.completed) return '';
+    const st = getTaskWorkStatus(t);
+    const meta = getTaskWorkStatusMeta(st);
+    const noteText = ((st === 'waiting' || st === 'blocked') && t.statusNote && t.statusNote.trim())
+        ? `: ${t.statusNote.trim()}`
+        : '';
+    const titleTip = `${meta.label}${noteText ? ' — ' + t.statusNote.trim() : ''} (clicca per cambiare stato)`;
+    const escapedNote = noteText ? (typeof escapeNoteHtml === 'function' ? escapeNoteHtml(noteText) : noteText) : '';
+    return `<button type="button" onclick="openTaskQuickStatusMenu('${t.id}', event)" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border transition active:scale-95 cursor-pointer max-w-[180px] ${meta.badgeClass}" title="${typeof escapeNoteHtml === 'function' ? escapeNoteHtml(titleTip) : titleTip}">
+        <i class="fas ${meta.icon} text-[9px] shrink-0"></i>
+        <span class="truncate">${meta.shortLabel}${escapedNote}</span>
+    </button>`;
+}
+
+function closeTaskQuickStatusMenu() {
+    const existing = document.getElementById('taskQuickStatusPopover');
+    if (existing) existing.remove();
+}
+
+function setTaskWorkStatus(taskId, newStatus, customNote = null) {
+    const t = (state.data.tasks || []).find(x => x.id === taskId);
+    if (!t) return;
+    const valid = TASK_WORK_STATUSES.some(s => s.id === newStatus) ? newStatus : 'ready';
+    t.workStatus = valid;
+    if (customNote !== null) {
+        t.statusNote = String(customNote || '').trim();
+    } else if (valid !== 'waiting' && valid !== 'blocked') {
+        delete t.statusNote;
+    }
+    closeTaskQuickStatusMenu();
+    AppData.triggerSave(true);
+    const meta = getTaskWorkStatusMeta(valid);
+    if (typeof showToast === 'function') showToast(`Stato: ${meta.label}`, 'info');
+    render();
+}
+
+function openTaskQuickStatusMenu(taskId, e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const existing = document.getElementById('taskQuickStatusPopover');
+    if (existing && existing.dataset.taskId === String(taskId)) {
+        existing.remove();
+        return;
+    }
+    closeTaskQuickStatusMenu();
+
+    const t = (state.data.tasks || []).find(x => x.id === taskId);
+    if (!t) return;
+    const cur = getTaskWorkStatus(t);
+    const triggerEl = e && e.currentTarget ? e.currentTarget : null;
+    const rect = triggerEl ? triggerEl.getBoundingClientRect() : { left: window.innerWidth / 2 - 120, bottom: window.innerHeight / 2 };
+
+    const pop = document.createElement('div');
+    pop.id = 'taskQuickStatusPopover';
+    pop.dataset.taskId = String(taskId);
+    pop.className = 'fixed z-[10050] w-64 bg-white dark:bg-darkpanel rounded-2xl shadow-2xl border border-slate-200 dark:border-darkborder p-2 space-y-1';
+    pop.onclick = (ev) => ev.stopPropagation();
+
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - 268));
+    pop.style.left = left + 'px';
+    pop.style.top = Math.max(12, rect.bottom + 6) + 'px';
+
+    const noteVal = typeof escapeNoteHtml === 'function' ? escapeNoteHtml(t.statusNote || '') : (t.statusNote || '');
+    pop.innerHTML = `
+        <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-700/80 mb-1 flex items-center justify-between">
+            <span>Stato Operativo</span>
+            <button type="button" onclick="closeTaskQuickStatusMenu()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"><i class="fas fa-times text-[10px]"></i></button>
+        </div>
+        ${TASK_WORK_STATUSES.map(s => `
+            <button type="button" onclick="setTaskWorkStatus('${t.id}', '${s.id}', (document.getElementById('quickStatusNoteIn')?.value ?? null))" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition text-xs ${s.id === cur ? 'bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 font-semibold text-slate-700 dark:text-slate-200'}">
+                <i class="fas ${s.icon} text-xs shrink-0" style="color:${s.dot}"></i>
+                <div class="min-w-0 flex-1">
+                    <div class="truncate">${s.label}</div>
+                    <div class="text-[10px] font-normal text-slate-400 truncate">${s.desc}</div>
+                </div>
+                ${s.id === cur ? '<i class="fas fa-check text-[10px] text-blue-500 shrink-0"></i>' : ''}
+            </button>
+        `).join('')}
+        <div class="pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-700/80 px-1">
+            <input type="text" id="quickStatusNoteIn" value="${noteVal}" placeholder="Nota attesa/blocco (es. risp. Marco)" class="input-base text-[11px] py-1.5 px-2.5 w-full" onkeydown="if(event.key==='Enter'){ event.preventDefault(); setTaskWorkStatus('${t.id}', '${cur === 'waiting' || cur === 'blocked' ? cur : 'waiting'}', this.value); }">
+        </div>
+    `;
+    document.body.appendChild(pop);
+    const popH = pop.offsetHeight || 340;
+    const clampedTop = Math.max(12, Math.min(rect.bottom + 6, window.innerHeight - popH - 12));
+    pop.style.top = clampedTop + 'px';
+}
+
+if (typeof document !== 'undefined' && !window.__taskQuickStatusDocListeners) {
+    window.__taskQuickStatusDocListeners = true;
+    document.addEventListener('click', () => closeTaskQuickStatusMenu());
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTaskQuickStatusMenu(); });
+}
+
+window.TASK_WORK_STATUSES = TASK_WORK_STATUSES;
+window.getTaskWorkStatus = getTaskWorkStatus;
+window.getTaskWorkStatusMeta = getTaskWorkStatusMeta;
+window.isTaskActionable = isTaskActionable;
+window.generateWorkStatusOpts = generateWorkStatusOpts;
+window.renderWorkStatusBadge = renderWorkStatusBadge;
+window.openTaskQuickStatusMenu = openTaskQuickStatusMenu;
+window.closeTaskQuickStatusMenu = closeTaskQuickStatusMenu;
+window.setTaskWorkStatus = setTaskWorkStatus;
+
 function openMobileQuickAdd() {
     const ctxValue = state.ui.tmView.startsWith('p_') || state.ui.tmView.startsWith('sp_') || state.ui.tmView.startsWith('s_') ? state.ui.tmView.replace(/^[ps_]+/, '') : '';
     const ctxOpts = generateCtxOpts(ctxValue);
@@ -13,6 +189,8 @@ function openMobileQuickAdd() {
     if (dIn) dIn.value = '';
     const pIn = document.getElementById('gtPriMobile');
     if (pIn) pIn.value = '0';
+    const stIn = document.getElementById('gtStatusMobile');
+    if (stIn) stIn.value = (['in_progress', 'waiting', 'blocked', 'backlog'].includes(state.ui.tmView) ? state.ui.tmView : 'ready');
     
     document.getElementById('mobileQuickAddModal').classList.remove('hidden');
     document.getElementById('mobileQuickAddModal').classList.add('flex');
@@ -44,7 +222,8 @@ function addTaskFromGlobalMobile() {
           pIn = document.getElementById('gtPriMobile'), 
           dIn = document.getElementById('gtDateMobile'), 
           sdIn = document.getElementById('gtStartDateMobile'),
-          cIn = document.getElementById('gtCtxMobile');
+          cIn = document.getElementById('gtCtxMobile'),
+          stIn = document.getElementById('gtStatusMobile');
     let ctxValue = cIn ? cIn.value : '';
     
     if(!tIn || !tIn.value.trim()) return;
@@ -52,12 +231,14 @@ function addTaskFromGlobalMobile() {
     const finalPri = parsed.priority > 0 ? parsed.priority : parseInt(pIn?.value || 0);
     const finalDate = parsed.date || (dIn ? dIn.value : '');
     const finalStartDate = parsed.startDate || (sdIn ? sdIn.value : '');
+    const finalStatus = stIn ? stIn.value : 'ready';
     const maxOrderMobile = (state.data.tasks || []).reduce((max, x) => Math.max(max, x.order || 0), 0);
     state.data.tasks.push({ 
         id: 't_' + Date.now(), 
         title: parsed.title, 
         completed: false, 
         priority: finalPri, 
+        workStatus: finalStatus,
         dueDate: finalDate, 
         startDate: finalStartDate,
         contextId: parsed.contextId, 
@@ -69,6 +250,7 @@ function addTaskFromGlobalMobile() {
     if (dIn) dIn.value = ''; 
     if (sdIn) sdIn.value = '';
     if (pIn) pIn.value = '0';
+    if (stIn) stIn.value = 'ready';
     closeMobileQuickAdd();
     showToast("Task creata con successo", "success");
     AppData.triggerSave(true); render();
@@ -159,7 +341,7 @@ function addTask(cId) {
 
 function addTaskFromGlobal() {
     if (window._justAppliedAutocomplete) return;
-    const tIn = document.getElementById('gtIn'), pIn = document.getElementById('gtPri'), dIn = document.getElementById('gtDate'), cIn = document.getElementById('gtCtx'); 
+    const tIn = document.getElementById('gtIn'), pIn = document.getElementById('gtPri'), dIn = document.getElementById('gtDate'), cIn = document.getElementById('gtCtx'), stIn = document.getElementById('gtStatus'); 
     const fallbackCtx = cIn ? cIn.value : (state.ui.tmView.startsWith('p_') || state.ui.tmView.startsWith('sp_') || state.ui.tmView.startsWith('s_') ? state.ui.tmView.replace(/^[ps_]+/, '') : '');
     
     if(!tIn.value.trim()) return;
@@ -167,6 +349,8 @@ function addTaskFromGlobal() {
     
     const finalPri = parsed.priority > 0 ? parsed.priority : parseInt(pIn.value);
     const finalDate = parsed.date || dIn.value;
+    const defaultByView = ['in_progress', 'waiting', 'blocked', 'backlog'].includes(state.ui.tmView) ? state.ui.tmView : 'ready';
+    const finalStatus = stIn ? stIn.value : defaultByView;
     
     const maxOrderMobile = (state.data.tasks || []).reduce((max, x) => Math.max(max, x.order || 0), 0);
     state.data.tasks.push({ 
@@ -174,6 +358,7 @@ function addTaskFromGlobal() {
         title: parsed.title, 
         completed: false, 
         priority: finalPri, 
+        workStatus: finalStatus,
         dueDate: finalDate, 
         startDate: parsed.startDate || '',
         contextId: parsed.contextId, 
@@ -205,6 +390,7 @@ function toggleTask(id) {
                 title: t.title,
                 completed: false,
                 priority: t.priority,
+                workStatus: 'ready',
                 dueDate: nextDate,
                 startDate: '',
                 contextId: t.contextId,
@@ -275,6 +461,12 @@ function openTaskModal(id) {
         
         const notesEl = document.getElementById('temNotes');
         if (notesEl) notesEl.value = t.notes || '';
+
+        const statusNoteEl = document.getElementById('temStatusNote');
+        if (statusNoteEl) statusNoteEl.value = t.statusNote || '';
+        if (typeof selectEditModalWorkStatus === 'function') {
+            selectEditModalWorkStatus(getTaskWorkStatus(t));
+        }
         
         // Subtasks
         if (typeof renderModalSubtasks === 'function') {
@@ -398,6 +590,17 @@ function saveTaskModal() {
 
     t.notes = document.getElementById('temNotes').value.trim();
 
+    const wsEl = document.getElementById('temWorkStatus');
+    if (wsEl) {
+        t.workStatus = TASK_WORK_STATUSES.some(s => s.id === wsEl.value) ? wsEl.value : 'ready';
+    }
+    const wsNoteEl = document.getElementById('temStatusNote');
+    if (wsNoteEl && (t.workStatus === 'waiting' || t.workStatus === 'blocked')) {
+        t.statusNote = wsNoteEl.value.trim();
+    } else {
+        delete t.statusNote;
+    }
+
     AppData.triggerSave(true);
     closeTaskModal();
     showToast("Task aggiornata con successo", "success");
@@ -422,7 +625,33 @@ function insertEditModalChip(text) {
     }
 }
 
+function selectEditModalWorkStatus(statusId) {
+    const valid = TASK_WORK_STATUSES.some(s => s.id === statusId) ? statusId : 'ready';
+    const hidden = document.getElementById('temWorkStatus');
+    if (hidden) hidden.value = valid;
+
+    document.querySelectorAll('.tem-status-pill').forEach(btn => {
+        const isSel = btn.dataset.status === valid;
+        btn.classList.toggle('ring-2', isSel);
+        btn.classList.toggle('ring-blue-500/40', isSel);
+        btn.classList.toggle('bg-white', isSel);
+        btn.classList.toggle('dark:bg-slate-700', isSel);
+        btn.classList.toggle('text-slate-900', isSel);
+        btn.classList.toggle('dark:text-white', isSel);
+        btn.classList.toggle('border-blue-400', isSel);
+        btn.classList.toggle('shadow-xs', isSel);
+        btn.classList.toggle('opacity-65', !isSel);
+    });
+
+    const noteWrap = document.getElementById('temStatusNoteWrap');
+    if (noteWrap) {
+        if (valid === 'waiting' || valid === 'blocked') noteWrap.classList.remove('hidden');
+        else noteWrap.classList.add('hidden');
+    }
+}
+
 window.insertEditModalChip = insertEditModalChip;
+window.selectEditModalWorkStatus = selectEditModalWorkStatus;
 
 function deleteTaskFromModal() {
     const id = document.getElementById('temId').value;
@@ -487,6 +716,17 @@ function saveTaskEdit(id, contextElementId) {
     if (estInput) t.estimatedMinutes = Math.max(0, parseInt(estInput.value) || 0);
     const spentInput = document.getElementById('etSpent_' + id);
     if (spentInput) t.spentMinutes = Math.max(0, parseInt(spentInput.value) || 0);
+
+    const statusInput = document.getElementById('etStatus_' + id);
+    if (statusInput) {
+        t.workStatus = TASK_WORK_STATUSES.some(s => s.id === statusInput.value) ? statusInput.value : 'ready';
+    }
+    const statusNoteInput = document.getElementById('etStatusNote_' + id);
+    if (statusNoteInput && (t.workStatus === 'waiting' || t.workStatus === 'blocked')) {
+        t.statusNote = statusNoteInput.value.trim();
+    } else if (t.workStatus !== 'waiting' && t.workStatus !== 'blocked') {
+        delete t.statusNote;
+    }
 
     editingTaskId = null;
     showToast("Modifiche salvate", "success");
@@ -569,7 +809,7 @@ function duplicateTask(id) {
 
 function renderTaskBadges(t) {
     if (!t) return '';
-    let badges = '';
+    let badges = renderWorkStatusBadge(t);
     let recFreq = null;
     if (typeof t.recurrence === 'string' && t.recurrence !== 'none') {
         recFreq = t.recurrence;
@@ -686,13 +926,15 @@ function onTaskDrop(e, targetTaskId, targetGroupName) {
 
     const listConf = tmListSettings[state.ui.tmView] || { groupBy: 'priority', sortBy: 'priority' };
 
-    // Se spostata tra gruppi diversi (es. da P2 a P3 o tra contesti), adegua la proprietà corrispondente
+    // Se spostata tra gruppi diversi (es. da P2 a P3, tra contesti o tra stati operativi), adegua la proprietà corrispondente
     if (listConf.groupBy === 'priority') {
         draggedTask.priority = targetTask.priority;
     } else if (listConf.groupBy === 'date') {
         draggedTask.dueDate = targetTask.dueDate;
     } else if (listConf.groupBy === 'context') {
         draggedTask.contextId = targetTask.contextId || '';
+    } else if (listConf.groupBy === 'status') {
+        draggedTask.workStatus = getTaskWorkStatus(targetTask);
     }
 
     // Assicura che ogni task abbia un order numerico
@@ -707,6 +949,9 @@ function onTaskDrop(e, targetTaskId, targetGroupName) {
     } else if (listConf.groupBy === 'context') {
         const targetCtx = targetTask.contextId || '';
         groupTasks = state.data.tasks.filter(t => (t.contextId || '') === targetCtx && t.completed === targetTask.completed);
+    } else if (listConf.groupBy === 'status') {
+        const targetSt = getTaskWorkStatus(targetTask);
+        groupTasks = state.data.tasks.filter(t => getTaskWorkStatus(t) === targetSt && t.completed === targetTask.completed);
     } else if (listConf.groupBy === 'date') {
         const todayStr = getISODate(new Date());
         if (!targetTask.dueDate) {
@@ -795,6 +1040,9 @@ function onTaskGroupDrop(e, groupName) {
                 draggedTask.dueDate = getISODate(tmr);
             }
         }
+    } else if (listConf.groupBy === 'status') {
+        const matchedStatus = TASK_WORK_STATUSES.find(s => s.label === groupName);
+        if (matchedStatus) draggedTask.workStatus = matchedStatus.id;
     }
 
     // Posiziona in fondo al gruppo corrispondente
@@ -803,6 +1051,9 @@ function onTaskGroupDrop(e, groupName) {
         groupTasks = state.data.tasks.filter(t => t.priority === draggedTask.priority && !t.completed && t.id !== draggedTaskId);
     } else if (listConf.groupBy === 'context') {
         groupTasks = state.data.tasks.filter(t => (t.contextId || '') === (draggedTask.contextId || '') && !t.completed && t.id !== draggedTaskId);
+    } else if (listConf.groupBy === 'status') {
+        const targetSt = getTaskWorkStatus(draggedTask);
+        groupTasks = state.data.tasks.filter(t => getTaskWorkStatus(t) === targetSt && !t.completed && t.id !== draggedTaskId);
     } else if (listConf.groupBy === 'date') {
         const todayStr = getISODate(new Date());
         if (!draggedTask.dueDate) {

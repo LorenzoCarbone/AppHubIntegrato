@@ -15,7 +15,7 @@ const state = {
         tmDependencyFilter: 'all',
         tmFilterOpen: false,
         tmOpenFilterMenu: null,
-        tmFilters: { contexts: [], priorities: [], dates: [], extras: [] },
+        tmFilters: { contexts: [], priorities: [], statuses: [], dates: [], extras: [] },
         expandedTasks: {},
         pagesViewMode: 'table',
         pagesGroupBy: 'none',
@@ -467,6 +467,7 @@ function restoreNavigationState() {
                 state.ui.tmFilters = {
                     contexts: Array.isArray(nav.ui.tmFilters.contexts) ? nav.ui.tmFilters.contexts : [],
                     priorities: Array.isArray(nav.ui.tmFilters.priorities) ? nav.ui.tmFilters.priorities : [],
+                    statuses: Array.isArray(nav.ui.tmFilters.statuses) ? nav.ui.tmFilters.statuses : [],
                     dates: Array.isArray(nav.ui.tmFilters.dates) ? nav.ui.tmFilters.dates : [],
                     extras: Array.isArray(nav.ui.tmFilters.extras) ? nav.ui.tmFilters.extras : []
                 };
