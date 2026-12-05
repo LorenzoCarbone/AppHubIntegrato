@@ -63,11 +63,11 @@ class LifeHubDataManager {
     updateSyncStatusUI(status) {
         const btn = document.getElementById('syncBtn');
         if (btn) {
-            if (status === 'syncing') btn.innerHTML = '<i class="fas fa-spinner fa-spin text-base"></i>';
-            else if (status === 'synced') btn.innerHTML = '<i class="fas fa-check text-green-500 text-base"></i>';
-            else if (status === 'pending') btn.innerHTML = '<i class="fas fa-cloud-upload-alt text-amber-500 text-base" title="Salvataggio cloud in coda"></i>';
-            else if (status === 'error') btn.innerHTML = '<i class="fas fa-exclamation-triangle text-red-500 text-base" title="Errore sync cloud - riprovo"></i>';
-            else btn.innerHTML = '<i class="fas fa-cloud-sync text-base"></i>';
+            if (status === 'syncing') btn.innerHTML = '<i class="fas fa-spinner fa-spin text-sm"></i>';
+            else if (status === 'synced') btn.innerHTML = '<i class="fas fa-check text-green-500 text-sm"></i>';
+            else if (status === 'pending') btn.innerHTML = '<i class="fas fa-cloud-upload-alt text-amber-500 text-sm" title="Salvataggio cloud in coda"></i>';
+            else if (status === 'error') btn.innerHTML = '<i class="fas fa-exclamation-triangle text-red-500 text-sm" title="Errore sync cloud - riprovo"></i>';
+            else btn.innerHTML = '<i class="fas fa-cloud text-sm"></i>';
         }
         const mobileBadge = document.getElementById('mobileSyncStatusDot');
         if (mobileBadge) {

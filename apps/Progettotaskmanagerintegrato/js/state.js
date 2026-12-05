@@ -259,7 +259,61 @@ function updateMobileBottomNav() {
     } else if (['global_contacts', 'global_pages'].includes(state.view)) {
         if (moreBtn) { moreBtn.classList.remove('text-slate-500', 'dark:text-slate-400'); moreBtn.classList.add('text-purple-600', 'dark:text-purple-400', 'font-black'); }
     }
+    if (typeof updateDesktopTopNav === 'function') updateDesktopTopNav();
 }
+
+function updateDesktopTopNav() {
+    const map = [
+        { id: 'topNavCal', view: 'global_calendar' },
+        { id: 'topNavTasks', view: 'global_tasks' },
+        { id: 'topNavPages', view: 'global_pages' },
+        { id: 'topNavContacts', view: 'global_contacts' }
+    ];
+    map.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (!el) return;
+        const active = state.view === item.view;
+        if (active) {
+            el.classList.add('bg-white', 'dark:bg-darkpanel', 'text-slate-900', 'dark:text-white', 'shadow-xs');
+            el.classList.remove('text-slate-600', 'dark:text-slate-300');
+        } else {
+            el.classList.remove('bg-white', 'dark:bg-darkpanel', 'text-slate-900', 'dark:text-white', 'shadow-xs');
+            el.classList.add('text-slate-600', 'dark:text-slate-300');
+        }
+    });
+}
+
+function toggleHeaderToolsMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('headerToolsMenu');
+    const btn = document.getElementById('headerToolsBtn');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !isHidden);
+    if (btn) btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+}
+
+function closeHeaderToolsMenu() {
+    const menu = document.getElementById('headerToolsMenu');
+    const btn = document.getElementById('headerToolsBtn');
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+if (typeof document !== 'undefined' && !window.__headerToolsOutsideListener) {
+    window.__headerToolsOutsideListener = true;
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('headerToolsWrapper');
+        if (wrap && !wrap.contains(e.target)) closeHeaderToolsMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeHeaderToolsMenu();
+    });
+}
+
+window.toggleHeaderToolsMenu = toggleHeaderToolsMenu;
+window.closeHeaderToolsMenu = closeHeaderToolsMenu;
+window.updateDesktopTopNav = updateDesktopTopNav;
 
 function saveSettings() {
     const sUrl = (document.getElementById('supabaseUrl')?.value || '').trim();
