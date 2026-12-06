@@ -71,17 +71,21 @@ function generateWorkStatusOpts(selectedId = 'ready') {
     return TASK_WORK_STATUSES.map(s => `<option value="${s.id}" ${s.id === cur ? 'selected' : ''}>${s.label}</option>`).join('');
 }
 
-function renderWorkStatusBadge(t) {
-    if (!t || t.completed) return '';
-    const st = getTaskWorkStatus(t);
+function renderWorkStatusBadge(item, taskId = null, subId = null) {
+    if (!item || item.completed) return '';
+    const st = getTaskWorkStatus(item);
     const meta = getTaskWorkStatusMeta(st);
-    const noteText = ((st === 'waiting' || st === 'blocked') && t.statusNote && t.statusNote.trim())
-        ? `: ${t.statusNote.trim()}`
+    const noteText = ((st === 'waiting' || st === 'blocked') && item.statusNote && item.statusNote.trim())
+        ? `: ${item.statusNote.trim()}`
         : '';
-    const titleTip = `${meta.label}${noteText ? ' — ' + t.statusNote.trim() : ''} (clicca per cambiare stato)`;
+    const titleTip = `${meta.label}${noteText ? ' — ' + item.statusNote.trim() : ''} (clicca per cambiare stato)`;
     const escapedNote = noteText ? (typeof escapeNoteHtml === 'function' ? escapeNoteHtml(noteText) : noteText) : '';
-    return `<button type="button" onclick="openTaskQuickStatusMenu('${t.id}', event)" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border transition active:scale-95 cursor-pointer max-w-[180px] ${meta.badgeClass}" title="${typeof escapeNoteHtml === 'function' ? escapeNoteHtml(titleTip) : titleTip}">
-        <i class="fas ${meta.icon} text-[9px] shrink-0"></i>
+    const escapedTip = typeof escapeNoteHtml === 'function' ? escapeNoteHtml(titleTip) : titleTip;
+    const tArg = taskId || item.id;
+    const sArg = subId ? `'${subId}'` : 'null';
+    const sizeCls = subId ? 'text-[9px] px-1.5 py-0.2 max-w-[140px]' : 'text-[10px] px-2 py-0.5 max-w-[180px]';
+    return `<button type="button" onclick="openWorkStatusMenu('${tArg}', ${sArg}, event)" class="inline-flex items-center gap-1 font-bold rounded-md border transition active:scale-95 cursor-pointer shrink-0 ${sizeCls} ${meta.badgeClass}" title="${escapedTip}">
+        <i class="fas ${meta.icon} ${subId ? 'text-[8px]' : 'text-[9px]'} shrink-0"></i>
         <span class="truncate">${meta.shortLabel}${escapedNote}</span>
     </button>`;
 }
@@ -91,27 +95,41 @@ function closeTaskQuickStatusMenu() {
     if (existing) existing.remove();
 }
 
-function setTaskWorkStatus(taskId, newStatus, customNote = null) {
+function setWorkStatus(taskId, subId, newStatus, customNote = null) {
     const t = (state.data.tasks || []).find(x => x.id === taskId);
     if (!t) return;
+    const target = subId ? (t.subtasks || []).find(s => s.id === subId) : t;
+    if (!target) return;
+
     const valid = TASK_WORK_STATUSES.some(s => s.id === newStatus) ? newStatus : 'ready';
-    t.workStatus = valid;
+    target.workStatus = valid;
     if (customNote !== null) {
-        t.statusNote = String(customNote || '').trim();
+        target.statusNote = String(customNote || '').trim();
     } else if (valid !== 'waiting' && valid !== 'blocked') {
-        delete t.statusNote;
+        delete target.statusNote;
     }
     closeTaskQuickStatusMenu();
     AppData.triggerSave(true);
     const meta = getTaskWorkStatusMeta(valid);
-    if (typeof showToast === 'function') showToast(`Stato: ${meta.label}`, 'info');
+    if (typeof showToast === 'function') showToast(`${subId ? 'Sottotask' : 'Stato'}: ${meta.label}`, 'info');
+
+    const modal = document.getElementById('taskEditModal');
+    if (modal && !modal.classList.contains('hidden') && document.getElementById('temId')?.value === String(taskId)) {
+        if (typeof renderModalSubtasks === 'function') renderModalSubtasks(t);
+        if (!subId && typeof selectEditModalWorkStatus === 'function') selectEditModalWorkStatus(valid);
+    }
     render();
 }
 
-function openTaskQuickStatusMenu(taskId, e) {
+function setTaskWorkStatus(taskId, newStatus, customNote = null) {
+    setWorkStatus(taskId, null, newStatus, customNote);
+}
+
+function openWorkStatusMenu(taskId, subId = null, e = null) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
+    const key = subId ? `${taskId}::${subId}` : String(taskId);
     const existing = document.getElementById('taskQuickStatusPopover');
-    if (existing && existing.dataset.taskId === String(taskId)) {
+    if (existing && existing.dataset.targetKey === key) {
         existing.remove();
         return;
     }
@@ -119,13 +137,16 @@ function openTaskQuickStatusMenu(taskId, e) {
 
     const t = (state.data.tasks || []).find(x => x.id === taskId);
     if (!t) return;
-    const cur = getTaskWorkStatus(t);
+    const target = subId ? (t.subtasks || []).find(s => s.id === subId) : t;
+    if (!target) return;
+
+    const cur = getTaskWorkStatus(target);
     const triggerEl = e && e.currentTarget ? e.currentTarget : null;
     const rect = triggerEl ? triggerEl.getBoundingClientRect() : { left: window.innerWidth / 2 - 120, bottom: window.innerHeight / 2 };
 
     const pop = document.createElement('div');
     pop.id = 'taskQuickStatusPopover';
-    pop.dataset.taskId = String(taskId);
+    pop.dataset.targetKey = key;
     pop.className = 'fixed z-[10050] w-64 bg-white dark:bg-darkpanel rounded-2xl shadow-2xl border border-slate-200 dark:border-darkborder p-2 space-y-1';
     pop.onclick = (ev) => ev.stopPropagation();
 
@@ -133,14 +154,15 @@ function openTaskQuickStatusMenu(taskId, e) {
     pop.style.left = left + 'px';
     pop.style.top = Math.max(12, rect.bottom + 6) + 'px';
 
-    const noteVal = typeof escapeNoteHtml === 'function' ? escapeNoteHtml(t.statusNote || '') : (t.statusNote || '');
+    const noteVal = typeof escapeNoteHtml === 'function' ? escapeNoteHtml(target.statusNote || '') : (target.statusNote || '');
+    const sArg = subId ? `'${subId}'` : 'null';
     pop.innerHTML = `
         <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-700/80 mb-1 flex items-center justify-between">
-            <span>Stato Operativo</span>
+            <span>${subId ? 'Stato Sottotask' : 'Stato Operativo'}</span>
             <button type="button" onclick="closeTaskQuickStatusMenu()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"><i class="fas fa-times text-[10px]"></i></button>
         </div>
         ${TASK_WORK_STATUSES.map(s => `
-            <button type="button" onclick="setTaskWorkStatus('${t.id}', '${s.id}', (document.getElementById('quickStatusNoteIn')?.value ?? null))" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition text-xs ${s.id === cur ? 'bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 font-semibold text-slate-700 dark:text-slate-200'}">
+            <button type="button" onclick="setWorkStatus('${t.id}', ${sArg}, '${s.id}', (document.getElementById('quickStatusNoteIn')?.value ?? null))" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition text-xs ${s.id === cur ? 'bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 font-semibold text-slate-700 dark:text-slate-200'}">
                 <i class="fas ${s.icon} text-xs shrink-0" style="color:${s.dot}"></i>
                 <div class="min-w-0 flex-1">
                     <div class="truncate">${s.label}</div>
@@ -150,13 +172,17 @@ function openTaskQuickStatusMenu(taskId, e) {
             </button>
         `).join('')}
         <div class="pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-700/80 px-1">
-            <input type="text" id="quickStatusNoteIn" value="${noteVal}" placeholder="Nota attesa/blocco (es. risp. Marco)" class="input-base text-[11px] py-1.5 px-2.5 w-full" onkeydown="if(event.key==='Enter'){ event.preventDefault(); setTaskWorkStatus('${t.id}', '${cur === 'waiting' || cur === 'blocked' ? cur : 'waiting'}', this.value); }">
+            <input type="text" id="quickStatusNoteIn" value="${noteVal}" placeholder="Nota attesa/blocco (es. risp. Marco)" class="input-base text-[11px] py-1.5 px-2.5 w-full" onkeydown="if(event.key==='Enter'){ event.preventDefault(); setWorkStatus('${t.id}', ${sArg}, '${cur === 'waiting' || cur === 'blocked' ? cur : 'waiting'}', this.value); }">
         </div>
     `;
     document.body.appendChild(pop);
     const popH = pop.offsetHeight || 340;
     const clampedTop = Math.max(12, Math.min(rect.bottom + 6, window.innerHeight - popH - 12));
     pop.style.top = clampedTop + 'px';
+}
+
+function openTaskQuickStatusMenu(taskId, e) {
+    openWorkStatusMenu(taskId, null, e);
 }
 
 if (typeof document !== 'undefined' && !window.__taskQuickStatusDocListeners) {
@@ -171,8 +197,10 @@ window.getTaskWorkStatusMeta = getTaskWorkStatusMeta;
 window.isTaskActionable = isTaskActionable;
 window.generateWorkStatusOpts = generateWorkStatusOpts;
 window.renderWorkStatusBadge = renderWorkStatusBadge;
+window.openWorkStatusMenu = openWorkStatusMenu;
 window.openTaskQuickStatusMenu = openTaskQuickStatusMenu;
 window.closeTaskQuickStatusMenu = closeTaskQuickStatusMenu;
+window.setWorkStatus = setWorkStatus;
 window.setTaskWorkStatus = setTaskWorkStatus;
 
 function openMobileQuickAdd() {
@@ -504,11 +532,23 @@ function renderModalSubtasks(task) {
         return;
     }
 
-    list.innerHTML = subtasks.map(s => `
-        <div class="flex items-center gap-2 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
-            <input type="checkbox" class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer" ${s.completed ? 'checked' : ''} onchange="toggleModalSubtask('${task.id}', '${s.id}')">
-            <input type="text" value="${escapeNoteHtml(s.title)}" class="bg-transparent text-xs flex-1 border-none focus:outline-none ${s.completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-200'}" onchange="updateModalSubtaskTitle('${task.id}', '${s.id}', this.value)">
-            <button type="button" onclick="deleteModalSubtask('${task.id}', '${s.id}')" class="text-slate-400 hover:text-rose-500 p-1 rounded transition"><i class="fas fa-times text-xs"></i></button>
+    list.innerHTML = subtasks.map((s, idx) => `
+        <div draggable="true"
+             ondragstart="onSubtaskDragStart(event, '${task.id}', '${s.id}')"
+             ondragend="onSubtaskDragEnd(event)"
+             ondragover="onSubtaskDragOver(event)"
+             ondragleave="onSubtaskDragLeave(event)"
+             ondrop="onSubtaskDrop(event, '${task.id}', '${s.id}', true)"
+             class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 transition-colors">
+            <i class="fas fa-grip-vertical subtask-drag-handle text-[10px] opacity-50 hover:opacity-100 shrink-0" title="Trascina per riordinare"></i>
+            <input type="checkbox" class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer shrink-0" ${s.completed ? 'checked' : ''} onchange="toggleModalSubtask('${task.id}', '${s.id}')">
+            <input type="text" value="${escapeNoteHtml(s.title)}" class="bg-transparent text-xs flex-1 min-w-[110px] border-none focus:outline-none ${s.completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-200'}" onchange="updateModalSubtaskTitle('${task.id}', '${s.id}', this.value)">
+            ${!s.completed ? renderWorkStatusBadge(s, task.id, s.id) : ''}
+            <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" onclick="moveSubtask('${task.id}', '${s.id}', -1, true)" ${idx === 0 ? 'disabled' : ''} class="text-slate-400 hover:text-blue-500 disabled:opacity-25 p-1 rounded transition" title="Sposta su"><i class="fas fa-chevron-up text-[9px]"></i></button>
+                <button type="button" onclick="moveSubtask('${task.id}', '${s.id}', 1, true)" ${idx === subtasks.length - 1 ? 'disabled' : ''} class="text-slate-400 hover:text-blue-500 disabled:opacity-25 p-1 rounded transition" title="Sposta giù"><i class="fas fa-chevron-down text-[9px]"></i></button>
+                <button type="button" onclick="deleteModalSubtask('${task.id}', '${s.id}')" class="text-slate-400 hover:text-rose-500 p-1 rounded transition" title="Elimina sottotask"><i class="fas fa-times text-xs"></i></button>
+            </div>
         </div>
     `).join('');
 }
@@ -516,6 +556,7 @@ function renderModalSubtasks(task) {
 function addSubtaskFromModal() {
     const id = document.getElementById('temId').value;
     const input = document.getElementById('temNewSubtask');
+    const statusSel = document.getElementById('temNewSubtaskStatus');
     if (!id || !input || !input.value.trim()) return;
     const t = (state.data.tasks || []).find(x => x.id === id);
     if (!t) return;
@@ -523,11 +564,14 @@ function addSubtaskFromModal() {
     t.subtasks.push({
         id: 'st_' + Date.now(),
         title: input.value.trim(),
-        completed: false
+        completed: false,
+        workStatus: statusSel ? statusSel.value : 'ready'
     });
     input.value = '';
-    AppData.triggerSave();
+    if (statusSel) statusSel.value = 'ready';
+    AppData.triggerSave(true);
     renderModalSubtasks(t);
+    if (typeof render === 'function') render();
 }
 
 function toggleModalSubtask(taskId, subId) {

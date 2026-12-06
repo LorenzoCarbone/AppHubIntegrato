@@ -380,7 +380,7 @@ function renderDashboard() {
                         <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition" onclick="editTask('${t.id}')" title="${escapeNoteHtml(t.title)}">${escapeNoteHtml(t.title)}</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0 text-[10px]">
-                        ${ctx ? `<span class="px-1.5 py-0.5 rounded font-bold truncate max-w-[90px]" style="color:${ctx.color}; border: 1px solid ${ctx.color}35; background-color:${ctx.color}10">${escapeNoteHtml(ctx.name)}</span>` : ''}
+                        ${(t.contextId && ctx && ctx.name) ? `<button type="button" onclick="navigateToContextId('${t.contextId}', event)" class="px-1.5 py-0.5 rounded font-bold truncate max-w-[95px] hover:underline cursor-pointer transition active:scale-95" style="color:${ctx.color}; border: 1px solid ${ctx.color}35; background-color:${ctx.color}10" title="Vai a ${escapeNoteHtml(ctx.name)}">${escapeNoteHtml(ctx.name)}</button>` : ''}
                         ${badgeHtml}
                     </div>
                 </div>
@@ -867,7 +867,7 @@ function renderInlineTasks(contextId, showGlobal=false, showCompletedOption=true
                                             <span>${doneSubCount}/${totalSubCount} subtask</span>
                                         </button>
                                         ${getSubtaskProgressHtml(t)}` : ''}
-                                        ${showGlobal && t.contextId ? `<span class="text-[9px] uppercase font-bold tracking-wider truncate px-2 py-0.5 rounded border" style="color:${ctx.color}; border-color:${ctx.color}40; background-color:${ctx.color}10"><i class="fas ${ctx.icon} mr-1 opacity-50"></i>${ctx.name}</span>` : ''}
+                                        ${showGlobal && t.contextId ? `<button type="button" onclick="navigateToContextId('${t.contextId}', event)" class="text-[9px] uppercase font-bold tracking-wider truncate px-2 py-0.5 rounded border hover:underline cursor-pointer transition active:scale-95" style="color:${ctx.color}; border-color:${ctx.color}40; background-color:${ctx.color}10" title="Vai a ${escapeNoteHtml(ctx.name)}"><i class="fas ${ctx.icon} mr-1 opacity-50"></i>${escapeNoteHtml(ctx.name)}</button>` : ''}
                                     </div>` : ''}
                                 </div>
                                 <div class="flex items-center opacity-0 group-hover:opacity-100 transition mr-1 pt-0.5">
@@ -876,20 +876,7 @@ function renderInlineTasks(contextId, showGlobal=false, showCompletedOption=true
                                     <button class="text-slate-400 hover:text-red-500 text-sm p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition ml-1" onclick="event.stopPropagation(); deleteTask('${t.id}')" title="Elimina"><i class="fas fa-trash text-xs"></i></button>
                                 </div>
                             </div>
-                            ${(isExpanded && hasSub) ? `
-                            <div class="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 pl-8 space-y-1.5 w-full" onclick="event.stopPropagation()">
-                                ${t.subtasks.map(st => `
-                                    <div class="flex items-center gap-2.5 py-1 px-2 rounded-lg hover:bg-slate-100/70 dark:hover:bg-slate-800/70 transition">
-                                        <input type="checkbox" ${st.completed ? 'checked' : ''} 
-                                               onclick="event.stopPropagation()" 
-                                               onchange="toggleSubtask('${t.id}', '${st.id}')" 
-                                               class="task-checkbox task-checkbox-sm task-checkbox-sub shrink-0 cursor-pointer">
-                                        <span class="text-xs ${st.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-300'} break-words flex-1 select-none">
-                                            ${st.title}
-                                        </span>
-                                    </div>
-                                `).join('')}
-                            </div>` : ''}
+                            ${(isExpanded && hasSub) ? renderExpandedSubtasksHtml(t) : ''}
                         </div>`;
                 }
             });
@@ -1309,8 +1296,8 @@ function generateAdvancedTasksHtml() {
                 
                 if (editingTaskId === t.id) {
                     let subHtml = `<div class="mt-2 space-y-1"><div class="text-[10px] uppercase font-bold text-slate-500 mb-1 tracking-wider"><i class="fas fa-list-ul mr-1"></i> Subtasks</div>`;
-                    (t.subtasks||[]).forEach(st => {
-                        subHtml += `<div class="flex items-center gap-2"><input type="checkbox" ${st.completed?'checked':''} onchange="toggleSubtask('${t.id}','${st.id}')" class="task-checkbox task-checkbox-sm task-checkbox-sub shrink-0"><input type="text" class="input-base text-xs py-1 flex-1 ${st.completed?'line-through opacity-50':''}" value="${st.title}" onchange="updateSubtask('${t.id}','${st.id}', this.value)"><button onclick="deleteSubtask('${t.id}','${st.id}')" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 p-1 rounded"><i class="fas fa-times text-xs"></i></button></div>`;
+                    (t.subtasks||[]).forEach((st, sIdx) => {
+                        subHtml += `<div draggable="true" ondragstart="onSubtaskDragStart(event, '${t.id}', '${st.id}')" ondragend="onSubtaskDragEnd(event)" ondragover="onSubtaskDragOver(event)" ondragleave="onSubtaskDragLeave(event)" ondrop="onSubtaskDrop(event, '${t.id}', '${st.id}')" class="flex flex-wrap items-center gap-1.5 p-1 rounded transition-colors"><i class="fas fa-grip-vertical subtask-drag-handle text-[10px] opacity-50 hover:opacity-100"></i><input type="checkbox" ${st.completed?'checked':''} onchange="toggleSubtask('${t.id}','${st.id}')" class="task-checkbox task-checkbox-sm task-checkbox-sub shrink-0"><input type="text" class="input-base text-xs py-1 flex-1 min-w-[120px] ${st.completed?'line-through opacity-50':''}" value="${escapeNoteHtml(st.title)}" onchange="updateSubtask('${t.id}','${st.id}', this.value)">${!st.completed ? renderWorkStatusBadge(st, t.id, st.id) : ''}<button type="button" onclick="moveSubtask('${t.id}','${st.id}', -1)" ${sIdx===0?'disabled':''} class="text-slate-400 hover:text-blue-500 disabled:opacity-25 p-1 rounded"><i class="fas fa-chevron-up text-[9px]"></i></button><button type="button" onclick="moveSubtask('${t.id}','${st.id}', 1)" ${sIdx===(t.subtasks.length-1)?'disabled':''} class="text-slate-400 hover:text-blue-500 disabled:opacity-25 p-1 rounded"><i class="fas fa-chevron-down text-[9px]"></i></button><button onclick="deleteSubtask('${t.id}','${st.id}')" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 p-1 rounded"><i class="fas fa-times text-xs"></i></button></div>`;
                     });
                     subHtml += `<div class="flex items-center gap-2 mt-2"><input type="text" id="newSt_${t.id}" class="input-base text-xs py-1 flex-1" placeholder="Aggiungi subtask..." onkeypress="if(event.key==='Enter') addSubtask('${t.id}')"><button onclick="addSubtask('${t.id}')" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-white px-2 py-1 rounded shadow-sm"><i class="fas fa-plus text-xs"></i></button></div></div>`;
 
@@ -1399,7 +1386,7 @@ function generateAdvancedTasksHtml() {
                                             <span>${doneSubCount}/${totalSubCount} subtask</span>
                                         </button>
                                         ${getSubtaskProgressHtml(t)}` : ''}
-                                        ${t.contextId ? `<span class="text-[9px] text-slate-400 font-bold truncate bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700"><i class="fas ${ctx.icon} mr-1 opacity-50"></i>${ctx.name}</span>` : ''}
+                                        ${t.contextId ? `<button type="button" onclick="navigateToContextId('${t.contextId}', event)" class="text-[9px] text-slate-500 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 font-bold truncate bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 cursor-pointer transition active:scale-95" title="Vai a ${escapeNoteHtml(ctx.name)}"><i class="fas ${ctx.icon} mr-1 opacity-60"></i>${escapeNoteHtml(ctx.name)}</button>` : ''}
                                     </div>` : ''}
                                 </div>
                                 <div class="flex items-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition ml-2 pt-0.5">
@@ -1408,20 +1395,7 @@ function generateAdvancedTasksHtml() {
                                     <button onclick="event.stopPropagation(); deleteTask('${t.id}')" class="text-slate-400 hover:text-red-500 p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition ml-1" title="Elimina"><i class="fas fa-trash-alt text-[12px]"></i></button>
                                 </div>
                             </div>
-                            ${(isExpanded && hasSub) ? `
-                            <div class="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 pl-8 space-y-1.5 w-full" onclick="event.stopPropagation()">
-                                ${t.subtasks.map(st => `
-                                    <div class="flex items-center gap-2.5 py-1 px-2 rounded-lg hover:bg-slate-100/70 dark:hover:bg-slate-800/70 transition">
-                                        <input type="checkbox" ${st.completed ? 'checked' : ''} 
-                                               onclick="event.stopPropagation()" 
-                                               onchange="toggleSubtask('${t.id}', '${st.id}')" 
-                                               class="task-checkbox task-checkbox-sm task-checkbox-sub shrink-0 cursor-pointer">
-                                        <span class="text-xs ${st.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-300'} break-words flex-1 select-none">
-                                            ${st.title}
-                                        </span>
-                                    </div>
-                                `).join('')}
-                            </div>` : ''}
+                            ${(isExpanded && hasSub) ? renderExpandedSubtasksHtml(t) : ''}
                         </div>`;
                 }
             });

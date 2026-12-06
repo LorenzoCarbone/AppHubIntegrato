@@ -603,6 +603,33 @@ function getContextInfo(cId) {
     return { name: 'Contesto Eliminato', icon: 'fa-question', color: '#94a3b8' };
 }
 
+function navigateToContextId(cId, e = null) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (!cId) return false;
+    if (typeof closeTaskQuickStatusMenu === 'function') closeTaskQuickStatusMenu();
+    if (typeof closeTaskModal === 'function') closeTaskModal();
+
+    const s = getEntity('sphere', cId);
+    if (s) {
+        navigate('sphere', s.id);
+        return true;
+    }
+    const p = getEntity('project', cId);
+    if (p) {
+        navigate('project', p.sphereId, p.id);
+        return true;
+    }
+    const sp = getEntity('subproject', cId);
+    if (sp) {
+        const pp = getEntity('project', sp.projectId);
+        navigate('subproject', pp ? pp.sphereId : null, sp.projectId, sp.id);
+        return true;
+    }
+    if (typeof showToast === 'function') showToast('Contesto non trovato', 'info');
+    return false;
+}
+window.navigateToContextId = navigateToContextId;
+
 function generateCtxOpts(selectedId) {
     let opts = '<option value="">Nessun contesto (Inbox)</option>';
     state.data.spheres.forEach(s => {

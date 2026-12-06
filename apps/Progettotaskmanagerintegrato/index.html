@@ -505,8 +505,15 @@
                         <span id="temSubtaskCount" class="text-[9px] font-mono text-slate-400">0</span>
                     </label>
                     <div id="temSubtaskList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
-                    <div class="flex items-center gap-2 mt-2">
-                        <input type="text" id="temNewSubtask" placeholder="Aggiungi una sotto-attività..." class="input-base text-xs py-2 flex-1 rounded-lg" onkeypress="if(event.key==='Enter') addSubtaskFromModal()">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 mt-2">
+                        <input type="text" id="temNewSubtask" placeholder="Aggiungi una sotto-attività..." class="input-base text-xs py-2 flex-1 min-w-[140px] rounded-lg" onkeypress="if(event.key==='Enter') addSubtaskFromModal()">
+                        <select id="temNewSubtaskStatus" class="input-base text-xs font-bold py-2 w-32 rounded-lg" title="Stato sottotask">
+                            <option value="ready">⚡ Pronta</option>
+                            <option value="in_progress">▶ In corso</option>
+                            <option value="waiting">⏳ In attesa</option>
+                            <option value="blocked">🔒 Bloccata</option>
+                            <option value="backlog">📦 Backlog</option>
+                        </select>
                         <button type="button" onclick="addSubtaskFromModal()" class="px-3.5 py-2 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 font-bold text-xs hover:bg-blue-100 transition active:scale-95 shrink-0 flex items-center gap-1">
                             <i class="fas fa-plus"></i> <span>Aggiungi</span>
                         </button>
@@ -1338,17 +1345,17 @@
     </div>
 
     <!-- Moduli Applicativi Life Hub OS (Zero Setup - Funzionamento nativo via doppio clic) -->
-    <script src="js/touchManager.js?v=20261205c"></script>
-    <script src="js/utils.js?v=20261205c"></script>
-    <script src="js/data.js?v=20261205c"></script>
-    <script src="js/state.js?v=20261205c"></script>
-    <script src="js/smartInput.js?v=20261205c"></script>
-    <script src="js/subtasks.js?v=20261205c"></script>
-    <script src="js/tasks.js?v=20261205c"></script>
-    <script src="js/calendar.js?v=20261205c"></script>
-    <script src="js/entities.js?v=20261205c"></script>
-    <script src="js/contacts.js?v=20261205c"></script>
-    <script src="js/pwa.js?v=20261205c"></script>
-    <script src="js/app.js?v=20261205c"></script>
+    <script src="js/touchManager.js?v=20261205d"></script>
+    <script src="js/utils.js?v=20261205d"></script>
+    <script src="js/data.js?v=20261205d"></script>
+    <script src="js/state.js?v=20261205d"></script>
+    <script src="js/smartInput.js?v=20261205d"></script>
+    <script src="js/subtasks.js?v=20261205d"></script>
+    <script src="js/tasks.js?v=20261205d"></script>
+    <script src="js/calendar.js?v=20261205d"></script>
+    <script src="js/entities.js?v=20261205d"></script>
+    <script src="js/contacts.js?v=20261205d"></script>
+    <script src="js/pwa.js?v=20261205d"></script>
+    <script src="js/app.js?v=20261205d"></script>
 </body>
 </html>
