@@ -119,10 +119,11 @@
         .source-topic-chip:hover { background: #dbeafe; border-color: #60a5fa; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
         .source-topic-parent { color: #64748b; font-weight: 500; font-size: 0.72rem; }
 
-        .graph-panel { height: calc(100vh - 185px); min-height: 620px; width: 100%; padding: 0; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+        .graph-panel { height: calc(100vh - 170px); min-height: 620px; width: 100%; padding: 0; overflow: hidden; display: flex; flex-direction: column; position: relative; }
         .graph-panel.is-fullscreen { position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh; min-height: 100vh; border-radius: 0; border: none; }
-        .graph-toolbar { padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); flex-wrap: wrap; gap: 0.65rem; flex-shrink: 0; }
-        .graph-canvas-wrap { flex: 1 1 auto; min-height: 0; width: 100%; position: relative; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8fafc 100%); }
+        .graph-toolbar { padding: 0.65rem 1.15rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); flex-wrap: wrap; gap: 0.65rem; flex-shrink: 0; }
+        .graph-body-split { flex: 1 1 auto; min-height: 0; display: flex; position: relative; overflow: hidden; }
+        .graph-canvas-wrap { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; position: relative; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8fafc 100%); }
         #graph-network-container { width: 100%; height: 100%; position: relative; outline: none; }
         .graph-hud-controls { position: absolute; bottom: 1rem; right: 1rem; z-index: 20; display: flex; align-items: center; gap: 0.35rem; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px); border: 1px solid var(--border); padding: 0.35rem; border-radius: 12px; box-shadow: var(--shadow-md); }
         .graph-hud-btn { background: transparent; border: 1px solid transparent; padding: 0.35rem 0.6rem; border-radius: 8px; font-size: 0.78rem; font-weight: 600; color: var(--text-main); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: var(--transition); }
@@ -131,12 +132,16 @@
         .graph-hud-sep { width: 1px; height: 18px; background: var(--border); margin: 0 0.1rem; }
         .graph-legend { position: absolute; bottom: 1rem; left: 1rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border: 1px solid var(--border); padding: 0.45rem 0.85rem; border-radius: 10px; box-shadow: var(--shadow-sm); font-size: 0.74rem; font-weight: 600; color: var(--text-muted); pointer-events: none; }
         .graph-legend-item { display: inline-flex; align-items: center; gap: 5px; }
-        .graph-params-drawer { position: absolute; top: 0.85rem; right: 0.85rem; z-index: 25; width: 310px; max-width: calc(100% - 1.7rem); max-height: calc(100% - 4.8rem); overflow-y: auto; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.1rem; box-shadow: var(--shadow-lg); display: none; }
-        .graph-params-drawer.open { display: block; }
-        .graph-param-row { margin-bottom: 0.75rem; }
-        .graph-param-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.2rem; }
+        .graph-params-drawer { width: 300px; flex-shrink: 0; height: 100%; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--border); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.15rem; }
+        .graph-params-drawer.collapsed { display: none; }
+        .graph-params-section { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin: 0.6rem 0 0.45rem; }
+        .graph-param-row { margin-bottom: 0.65rem; }
+        .graph-param-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.18rem; }
         .graph-param-val { color: var(--primary); font-variant-numeric: tabular-nums; font-weight: 700; }
         .graph-param-row input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; height: 5px; }
+        @media (max-width: 900px) {
+            .graph-params-drawer { position: absolute; right: 0; top: 0; bottom: 0; z-index: 30; box-shadow: var(--shadow-lg); }
+        }
         
         /* GRIDS & CARDS */
         .topics-container { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -147,7 +152,7 @@
         .topic-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; color: var(--text-main); letter-spacing: -0.01em; pointer-events: none;}
         .topic-sub-badge { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.35rem; pointer-events: none; display: flex; align-items: center; gap: 4px;}
         
-        .topics-container.list-view, .sources-list { grid-template-columns: 1fr; gap: 0.75rem; }
+        .topics-container.list-view { grid-template-columns: 1fr; gap: 0.75rem; }
         .topics-container.list-view .topic-card { flex-direction: row; align-items: center; padding: 1rem 1.5rem; gap: 1.5rem; }
         .topics-container.list-view .topic-image { display: none; }
         .topics-container.list-view .topic-content { flex-direction: row; justify-content: space-between; align-items: center; width: 100%; padding: 0; flex-wrap: wrap;}
@@ -155,14 +160,39 @@
         .topics-container.list-view .tags { margin-top: 0; justify-content: flex-end; }
         .topics-container.list-view .topic-sub-badge { width: 100%; margin-bottom: 0.25rem; }
 
-        .source-card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center; transition: var(--transition); cursor: pointer; gap: 1.25rem; box-shadow: var(--shadow-sm);}
-        .source-card:hover { background: var(--surface); border-color: #93c5fd; box-shadow: var(--shadow-md); transform: translateY(-2px);}
-        .source-cover-thumb { width: 54px; height: 74px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; background: #f8fafc; box-shadow: var(--shadow-sm); }
-        .source-cover-thumb.is-favicon { width: 50px; height: 50px; object-fit: contain; padding: 6px; border-radius: 10px; background: #fff; }
-        .source-info { flex-grow: 1; pointer-events: none; min-width: 0;}
-        .source-info h4 { font-size: 1.05rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.15rem; letter-spacing: -0.01em;}
-        .source-info p { font-size: 0.85rem; color: var(--text-muted); font-weight: 500;}
-        .source-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; flex-shrink: 0;}
+        .sources-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 0.9rem; align-items: stretch; }
+        .source-card { background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 0.9rem 1.05rem; display: flex; justify-content: flex-start; align-items: flex-start; transition: var(--transition); cursor: pointer; gap: 0.95rem; box-shadow: var(--shadow-sm); }
+        .source-card:hover { background: var(--surface); border-color: #93c5fd; box-shadow: var(--shadow-md); transform: translateY(-2px); }
+        .source-cover-thumb { width: 78px; height: 112px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; background: #f8fafc; box-shadow: var(--shadow-sm); }
+        .source-cover-thumb.is-favicon { width: 62px; height: 62px; object-fit: contain; padding: 8px; border-radius: 12px; background: #fff; }
+        .source-info { flex-grow: 1; pointer-events: none; min-width: 0; display: flex; flex-direction: column; }
+        .source-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.65rem; }
+        .source-card-title-wrap { min-width: 0; flex: 1; }
+        .source-info h4 { font-size: 0.98rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.1rem; letter-spacing: -0.01em; line-height: 1.28; }
+        .source-info p { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; line-height: 1.3; }
+        .source-meta { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; pointer-events: auto; }
+        .source-action-pill { display: inline-flex; align-items: center; gap: 3px; font-size: 0.74rem; font-weight: 600; padding: 0.25rem 0.5rem; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main); text-decoration: none; cursor: pointer; transition: var(--transition); }
+        .source-action-pill:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+        .sources-list .tags { margin-top: 0.42rem; gap: 0.3rem; }
+        .sources-list .source-topics-row { margin-top: 0.45rem; padding-top: 0.4rem; gap: 0.32rem; }
+        .sources-list .source-progress-inline { margin-top: 0.42rem; max-width: 100%; }
+
+        .sources-list.compact-view { grid-template-columns: 1fr; gap: 0.4rem; }
+        .sources-list.compact-view .source-card { padding: 0.45rem 0.8rem; align-items: center; gap: 0.75rem; border-radius: 10px; }
+        .sources-list.compact-view .source-cover-thumb { width: 34px; height: 48px; border-radius: 6px; }
+        .sources-list.compact-view .source-cover-thumb.is-favicon { width: 34px; height: 34px; padding: 4px; border-radius: 8px; }
+        .sources-list.compact-view .source-info { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 0.7rem; }
+        .sources-list.compact-view .source-card-top { flex: 1 1 220px; min-width: 0; align-items: center; }
+        .sources-list.compact-view .source-card-title-wrap { display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: nowrap; overflow: hidden; }
+        .sources-list.compact-view .source-info h4 { font-size: 0.88rem; margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sources-list.compact-view .source-info p { font-size: 0.74rem; white-space: nowrap; }
+        .sources-list.compact-view .tags { margin-top: 0; flex-shrink: 0; }
+        .sources-list.compact-view .tag-field, .sources-list.compact-view .tag-section, .sources-list.compact-view .tag-expand-btn { display: none; }
+        .sources-list.compact-view .source-topics-row { margin-top: 0; padding-top: 0; border-top: none; flex-shrink: 1; overflow: hidden; flex-wrap: nowrap; max-width: 240px; }
+        .sources-list.compact-view .source-topics-label { display: none; }
+        .sources-list.compact-view .source-progress-inline { margin-top: 0; min-width: 115px; max-width: 145px; flex-shrink: 0; }
+        .sources-list.compact-view .source-progress-note { display: none; }
+        .sources-list.compact-view .source-meta { flex-shrink: 0; }
         
         /* CATEGORY MANAGEMENT PANEL */
         .cat-management-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
@@ -436,6 +466,10 @@
                             <option value="progress-desc">Sort: Progress (%)</option>
                             <option value="newest">Sort: Added Newest</option>
                         </select>
+                        <div class="view-controls" id="sourceViewControls">
+                            <button type="button" class="view-btn active" id="btn-source-normal" title="Vista Schede"><i data-lucide="layout-grid" class="icon-xs"></i></button>
+                            <button type="button" class="view-btn" id="btn-source-compact" title="Vista Compatta"><i data-lucide="rows-3" class="icon-xs"></i></button>
+                        </div>
                     </div>
                     <div class="sources-list" id="sourcesContainer"></div>
                 </div>
@@ -470,45 +504,79 @@
                         <div class="graph-toolbar">
                             <div style="display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap;">
                                 <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main);">Knowledge Graph</h3>
-                                <span style="font-size: 0.78rem; color: var(--text-muted);">Trascina liberamente i nodi • Doppio click per aprire</span>
+                                <span style="font-size: 0.78rem; color: var(--text-muted);">Trascina i nodi • Doppio click per aprire</span>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-                                <input type="text" id="graphSearchInput" list="graphNodesDatalist" placeholder="Trova nodo..." style="width: 160px; padding: 0.35rem 0.7rem; font-size: 0.82rem; border-radius: var(--radius-md);">
+                            <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+                                <input type="text" id="graphSearchInput" list="graphNodesDatalist" placeholder="Trova nodo..." style="width: 170px; padding: 0.35rem 0.7rem; font-size: 0.82rem; border-radius: var(--radius-md);">
                                 <datalist id="graphNodesDatalist"></datalist>
                                 <select id="graphFieldFilter" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.82rem;">
                                     <option value="">All Fields</option>
                                 </select>
-                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Mostra/nascondi i nodi Ambito e i loro collegamenti">
-                                    <input type="checkbox" id="graphShowFields" checked> Ambiti
-                                </label>
-                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Mostra/nascondi i sottonodi">
-                                    <input type="checkbox" id="graphShowSubtopics" checked> Sottonodi
-                                </label>
-                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Includi nodi senza collegamenti reali (esclusi gli ambiti)">
-                                    <input type="checkbox" id="graphShowOrphans"> Orfani
-                                </label>
-                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Mostra fonti collegate">
-                                    <input type="checkbox" id="graphShowSources"> Fonti
-                                </label>
-                                <button class="btn-secondary" id="graphParamsBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Regola fisica, attrazione e zoom"><i data-lucide="sliders-horizontal" class="icon-xs"></i> Parametri</button>
                                 <button class="btn-secondary" id="graphRelayoutBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Ricalcola disposizione ordinata"><i data-lucide="sparkles" class="icon-xs"></i> Riordina</button>
                                 <button class="btn-secondary" id="graphFullscreenBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Schermo intero"><i data-lucide="maximize-2" class="icon-xs"></i> Espandi</button>
+                                <button class="btn-secondary" id="graphParamsBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem; border-color:var(--primary); color:var(--primary);" title="Mostra/nascondi pannello parametri"><i data-lucide="sliders-horizontal" class="icon-xs"></i> Parametri</button>
                             </div>
                         </div>
-                        <div class="graph-canvas-wrap">
-                            <div id="graph-network-container"></div>
-                            <div class="graph-params-drawer" id="graphParamsDrawer">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">
-                                    <strong style="font-size:0.85rem;">Parametri Fisica &amp; Grafo</strong>
+                        <div class="graph-body-split">
+                            <div class="graph-canvas-wrap">
+                                <div id="graph-network-container"></div>
+                                <div class="graph-legend">
+                                    <span class="graph-legend-item"><span style="width:10px; height:10px; border-radius:3px; background:#2563eb; display:inline-block;"></span> Ambito</span>
+                                    <span class="graph-legend-item"><span style="width:11px; height:11px; border-radius:50%; background:#3b82f6; display:inline-block;"></span> Topic</span>
+                                    <span class="graph-legend-item"><span style="padding:0 4px; border-radius:999px; border:1.5px dashed #3b82f6; background:#eff6ff; color:#1e293b; font-size:0.65rem; line-height:1.2;">↳</span> Sub-topic</span>
+                                    <span class="graph-legend-item"><span style="width:16px; height:0; border-top:2px dashed #6366f1; display:inline-block;"></span> Figlio</span>
+                                    <span class="graph-legend-item"><span style="width:14px; height:2px; background:#f59e0b; display:inline-block;"></span> [[Link]]</span>
+                                    <span class="graph-legend-item"><span style="width:8px; height:8px; transform:rotate(45deg); background:#0ea5e9; display:inline-block;"></span> Fonte</span>
+                                </div>
+                                <div class="graph-hud-controls">
+                                    <button type="button" class="graph-hud-btn" id="graphZoomOutBtn" title="Zoom -"><i data-lucide="minus" class="icon-xs"></i></button>
+                                    <button type="button" class="graph-hud-btn" id="graphFitBtn" title="Centra grafico">Fit</button>
+                                    <button type="button" class="graph-hud-btn" id="graphZoomInBtn" title="Zoom +"><i data-lucide="plus" class="icon-xs"></i></button>
+                                    <span class="graph-hud-sep"></span>
+                                    <button type="button" class="graph-hud-btn active" id="graphPhysicsToggleBtn" title="Attrazione nodi collegati durante il trascinamento"><i data-lucide="magnet" class="icon-xs"></i> Attrazione: On</button>
+                                </div>
+                            </div>
+                            <aside class="graph-params-drawer" id="graphParamsDrawer">
+                                <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">
+                                    <strong style="font-size:0.86rem;">Pannello Parametri</strong>
                                     <button type="button" id="graphResetParamsBtn" style="background:none; border:none; color:var(--primary); font-size:0.75rem; font-weight:600; cursor:pointer;">Reset default</button>
                                 </div>
+
+                                <div class="graph-params-section">Visibilità &amp; Collegamenti</div>
+                                <div class="graph-param-row" style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+                                    <label class="checkbox-label" style="font-size:0.8rem;" title="Mostra/nascondi nodi Ambito">
+                                        <input type="checkbox" id="graphShowFields" checked> Ambiti
+                                    </label>
+                                    <label class="checkbox-label" style="font-size:0.8rem;" title="Mostra/nascondi sottonodi">
+                                        <input type="checkbox" id="graphShowSubtopics" checked> Sottonodi
+                                    </label>
+                                    <label class="checkbox-label" style="font-size:0.8rem;" title="Mostra anche nodi senza link/sottonodi (esclusi ambiti)">
+                                        <input type="checkbox" id="graphShowOrphans"> Orfani
+                                    </label>
+                                    <label class="checkbox-label" style="font-size:0.8rem;" title="Mostra fonti collegate">
+                                        <input type="checkbox" id="graphShowSources"> Fonti
+                                    </label>
+                                </div>
+
+                                <div class="graph-params-section">Comportamento Nodi</div>
                                 <div class="graph-param-row">
-                                    <label class="checkbox-label" style="font-size:0.8rem;">
-                                        <input type="checkbox" id="gpPhysicsEnabled" checked> Attrazione fisica attiva
+                                    <label class="checkbox-label" style="font-size:0.8rem;" title="Quando sposti un nodo, i nodi collegati lo seguono con attrazione elastica senza muovere il resto del grafo">
+                                        <input type="checkbox" id="gpDragAttraction" checked> Attrazione al trascinamento
                                     </label>
                                 </div>
                                 <div class="graph-param-row">
-                                    <div class="graph-param-head"><span>Attrazione collegati (molla)</span><span class="graph-param-val" id="gpSpringVal">0.045</span></div>
+                                    <label class="checkbox-label" style="font-size:0.8rem;" title="Fisica continua globale (calma, senza rotazioni)">
+                                        <input type="checkbox" id="gpPhysicsEnabled"> Simulazione fisica continua
+                                    </label>
+                                </div>
+
+                                <div class="graph-params-section">Parametri Attrazione &amp; Layout</div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Attrazione al trascinamento</span><span class="graph-param-val" id="gpDragPullVal">0.55</span></div>
+                                    <input type="range" id="gpDragPull" min="0" max="1" step="0.05" value="0.55">
+                                </div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Rigidità molla (layout)</span><span class="graph-param-val" id="gpSpringVal">0.045</span></div>
                                     <input type="range" id="gpSpringConstant" min="0.005" max="0.15" step="0.005" value="0.045">
                                 </div>
                                 <div class="graph-param-row">
@@ -516,41 +584,24 @@
                                     <input type="range" id="gpSpringLength" min="60" max="300" step="5" value="140">
                                 </div>
                                 <div class="graph-param-row">
-                                    <div class="graph-param-head"><span>Repulsione tra nodi</span><span class="graph-param-val" id="gpRepulsionVal">2400</span></div>
-                                    <input type="range" id="gpRepulsion" min="400" max="7000" step="100" value="2400">
+                                    <div class="graph-param-head"><span>Repulsione tra nodi</span><span class="graph-param-val" id="gpRepulsionVal">2200</span></div>
+                                    <input type="range" id="gpRepulsion" min="400" max="7000" step="100" value="2200">
                                 </div>
                                 <div class="graph-param-row">
-                                    <div class="graph-param-head"><span>Gravità centrale</span><span class="graph-param-val" id="gpGravityVal">0.08</span></div>
-                                    <input type="range" id="gpCentralGravity" min="0" max="0.5" step="0.02" value="0.08">
+                                    <div class="graph-param-head"><span>Gravità centrale</span><span class="graph-param-val" id="gpGravityVal">0.12</span></div>
+                                    <input type="range" id="gpCentralGravity" min="0" max="0.5" step="0.02" value="0.12">
                                 </div>
                                 <div class="graph-param-row">
-                                    <div class="graph-param-head"><span>Smorzamento (stabilità)</span><span class="graph-param-val" id="gpDampingVal">0.65</span></div>
-                                    <input type="range" id="gpDamping" min="0.15" max="0.95" step="0.05" value="0.65">
+                                    <div class="graph-param-head"><span>Smorzamento (stabilità)</span><span class="graph-param-val" id="gpDampingVal">0.78</span></div>
+                                    <input type="range" id="gpDamping" min="0.2" max="0.95" step="0.05" value="0.78">
                                 </div>
                                 <div class="graph-param-row">
-                                    <div class="graph-param-head"><span>Evita sovrapposizioni</span><span class="graph-param-val" id="gpOverlapVal">0.65</span></div>
-                                    <input type="range" id="gpOverlap" min="0" max="1" step="0.05" value="0.65">
-                                </div>
-                                <div class="graph-param-row" style="margin-bottom:0;">
                                     <div class="graph-param-head"><span>Sensibilità zoom</span><span class="graph-param-val" id="gpZoomVal">0.25</span></div>
                                     <input type="range" id="gpZoomSpeed" min="0.1" max="1" step="0.05" value="0.25">
                                 </div>
-                            </div>
-                            <div class="graph-legend">
-                                <span class="graph-legend-item"><span style="width:10px; height:10px; border-radius:3px; background:#2563eb; display:inline-block;"></span> Ambito</span>
-                                <span class="graph-legend-item"><span style="width:11px; height:11px; border-radius:50%; background:#3b82f6; display:inline-block;"></span> Topic</span>
-                                <span class="graph-legend-item"><span style="padding:0 4px; border-radius:999px; border:1.5px dashed #3b82f6; background:#eff6ff; color:#1e293b; font-size:0.65rem; line-height:1.2;">↳</span> Sub-topic</span>
-                                <span class="graph-legend-item"><span style="width:16px; height:0; border-top:2px dashed #6366f1; display:inline-block;"></span> Figlio</span>
-                                <span class="graph-legend-item"><span style="width:14px; height:2px; background:#f59e0b; display:inline-block;"></span> [[Link]]</span>
-                                <span class="graph-legend-item"><span style="width:8px; height:8px; transform:rotate(45deg); background:#0ea5e9; display:inline-block;"></span> Fonte</span>
-                            </div>
-                            <div class="graph-hud-controls">
-                                <button type="button" class="graph-hud-btn" id="graphZoomOutBtn" title="Zoom -"><i data-lucide="minus" class="icon-xs"></i></button>
-                                <button type="button" class="graph-hud-btn" id="graphFitBtn" title="Centra grafico">Fit</button>
-                                <button type="button" class="graph-hud-btn" id="graphZoomInBtn" title="Zoom +"><i data-lucide="plus" class="icon-xs"></i></button>
-                                <span class="graph-hud-sep"></span>
-                                <button type="button" class="graph-hud-btn" id="graphPhysicsToggleBtn" title="Attiva/Disattiva calamita fisica"><i data-lucide="magnet" class="icon-xs"></i> Fisica: Off</button>
-                            </div>
+
+                                <button type="button" class="btn-primary" id="graphApplyLayoutBtn" style="width:100%; padding:0.5rem; font-size:0.8rem; margin-top:0.25rem;"><i data-lucide="refresh-cw" class="icon-xs"></i> Applica &amp; Riordina Layout</button>
+                            </aside>
                         </div>
                     </div>
                 </div>
@@ -998,15 +1049,16 @@
         let selectedFilterSourceStatuses = new Set();
 
         let graphNetwork = null;
-        const GRAPH_SETTINGS_KEY = 'kv_graph_settings_v1';
+        const GRAPH_SETTINGS_KEY = 'kv_graph_settings_v2';
         const DEFAULT_GRAPH_SETTINGS = {
-            physicsEnabled: true,
+            dragAttraction: true,
+            dragPull: 0.55,
+            physicsEnabled: false,
             springConstant: 0.045,
             springLength: 140,
-            repulsion: 2400,
-            centralGravity: 0.08,
-            damping: 0.65,
-            avoidOverlap: 0.65,
+            repulsion: 2200,
+            centralGravity: 0.12,
+            damping: 0.78,
             zoomSpeed: 0.25
         };
         let graphSettings = (() => {
@@ -1018,6 +1070,7 @@
             }
         })();
         let graphPhysicsEnabled = graphSettings.physicsEnabled;
+        let sourceViewMode = localStorage.getItem('kv_source_view_v1') || 'normal';
         const resolvedCoverCache = new Map();
         const pendingCoverResolves = new Map();
         const dirtyTabs = { topics: false, sources: false, categories: false, graph: false };
@@ -1059,22 +1112,25 @@
 
         function syncGraphPhysicsButton() {
             const btn = document.getElementById('graphPhysicsToggleBtn');
-            const chk = document.getElementById('gpPhysicsEnabled');
-            if (chk) chk.checked = Boolean(graphPhysicsEnabled);
+            const attrChk = document.getElementById('gpDragAttraction');
+            const physChk = document.getElementById('gpPhysicsEnabled');
+            if (attrChk) attrChk.checked = Boolean(graphSettings.dragAttraction);
+            if (physChk) physChk.checked = Boolean(graphSettings.physicsEnabled);
+            const active = Boolean(graphSettings.dragAttraction || graphSettings.physicsEnabled);
             if (!btn) return;
-            btn.classList.toggle('active', graphPhysicsEnabled);
-            btn.innerHTML = `<i data-lucide="magnet" class="icon-xs"></i> Fisica: ${graphPhysicsEnabled ? 'On' : 'Off'}`;
+            btn.classList.toggle('active', active);
+            btn.innerHTML = `<i data-lucide="magnet" class="icon-xs"></i> Attrazione: ${active ? 'On' : 'Off'}`;
             lucide.createIcons({ nodes: [btn] });
         }
 
         function syncGraphParamsUI() {
             const pairs = [
+                ['gpDragPull', 'gpDragPullVal', 'dragPull'],
                 ['gpSpringConstant', 'gpSpringVal', 'springConstant'],
                 ['gpSpringLength', 'gpLengthVal', 'springLength'],
                 ['gpRepulsion', 'gpRepulsionVal', 'repulsion'],
                 ['gpCentralGravity', 'gpGravityVal', 'centralGravity'],
                 ['gpDamping', 'gpDampingVal', 'damping'],
-                ['gpOverlap', 'gpOverlapVal', 'avoidOverlap'],
                 ['gpZoomSpeed', 'gpZoomVal', 'zoomSpeed']
             ];
             pairs.forEach(([inputId, valId, key]) => {
@@ -1087,24 +1143,23 @@
             syncGraphPhysicsButton();
         }
 
-        function buildVisGraphOptions(withStabilization = true) {
+        function buildVisGraphOptions(forInitialLayout = true) {
             return {
                 layout: { improvedLayout: true, randomSeed: 42 },
                 physics: {
-                    enabled: Boolean(graphSettings.physicsEnabled),
-                    solver: 'barnesHut',
-                    barnesHut: {
-                        gravitationalConstant: -Math.abs(Number(graphSettings.repulsion) || 2400),
+                    enabled: forInitialLayout ? true : Boolean(graphSettings.physicsEnabled),
+                    solver: 'repulsion',
+                    repulsion: {
                         centralGravity: Number(graphSettings.centralGravity),
                         springLength: Number(graphSettings.springLength),
                         springConstant: Number(graphSettings.springConstant),
-                        damping: Number(graphSettings.damping),
-                        avoidOverlap: Number(graphSettings.avoidOverlap)
+                        nodeDistance: Math.round(90 + (Number(graphSettings.repulsion) || 2200) / 28),
+                        damping: Number(graphSettings.damping)
                     },
-                    maxVelocity: 35,
-                    minVelocity: 0.75,
-                    stabilization: withStabilization
-                        ? { enabled: true, iterations: 500, updateInterval: 40, fit: true }
+                    maxVelocity: 28,
+                    minVelocity: 0.85,
+                    stabilization: forInitialLayout
+                        ? { enabled: true, iterations: 420, updateInterval: 40, fit: true }
                         : false
                 },
                 interaction: {
@@ -1131,7 +1186,22 @@
             });
             if (graphSettings.physicsEnabled) {
                 graphNetwork.startSimulation();
+            } else {
+                graphNetwork.stopSimulation();
             }
+        }
+
+        function triggerGraphRelayout() {
+            if (!graphNetwork) return;
+            graphNetwork.setOptions({ physics: { ...buildVisGraphOptions(true).physics, enabled: true } });
+            graphNetwork.once('stabilizationIterationsDone', () => {
+                if (!graphNetwork) return;
+                if (!graphSettings.physicsEnabled) {
+                    graphNetwork.setOptions({ physics: { enabled: false } });
+                }
+                graphNetwork.fit({ animation: { duration: 250 } });
+            });
+            graphNetwork.stabilize(400);
         }
 
         function clampGraphZoom(targetScale) {
@@ -1148,15 +1218,23 @@
 
         document.getElementById('graphParamsBtn').addEventListener('click', (e) => {
             const drawer = document.getElementById('graphParamsDrawer');
-            const isOpen = drawer.classList.toggle('open');
-            e.currentTarget.style.borderColor = isOpen ? 'var(--primary)' : '';
-            e.currentTarget.style.color = isOpen ? 'var(--primary)' : '';
+            const isCollapsed = drawer.classList.toggle('collapsed');
+            e.currentTarget.style.borderColor = !isCollapsed ? 'var(--primary)' : '';
+            e.currentTarget.style.color = !isCollapsed ? 'var(--primary)' : '';
+            setTimeout(() => { if (graphNetwork) graphNetwork.redraw(); }, 30);
         });
 
         document.getElementById('graphResetParamsBtn').addEventListener('click', () => {
             graphSettings = { ...DEFAULT_GRAPH_SETTINGS };
             syncGraphParamsUI();
-            applyGraphOptionsLive();
+            triggerGraphRelayout();
+            saveGraphSettings();
+        });
+
+        document.getElementById('gpDragAttraction').addEventListener('change', (e) => {
+            graphSettings.dragAttraction = e.target.checked;
+            syncGraphPhysicsButton();
+            saveGraphSettings();
         });
 
         document.getElementById('gpPhysicsEnabled').addEventListener('change', (e) => {
@@ -1167,12 +1245,12 @@
         });
 
         [
+            ['gpDragPull', 'gpDragPullVal', 'dragPull'],
             ['gpSpringConstant', 'gpSpringVal', 'springConstant'],
             ['gpSpringLength', 'gpLengthVal', 'springLength'],
             ['gpRepulsion', 'gpRepulsionVal', 'repulsion'],
             ['gpCentralGravity', 'gpGravityVal', 'centralGravity'],
             ['gpDamping', 'gpDampingVal', 'damping'],
-            ['gpOverlap', 'gpOverlapVal', 'avoidOverlap'],
             ['gpZoomSpeed', 'gpZoomVal', 'zoomSpeed']
         ].forEach(([inputId, valId, key]) => {
             document.getElementById(inputId).addEventListener('input', (e) => {
@@ -1193,23 +1271,28 @@
             graphNetwork.moveTo({ scale: clampGraphZoom(graphNetwork.getScale() * 0.8), animation: { duration: 180 } });
         });
         document.getElementById('graphPhysicsToggleBtn').addEventListener('click', () => {
-            graphSettings.physicsEnabled = !graphSettings.physicsEnabled;
-            graphPhysicsEnabled = graphSettings.physicsEnabled;
+            graphSettings.dragAttraction = !graphSettings.dragAttraction;
+            if (!graphSettings.dragAttraction && graphSettings.physicsEnabled) {
+                graphSettings.physicsEnabled = false;
+                graphPhysicsEnabled = false;
+            }
             syncGraphPhysicsButton();
             applyGraphOptionsLive();
         });
-        document.getElementById('graphRelayoutBtn').addEventListener('click', () => {
-            if (!graphNetwork) return;
-            graphNetwork.setOptions({ physics: { ...buildVisGraphOptions(true).physics, enabled: true } });
-            graphNetwork.once('stabilizationIterationsDone', () => {
-                if (!graphNetwork) return;
-                if (!graphSettings.physicsEnabled) {
-                    graphNetwork.setOptions({ physics: { enabled: false } });
-                }
-                graphNetwork.fit({ animation: { duration: 250 } });
-            });
-            graphNetwork.stabilize(400);
-        });
+        document.getElementById('graphRelayoutBtn').addEventListener('click', triggerGraphRelayout);
+        document.getElementById('graphApplyLayoutBtn').addEventListener('click', triggerGraphRelayout);
+
+        function setSourceViewMode(mode) {
+            sourceViewMode = mode === 'compact' ? 'compact' : 'normal';
+            try { localStorage.setItem('kv_source_view_v1', sourceViewMode); } catch {}
+            const cont = document.getElementById('sourcesContainer');
+            if (cont) cont.className = sourceViewMode === 'compact' ? 'sources-list compact-view' : 'sources-list';
+            document.getElementById('btn-source-normal')?.classList.toggle('active', sourceViewMode === 'normal');
+            document.getElementById('btn-source-compact')?.classList.toggle('active', sourceViewMode === 'compact');
+        }
+        document.getElementById('btn-source-normal').addEventListener('click', () => setSourceViewMode('normal'));
+        document.getElementById('btn-source-compact').addEventListener('click', () => setSourceViewMode('compact'));
+        setSourceViewMode(sourceViewMode);
         document.getElementById('graphFullscreenBtn').addEventListener('click', () => {
             const panel = document.getElementById('graphPanel');
             const btn = document.getElementById('graphFullscreenBtn');
@@ -3905,8 +3988,16 @@
                     card.innerHTML = `
                         <img loading="lazy" decoding="async" src="${escapeHtml(coverInfo.url)}" class="source-cover-thumb ${coverInfo.isFavicon ? 'is-favicon' : ''}">
                         <div class="source-info">
-                            <h4>${escapeHtml(s.title)}</h4>
-                            ${s.author ? `<p>by ${escapeHtml(s.author)}</p>` : ''}
+                            <div class="source-card-top">
+                                <div class="source-card-title-wrap">
+                                    <h4>${escapeHtml(s.title)}</h4>
+                                    ${s.author ? `<p>by ${escapeHtml(s.author)}</p>` : ''}
+                                </div>
+                                <div class="source-meta">
+                                    ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="source-action-pill" onclick="event.stopPropagation();" title="Apri link"><i data-lucide="external-link" class="icon-xs"></i></a>` : ''}
+                                    <button type="button" class="source-action-pill edit-source-btn" title="Modifica fonte"><i data-lucide="edit-2" class="icon-xs"></i> Edit</button>
+                                </div>
+                            </div>
                             <div class="tags" style="pointer-events: auto;">
                                 <span class="tag tag-type" data-filter-type="type" data-filter-val="${escapeHtml(s.type)}">${escapeHtml(s.type)}</span>
                                 <span class="tag tag-status" data-filter-type="status" data-filter-val="${escapeHtml(s.status || 'To Read')}">${escapeHtml(s.status || 'To Read')}</span>
@@ -3914,10 +4005,6 @@
                             </div>
                             ${linkedTopicsRow}
                             ${buildSourceProgressHtml(s, false)}
-                        </div>
-                        <div class="source-meta">
-                            ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-size:0.85rem; font-weight: 600; display:flex; align-items:center; gap:0.25rem;" onclick="event.stopPropagation();"><i data-lucide="external-link" class="icon-xs"></i> Open Link</a>` : ''}
-                            <button class="icon-btn edit-source-btn" style="padding:0.35rem 0.6rem; font-size:0.8rem;"><i data-lucide="edit-2" class="icon-xs"></i> Edit</button>
                         </div>`;
 
                     const img = card.querySelector('img');
@@ -4262,6 +4349,81 @@
                     if (!graphNetwork) return;
                     if (params.scale < 0.2) graphNetwork.moveTo({ scale: 0.2 });
                     else if (params.scale > 2.4) graphNetwork.moveTo({ scale: 2.4 });
+                });
+
+                let activeDragState = null;
+                graphNetwork.on('dragStart', (params) => {
+                    activeDragState = null;
+                    if (!graphNetwork || !graphSettings.dragAttraction || graphSettings.physicsEnabled) return;
+                    if (!params.nodes || params.nodes.length !== 1) return;
+                    const dragId = String(params.nodes[0]);
+                    const startPos = graphNetwork.getPositions([dragId])[dragId];
+                    if (!startPos) return;
+
+                    const isFieldHub = dragId.startsWith('__field__:');
+                    const visited = new Set([dragId]);
+                    const queue = [{ id: dragId, depth: 0 }];
+                    const neighbors = [];
+
+                    while (queue.length > 0) {
+                        const curr = queue.shift();
+                        if (curr.depth >= 2) continue;
+                        for (const edge of edges) {
+                            const f = String(edge.from);
+                            const t = String(edge.to);
+                            const other = f === curr.id ? t : (t === curr.id ? f : null);
+                            if (!other || visited.has(other)) continue;
+                            // Moving a single topic doesn't rip the whole Ambito hub along;
+                            // moving an Ambito hub pulls its connected topics smoothly.
+                            if (!isFieldHub && other.startsWith('__field__:')) continue;
+                            visited.add(other);
+                            const nextDepth = curr.depth + 1;
+                            const weight = nextDepth === 1 ? 0.95 : 0.35;
+                            neighbors.push({ id: other, weight });
+                            queue.push({ id: other, depth: nextDepth });
+                        }
+                    }
+
+                    if (neighbors.length > 0) {
+                        activeDragState = { dragId, lastPos: startPos, neighbors };
+                    }
+                });
+
+                graphNetwork.on('dragging', () => {
+                    if (!graphNetwork || !activeDragState || !graphSettings.dragAttraction || graphSettings.physicsEnabled) return;
+                    const pull = Number(graphSettings.dragPull);
+                    if (!pull || pull <= 0) return;
+                    const curPos = graphNetwork.getPositions([activeDragState.dragId])[activeDragState.dragId];
+                    if (!curPos) return;
+
+                    const dx = curPos.x - activeDragState.lastPos.x;
+                    const dy = curPos.y - activeDragState.lastPos.y;
+                    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return;
+                    activeDragState.lastPos = curPos;
+
+                    const ids = activeDragState.neighbors.map(n => n.id);
+                    const posMap = graphNetwork.getPositions(ids);
+                    const idealLen = Number(graphSettings.springLength) || 140;
+
+                    for (const n of activeDragState.neighbors) {
+                        const p = posMap[n.id];
+                        if (!p) continue;
+                        let nx = p.x + dx * pull * n.weight;
+                        let ny = p.y + dy * pull * n.weight;
+                        const rx = curPos.x - nx;
+                        const ry = curPos.y - ny;
+                        const dist = Math.hypot(rx, ry);
+                        if (dist > idealLen * 1.15 && dist > 1) {
+                            const tension = Math.min(0.25, ((dist - idealLen) / dist) * pull * 0.14 * n.weight);
+                            nx += rx * tension;
+                            ny += ry * tension;
+                        }
+                        graphNetwork.moveNode(n.id, nx, ny);
+                    }
+                });
+
+                graphNetwork.on('dragEnd', () => {
+                    activeDragState = null;
                 });
 
                 graphNetwork.on("doubleClick", function(params) {
