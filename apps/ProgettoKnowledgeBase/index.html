@@ -131,6 +131,12 @@
         .graph-hud-sep { width: 1px; height: 18px; background: var(--border); margin: 0 0.1rem; }
         .graph-legend { position: absolute; bottom: 1rem; left: 1rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border: 1px solid var(--border); padding: 0.45rem 0.85rem; border-radius: 10px; box-shadow: var(--shadow-sm); font-size: 0.74rem; font-weight: 600; color: var(--text-muted); pointer-events: none; }
         .graph-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+        .graph-params-drawer { position: absolute; top: 0.85rem; right: 0.85rem; z-index: 25; width: 310px; max-width: calc(100% - 1.7rem); max-height: calc(100% - 4.8rem); overflow-y: auto; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.1rem; box-shadow: var(--shadow-lg); display: none; }
+        .graph-params-drawer.open { display: block; }
+        .graph-param-row { margin-bottom: 0.75rem; }
+        .graph-param-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.2rem; }
+        .graph-param-val { color: var(--primary); font-variant-numeric: tabular-nums; font-weight: 700; }
+        .graph-param-row input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; height: 5px; }
         
         /* GRIDS & CARDS */
         .topics-container { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -472,27 +478,71 @@
                                 <select id="graphFieldFilter" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.82rem;">
                                     <option value="">All Fields</option>
                                 </select>
-                                <label class="checkbox-label" style="font-size: 0.82rem;">
-                                    <input type="checkbox" id="graphShowFields" checked> Fields
+                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Mostra/nascondi i nodi Ambito e i loro collegamenti">
+                                    <input type="checkbox" id="graphShowFields" checked> Ambiti
                                 </label>
-                                <label class="checkbox-label" style="font-size: 0.82rem;">
-                                    <input type="checkbox" id="graphShowSubtopics" checked> Sub-topics
+                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Mostra/nascondi i sottonodi">
+                                    <input type="checkbox" id="graphShowSubtopics" checked> Sottonodi
                                 </label>
-                                <label class="checkbox-label" style="font-size: 0.82rem;">
-                                    <input type="checkbox" id="graphShowSources"> Sources
+                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Includi nodi senza collegamenti reali (esclusi gli ambiti)">
+                                    <input type="checkbox" id="graphShowOrphans"> Orfani
                                 </label>
+                                <label class="checkbox-label" style="font-size: 0.82rem;" title="Mostra fonti collegate">
+                                    <input type="checkbox" id="graphShowSources"> Fonti
+                                </label>
+                                <button class="btn-secondary" id="graphParamsBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Regola fisica, attrazione e zoom"><i data-lucide="sliders-horizontal" class="icon-xs"></i> Parametri</button>
                                 <button class="btn-secondary" id="graphRelayoutBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Ricalcola disposizione ordinata"><i data-lucide="sparkles" class="icon-xs"></i> Riordina</button>
                                 <button class="btn-secondary" id="graphFullscreenBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Schermo intero"><i data-lucide="maximize-2" class="icon-xs"></i> Espandi</button>
                             </div>
                         </div>
                         <div class="graph-canvas-wrap">
                             <div id="graph-network-container"></div>
+                            <div class="graph-params-drawer" id="graphParamsDrawer">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">
+                                    <strong style="font-size:0.85rem;">Parametri Fisica &amp; Grafo</strong>
+                                    <button type="button" id="graphResetParamsBtn" style="background:none; border:none; color:var(--primary); font-size:0.75rem; font-weight:600; cursor:pointer;">Reset default</button>
+                                </div>
+                                <div class="graph-param-row">
+                                    <label class="checkbox-label" style="font-size:0.8rem;">
+                                        <input type="checkbox" id="gpPhysicsEnabled" checked> Attrazione fisica attiva
+                                    </label>
+                                </div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Attrazione collegati (molla)</span><span class="graph-param-val" id="gpSpringVal">0.045</span></div>
+                                    <input type="range" id="gpSpringConstant" min="0.005" max="0.15" step="0.005" value="0.045">
+                                </div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Distanza collegamenti</span><span class="graph-param-val" id="gpLengthVal">140</span></div>
+                                    <input type="range" id="gpSpringLength" min="60" max="300" step="5" value="140">
+                                </div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Repulsione tra nodi</span><span class="graph-param-val" id="gpRepulsionVal">2400</span></div>
+                                    <input type="range" id="gpRepulsion" min="400" max="7000" step="100" value="2400">
+                                </div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Gravità centrale</span><span class="graph-param-val" id="gpGravityVal">0.08</span></div>
+                                    <input type="range" id="gpCentralGravity" min="0" max="0.5" step="0.02" value="0.08">
+                                </div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Smorzamento (stabilità)</span><span class="graph-param-val" id="gpDampingVal">0.65</span></div>
+                                    <input type="range" id="gpDamping" min="0.15" max="0.95" step="0.05" value="0.65">
+                                </div>
+                                <div class="graph-param-row">
+                                    <div class="graph-param-head"><span>Evita sovrapposizioni</span><span class="graph-param-val" id="gpOverlapVal">0.65</span></div>
+                                    <input type="range" id="gpOverlap" min="0" max="1" step="0.05" value="0.65">
+                                </div>
+                                <div class="graph-param-row" style="margin-bottom:0;">
+                                    <div class="graph-param-head"><span>Sensibilità zoom</span><span class="graph-param-val" id="gpZoomVal">0.25</span></div>
+                                    <input type="range" id="gpZoomSpeed" min="0.1" max="1" step="0.05" value="0.25">
+                                </div>
+                            </div>
                             <div class="graph-legend">
                                 <span class="graph-legend-item"><span style="width:10px; height:10px; border-radius:3px; background:#2563eb; display:inline-block;"></span> Ambito</span>
-                                <span class="graph-legend-item"><span style="width:10px; height:10px; border-radius:50%; background:#3b82f6; display:inline-block;"></span> Topic</span>
-                                <span class="graph-legend-item"><span style="width:7px; height:7px; border-radius:50%; background:#64748b; display:inline-block;"></span> Sub-topic</span>
-                                <span class="graph-legend-item"><span style="width:9px; height:9px; transform:rotate(45deg); background:#0ea5e9; display:inline-block;"></span> Source</span>
+                                <span class="graph-legend-item"><span style="width:11px; height:11px; border-radius:50%; background:#3b82f6; display:inline-block;"></span> Topic</span>
+                                <span class="graph-legend-item"><span style="padding:0 4px; border-radius:999px; border:1.5px dashed #3b82f6; background:#eff6ff; color:#1e293b; font-size:0.65rem; line-height:1.2;">↳</span> Sub-topic</span>
+                                <span class="graph-legend-item"><span style="width:16px; height:0; border-top:2px dashed #6366f1; display:inline-block;"></span> Figlio</span>
                                 <span class="graph-legend-item"><span style="width:14px; height:2px; background:#f59e0b; display:inline-block;"></span> [[Link]]</span>
+                                <span class="graph-legend-item"><span style="width:8px; height:8px; transform:rotate(45deg); background:#0ea5e9; display:inline-block;"></span> Fonte</span>
                             </div>
                             <div class="graph-hud-controls">
                                 <button type="button" class="graph-hud-btn" id="graphZoomOutBtn" title="Zoom -"><i data-lucide="minus" class="icon-xs"></i></button>
@@ -948,7 +998,26 @@
         let selectedFilterSourceStatuses = new Set();
 
         let graphNetwork = null;
-let graphPhysicsEnabled = false;
+        const GRAPH_SETTINGS_KEY = 'kv_graph_settings_v1';
+        const DEFAULT_GRAPH_SETTINGS = {
+            physicsEnabled: true,
+            springConstant: 0.045,
+            springLength: 140,
+            repulsion: 2400,
+            centralGravity: 0.08,
+            damping: 0.65,
+            avoidOverlap: 0.65,
+            zoomSpeed: 0.25
+        };
+        let graphSettings = (() => {
+            try {
+                const raw = localStorage.getItem(GRAPH_SETTINGS_KEY);
+                return raw ? { ...DEFAULT_GRAPH_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_GRAPH_SETTINGS };
+            } catch {
+                return { ...DEFAULT_GRAPH_SETTINGS };
+            }
+        })();
+        let graphPhysicsEnabled = graphSettings.physicsEnabled;
         const resolvedCoverCache = new Map();
         const pendingCoverResolves = new Map();
         const dirtyTabs = { topics: false, sources: false, categories: false, graph: false };
@@ -984,22 +1053,136 @@ let graphPhysicsEnabled = false;
         document.getElementById('sourceTopicSearchInput').addEventListener('input', renderSourceTopicsSelector);
         document.getElementById('sourceYearFrom').addEventListener('input', () => { renderSources(); updateSourceClearBtnVisibility(); });
         document.getElementById('sourceYearTo').addEventListener('input', () => { renderSources(); updateSourceClearBtnVisibility(); });
+        function saveGraphSettings() {
+            try { localStorage.setItem(GRAPH_SETTINGS_KEY, JSON.stringify(graphSettings)); } catch {}
+        }
+
         function syncGraphPhysicsButton() {
             const btn = document.getElementById('graphPhysicsToggleBtn');
+            const chk = document.getElementById('gpPhysicsEnabled');
+            if (chk) chk.checked = Boolean(graphPhysicsEnabled);
             if (!btn) return;
             btn.classList.toggle('active', graphPhysicsEnabled);
             btn.innerHTML = `<i data-lucide="magnet" class="icon-xs"></i> Fisica: ${graphPhysicsEnabled ? 'On' : 'Off'}`;
             lucide.createIcons({ nodes: [btn] });
         }
 
+        function syncGraphParamsUI() {
+            const pairs = [
+                ['gpSpringConstant', 'gpSpringVal', 'springConstant'],
+                ['gpSpringLength', 'gpLengthVal', 'springLength'],
+                ['gpRepulsion', 'gpRepulsionVal', 'repulsion'],
+                ['gpCentralGravity', 'gpGravityVal', 'centralGravity'],
+                ['gpDamping', 'gpDampingVal', 'damping'],
+                ['gpOverlap', 'gpOverlapVal', 'avoidOverlap'],
+                ['gpZoomSpeed', 'gpZoomVal', 'zoomSpeed']
+            ];
+            pairs.forEach(([inputId, valId, key]) => {
+                const inp = document.getElementById(inputId);
+                const valEl = document.getElementById(valId);
+                if (inp) inp.value = graphSettings[key];
+                if (valEl) valEl.textContent = String(graphSettings[key]);
+            });
+            graphPhysicsEnabled = Boolean(graphSettings.physicsEnabled);
+            syncGraphPhysicsButton();
+        }
+
+        function buildVisGraphOptions(withStabilization = true) {
+            return {
+                layout: { improvedLayout: true, randomSeed: 42 },
+                physics: {
+                    enabled: Boolean(graphSettings.physicsEnabled),
+                    solver: 'barnesHut',
+                    barnesHut: {
+                        gravitationalConstant: -Math.abs(Number(graphSettings.repulsion) || 2400),
+                        centralGravity: Number(graphSettings.centralGravity),
+                        springLength: Number(graphSettings.springLength),
+                        springConstant: Number(graphSettings.springConstant),
+                        damping: Number(graphSettings.damping),
+                        avoidOverlap: Number(graphSettings.avoidOverlap)
+                    },
+                    maxVelocity: 35,
+                    minVelocity: 0.75,
+                    stabilization: withStabilization
+                        ? { enabled: true, iterations: 500, updateInterval: 40, fit: true }
+                        : false
+                },
+                interaction: {
+                    hover: true,
+                    tooltipDelay: 180,
+                    zoomView: true,
+                    zoomSpeed: Number(graphSettings.zoomSpeed) || 0.25,
+                    dragNodes: true,
+                    dragView: true,
+                    selectConnectedEdges: true,
+                    hoverConnectedEdges: true
+                },
+                edges: { smooth: { type: 'continuous', roundness: 0.18 } }
+            };
+        }
+
+        function applyGraphOptionsLive() {
+            saveGraphSettings();
+            if (!graphNetwork) return;
+            const opts = buildVisGraphOptions(false);
+            graphNetwork.setOptions({
+                physics: opts.physics,
+                interaction: { zoomSpeed: opts.interaction.zoomSpeed }
+            });
+            if (graphSettings.physicsEnabled) {
+                graphNetwork.startSimulation();
+            }
+        }
+
         function clampGraphZoom(targetScale) {
             return Math.min(2.4, Math.max(0.2, targetScale));
         }
 
+        syncGraphParamsUI();
+
         document.getElementById('graphFieldFilter').addEventListener('change', () => renderGraph());
         document.getElementById('graphShowFields').addEventListener('change', () => renderGraph());
         document.getElementById('graphShowSubtopics').addEventListener('change', () => renderGraph());
+        document.getElementById('graphShowOrphans').addEventListener('change', () => renderGraph());
         document.getElementById('graphShowSources').addEventListener('change', () => renderGraph());
+
+        document.getElementById('graphParamsBtn').addEventListener('click', (e) => {
+            const drawer = document.getElementById('graphParamsDrawer');
+            const isOpen = drawer.classList.toggle('open');
+            e.currentTarget.style.borderColor = isOpen ? 'var(--primary)' : '';
+            e.currentTarget.style.color = isOpen ? 'var(--primary)' : '';
+        });
+
+        document.getElementById('graphResetParamsBtn').addEventListener('click', () => {
+            graphSettings = { ...DEFAULT_GRAPH_SETTINGS };
+            syncGraphParamsUI();
+            applyGraphOptionsLive();
+        });
+
+        document.getElementById('gpPhysicsEnabled').addEventListener('change', (e) => {
+            graphSettings.physicsEnabled = e.target.checked;
+            graphPhysicsEnabled = graphSettings.physicsEnabled;
+            syncGraphPhysicsButton();
+            applyGraphOptionsLive();
+        });
+
+        [
+            ['gpSpringConstant', 'gpSpringVal', 'springConstant'],
+            ['gpSpringLength', 'gpLengthVal', 'springLength'],
+            ['gpRepulsion', 'gpRepulsionVal', 'repulsion'],
+            ['gpCentralGravity', 'gpGravityVal', 'centralGravity'],
+            ['gpDamping', 'gpDampingVal', 'damping'],
+            ['gpOverlap', 'gpOverlapVal', 'avoidOverlap'],
+            ['gpZoomSpeed', 'gpZoomVal', 'zoomSpeed']
+        ].forEach(([inputId, valId, key]) => {
+            document.getElementById(inputId).addEventListener('input', (e) => {
+                const num = parseFloat(e.target.value);
+                graphSettings[key] = num;
+                document.getElementById(valId).textContent = String(num);
+                applyGraphOptionsLive();
+            });
+        });
+
         document.getElementById('graphFitBtn').addEventListener('click', () => { if (graphNetwork) graphNetwork.fit({ animation: { duration: 300 } }); });
         document.getElementById('graphZoomInBtn').addEventListener('click', () => {
             if (!graphNetwork) return;
@@ -1010,23 +1193,22 @@ let graphPhysicsEnabled = false;
             graphNetwork.moveTo({ scale: clampGraphZoom(graphNetwork.getScale() * 0.8), animation: { duration: 180 } });
         });
         document.getElementById('graphPhysicsToggleBtn').addEventListener('click', () => {
-            if (!graphNetwork) return;
-            graphPhysicsEnabled = !graphPhysicsEnabled;
-            graphNetwork.setOptions({ physics: { enabled: graphPhysicsEnabled } });
+            graphSettings.physicsEnabled = !graphSettings.physicsEnabled;
+            graphPhysicsEnabled = graphSettings.physicsEnabled;
             syncGraphPhysicsButton();
+            applyGraphOptionsLive();
         });
         document.getElementById('graphRelayoutBtn').addEventListener('click', () => {
             if (!graphNetwork) return;
-            graphPhysicsEnabled = false;
-            syncGraphPhysicsButton();
-            graphNetwork.setOptions({ physics: { enabled: true } });
+            graphNetwork.setOptions({ physics: { ...buildVisGraphOptions(true).physics, enabled: true } });
             graphNetwork.once('stabilizationIterationsDone', () => {
-                if (graphNetwork && !graphPhysicsEnabled) {
+                if (!graphNetwork) return;
+                if (!graphSettings.physicsEnabled) {
                     graphNetwork.setOptions({ physics: { enabled: false } });
-                    graphNetwork.fit({ animation: { duration: 250 } });
                 }
+                graphNetwork.fit({ animation: { duration: 250 } });
             });
-            graphNetwork.stabilize(350);
+            graphNetwork.stabilize(400);
         });
         document.getElementById('graphFullscreenBtn').addEventListener('click', () => {
             const panel = document.getElementById('graphPanel');
@@ -3799,17 +3981,60 @@ let graphPhysicsEnabled = false;
             const fieldFilter = document.getElementById('graphFieldFilter')?.value || '';
             const showFields = document.getElementById('graphShowFields')?.checked ?? true;
             const showSubtopics = document.getElementById('graphShowSubtopics')?.checked ?? true;
+            const showOrphans = document.getElementById('graphShowOrphans')?.checked ?? false;
             const showSources = document.getElementById('graphShowSources')?.checked ?? false;
 
-            const visibleTopics = topics.filter(t => {
+            const candidateTopics = topics.filter(t => {
                 if (!t || !t.id) return false;
                 if (!showSubtopics && t.parentId) return false;
                 if (fieldFilter && !(t.fields || []).includes(fieldFilter)) return false;
                 return true;
             });
 
+            // Identify nodes with semantic connections WITHOUT counting Field (Ambito) edges:
+            // Parent <-> Sub-topic, [[Topic]] note links, and Source -> Topic (when Fonti active)
+            const candidateIds = new Set(candidateTopics.map(t => String(t.id)));
+            const candidateTitleMap = {};
+            candidateTopics.forEach(t => { candidateTitleMap[(t.title || '').toLowerCase().trim()] = String(t.id); });
+            const connectedTopicIds = new Set();
+
+            candidateTopics.forEach(t => {
+                const tid = String(t.id);
+                if (t.parentId && candidateIds.has(String(t.parentId))) {
+                    connectedTopicIds.add(tid);
+                    connectedTopicIds.add(String(t.parentId));
+                }
+                if (t.notes) {
+                    const regex = /\[\[([^\]]+)\]\]/g;
+                    let match;
+                    while ((match = regex.exec(t.notes)) !== null) {
+                        const targetId = candidateTitleMap[match[1].toLowerCase().trim()];
+                        if (targetId && targetId !== tid) {
+                            connectedTopicIds.add(tid);
+                            connectedTopicIds.add(targetId);
+                        }
+                    }
+                }
+            });
+            if (showSources) {
+                sources.forEach(s => {
+                    (s.topicIds || []).map(String).forEach(tid => {
+                        if (candidateIds.has(tid)) connectedTopicIds.add(tid);
+                    });
+                });
+            }
+
+            const visibleTopics = showOrphans
+                ? candidateTopics
+                : candidateTopics.filter(t => connectedTopicIds.has(String(t.id)));
+
             if (visibleTopics.length === 0) {
-                container.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--text-muted); font-weight:500;">No topics match the current graph filter.</div>';
+                container.innerHTML = candidateTopics.length > 0 && !showOrphans
+                    ? `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:0.75rem; padding:1.5rem; text-align:center; color:var(--text-muted); font-weight:500;">
+                            <div>Nessun nodo ha collegamenti diretti (tra argomenti, sottonodi o fonti) con i filtri attuali.</div>
+                            <button type="button" class="btn-secondary" onclick="document.getElementById('graphShowOrphans').checked=true; renderGraph();">Attiva nodi orfani</button>
+                       </div>`
+                    : '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--text-muted); font-weight:500;">No topics match the current graph filter.</div>';
                 return;
             }
 
@@ -3872,29 +4097,53 @@ let graphPhysicsEnabled = false;
                 if (childCount > 0) tooltipLines.push(`Sub-topics: ${childCount}`);
                 tooltipLines.push('Trascina per spostare • Doppio click per aprire');
 
-                addNode({
+                const nodeCommon = {
                     id: tid,
-                    label: t.title,
                     title: tooltipLines.join('\n'),
-                    shape: 'dot',
-                    size: isSubtopic ? 12 : (childCount > 0 ? 22 : 17),
-                    shadow: { enabled: true, size: 5, x: 0, y: 2, color: 'rgba(15, 23, 42, 0.10)' },
-                    color: {
-                        background: color,
-                        border: isSubtopic ? '#ffffff' : '#f1f5f9',
-                        highlight: { background: color, border: '#2563eb' },
-                        hover: { background: color, border: '#60a5fa' }
-                    },
-                    font: {
-                        size: isSubtopic ? 12 : 14,
-                        face: 'Inter',
-                        color: '#0f172a',
-                        bold: !isSubtopic,
-                        background: 'rgba(255,255,255,0.78)',
-                        strokeWidth: 0
-                    },
-                    borderWidth: isSubtopic ? 2 : 3
-                });
+                    shadow: { enabled: true, size: 5, x: 0, y: 2, color: 'rgba(15, 23, 42, 0.09)' }
+                };
+
+                if (isSubtopic) {
+                    addNode({
+                        ...nodeCommon,
+                        label: `↳ ${t.title}`,
+                        shape: 'ellipse',
+                        shapeProperties: { borderDashes: [5, 3] },
+                        margin: { top: 5, bottom: 5, left: 10, right: 10 },
+                        color: {
+                            background: hexToRgba(color, 0.14),
+                            border: color,
+                            highlight: { background: hexToRgba(color, 0.25), border: '#2563eb' },
+                            hover: { background: hexToRgba(color, 0.22), border: '#2563eb' }
+                        },
+                        font: { size: 12, face: 'Inter', color: '#1e293b', bold: false },
+                        borderWidth: 2,
+                        mass: 0.75
+                    });
+                } else {
+                    addNode({
+                        ...nodeCommon,
+                        label: t.title,
+                        shape: 'dot',
+                        size: childCount > 0 ? 24 : 18,
+                        color: {
+                            background: color,
+                            border: '#ffffff',
+                            highlight: { background: color, border: '#2563eb' },
+                            hover: { background: color, border: '#60a5fa' }
+                        },
+                        font: {
+                            size: 14,
+                            face: 'Inter',
+                            color: '#0f172a',
+                            bold: true,
+                            background: 'rgba(255,255,255,0.82)',
+                            strokeWidth: 0
+                        },
+                        borderWidth: 3,
+                        mass: childCount > 0 ? 1.6 : 1
+                    });
+                }
 
                 // Connect to Field Hub(s) for main topics (or orphan sub-topics whose parent isn't shown)
                 if (showFields && (!isSubtopic || !visibleIds.has(String(t.parentId)))) {
@@ -3906,21 +4155,23 @@ let graphPhysicsEnabled = false;
                             to: tid,
                             color: { color: isPrimary ? '#cbd5e1' : '#e2e8f0', highlight: getFieldColor(fname) },
                             width: isPrimary ? 1.4 : 0.8,
-                            length: isPrimary ? 110 : 165
+                            length: isPrimary ? 115 : 165
                         });
                     });
                 }
 
-                // Parent -> Sub-topic edge
+                // Distinct Parent -> Sub-topic edge showing clear hierarchy
                 if (t.parentId && visibleIds.has(String(t.parentId))) {
                     edges.push({
                         from: String(t.parentId),
                         to: tid,
-                        color: { color: '#94a3b8', highlight: '#2563eb' },
-                        dashes: true,
-                        arrows: 'to',
-                        width: 1.8,
-                        length: 95
+                        label: 'sub',
+                        font: { size: 10, face: 'Inter', color: '#6366f1', background: 'rgba(255,255,255,0.88)', strokeWidth: 0, align: 'horizontal' },
+                        color: { color: '#6366f1', highlight: '#4f46e5', hover: '#4f46e5' },
+                        dashes: [7, 4],
+                        arrows: { to: { enabled: true, scaleFactor: 0.85, type: 'arrow' } },
+                        width: 2.4,
+                        length: 85
                     });
                 }
 
@@ -3989,52 +4240,23 @@ let graphPhysicsEnabled = false;
             }
 
             try {
-                graphPhysicsEnabled = false;
-                syncGraphPhysicsButton();
+                syncGraphParamsUI();
 
                 const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
-                const options = {
-                    layout: { improvedLayout: true, randomSeed: 42 },
-                    physics: {
-                        enabled: true,
-                        solver: 'barnesHut',
-                        barnesHut: {
-                            gravitationalConstant: -4200,
-                            centralGravity: 0.12,
-                            springLength: 145,
-                            springConstant: 0.035,
-                            damping: 0.45,
-                            avoidOverlap: 0.85
-                        },
-                        maxVelocity: 35,
-                        minVelocity: 0.75,
-                        stabilization: { enabled: true, iterations: 450, updateInterval: 40, fit: true }
-                    },
-                    interaction: {
-                        hover: true,
-                        tooltipDelay: 180,
-                        zoomView: true,
-                        zoomSpeed: 0.22,
-                        dragNodes: true,
-                        dragView: true,
-                        selectConnectedEdges: true,
-                        hoverConnectedEdges: true
-                    },
-                    edges: { smooth: { type: 'continuous', roundness: 0.18 } }
-                };
+                const options = buildVisGraphOptions(true);
 
                 graphNetwork = new vis.Network(container, data, options);
 
-                const freezeInitialLayout = () => {
+                const handleStabilized = () => {
                     if (!graphNetwork) return;
-                    if (!graphPhysicsEnabled) {
+                    if (!graphSettings.physicsEnabled) {
                         graphNetwork.setOptions({ physics: { enabled: false } });
                     }
                     graphNetwork.fit({ animation: { duration: 250 } });
                 };
 
-                graphNetwork.once('stabilizationIterationsDone', freezeInitialLayout);
-                graphNetwork.once('stabilized', freezeInitialLayout);
+                graphNetwork.once('stabilizationIterationsDone', handleStabilized);
+                graphNetwork.once('stabilized', handleStabilized);
 
                 graphNetwork.on('zoom', (params) => {
                     if (!graphNetwork) return;
