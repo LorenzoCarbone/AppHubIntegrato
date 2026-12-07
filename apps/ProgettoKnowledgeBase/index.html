@@ -244,6 +244,17 @@
         .source-cover-editor { display: flex; align-items: center; gap: 1rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
         .source-cover-preview { width: 52px; height: 72px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); background: #fff; flex-shrink: 0; }
 
+        .source-progress-box { background: var(--bg); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border); }
+        .source-progress-inline { margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.3rem; max-width: 340px; pointer-events: auto; }
+        .source-progress-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+        .source-progress-trigger { display: inline-flex; align-items: center; gap: 4px; color: var(--primary); cursor: pointer; padding: 0.1rem 0.35rem; border-radius: 5px; transition: var(--transition); }
+        .source-progress-trigger:hover { background: #eff6ff; }
+        .source-progress-track { width: 100%; height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+        .source-progress-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 999px; transition: width 0.25s ease; }
+        .source-progress-note { font-size: 0.75rem; color: var(--text-muted); font-style: italic; }
+        .quick-progress-editor { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.4rem; pointer-events: auto; }
+        .quick-progress-editor input { width: 78px !important; padding: 0.25rem 0.45rem !important; font-size: 0.78rem !important; border-radius: 6px !important; }
+
         @media (max-width: 900px) { 
             .layout { grid-template-columns: 1fr; } 
             .sidebar { display: none; position: static; max-height: none;}
@@ -386,6 +397,7 @@
                             <option value="title-desc">Sort: Z-A</option>
                             <option value="year-desc">Sort: Year (Newest)</option>
                             <option value="year-asc">Sort: Year (Oldest)</option>
+                            <option value="progress-desc">Sort: Progress (%)</option>
                             <option value="newest">Sort: Added Newest</option>
                         </select>
                     </div>
@@ -646,6 +658,30 @@
                                 <option value="On Hold">On Hold</option>
                             </select>
                         </div>
+                    </div>
+
+                    <div class="form-group source-progress-box">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; gap:0.5rem; flex-wrap:wrap;">
+                            <label class="input-label" style="margin-bottom:0; display:flex; align-items:center; gap:0.35rem;">
+                                <i data-lucide="gauge" class="icon-xs"></i> Reading Progress (Optional)
+                            </label>
+                            <span id="formProgressPctPreview" style="font-size:0.78rem; font-weight:700; color:var(--primary);"></span>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1.2fr 1fr 1fr; gap:0.65rem;">
+                            <select id="formSourceProgressMode" style="padding:0.55rem 0.7rem; font-size:0.85rem;">
+                                <option value="pages">Pages (Pagine)</option>
+                                <option value="percent">Percentage (%)</option>
+                                <option value="chapter">Chapters (Capitoli)</option>
+                                <option value="time">Time / Minutes</option>
+                                <option value="custom">Bookmark / Custom</option>
+                            </select>
+                            <input type="text" id="formSourceProgressCurrent" placeholder="Attuale (es. 120)" style="padding:0.55rem 0.7rem; font-size:0.85rem;">
+                            <input type="text" id="formSourceProgressTotal" placeholder="Totale (es. 350)" style="padding:0.55rem 0.7rem; font-size:0.85rem;">
+                        </div>
+                        <div id="formProgressBarWrap" style="display:none; height:5px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-top:0.6rem;">
+                            <div id="formProgressBarFill" style="height:100%; width:0%; background:linear-gradient(90deg, #3b82f6, #10b981); transition:width 0.2s ease;"></div>
+                        </div>
+                        <input type="text" id="formSourceProgressNote" placeholder="Segnalibro / nota avanzamento (es. Cap. 4 - Riforme, min 42:10)..." style="margin-top:0.65rem; padding:0.55rem 0.75rem; font-size:0.83rem;">
                     </div>
 
                     <div class="form-group">
@@ -2411,6 +2447,243 @@
             lucide.createIcons();
         }
 
+        // --- READING PROGRESS HELPERS ---
+        function parseTimeToMinutes(val) {
+            const raw = (val || '').toString().trim();
+            if (!raw) return NaN;
+            if (raw.includes(':')) {
+                const parts = raw.split(':').map(p => parseFloat(p.replace(',', '.')));
+                if (parts.some(n => isNaN(n) || n < 0)) return NaN;
+                if (parts.length === 2) return (parts[0] * 60) + parts[1];
+                if (parts.length === 3) return (parts[0] * 60) + parts[1] + (parts[2] / 60);
+                return NaN;
+            }
+            const num = parseFloat(raw.replace(',', '.'));
+            return isNaN(num) || num < 0 ? NaN : num;
+        }
+
+        function defaultProgressModeForType(type) {
+            if (type === 'Video / Documentary' || type === 'Podcast') return 'time';
+            if (type === 'Website' || type === 'Dataset / Archive' || type === 'Other') return 'percent';
+            return 'pages';
+        }
+
+        function computeProgressMetrics(progress) {
+            const mode = progress?.mode || 'pages';
+            const current = (progress?.current ?? '').toString().trim();
+            const total = (progress?.total ?? '').toString().trim();
+            const note = (progress?.note ?? '').toString().trim();
+            const hasData = Boolean(current || total || note);
+
+            let hasBar = false;
+            let percent = null;
+            let label = '';
+
+            if (mode === 'percent') {
+                const num = parseFloat(current.replace('%', '').replace(',', '.'));
+                if (!isNaN(num) && current !== '') {
+                    percent = Math.max(0, Math.min(100, Math.round(num)));
+                    hasBar = true;
+                    label = `${percent}%`;
+                } else if (current) {
+                    label = current;
+                }
+            } else {
+                const curVal = mode === 'time' ? parseTimeToMinutes(current) : parseFloat(current.replace(',', '.'));
+                const totVal = mode === 'time' ? parseTimeToMinutes(total) : parseFloat(total.replace(',', '.'));
+                if (!isNaN(curVal) && !isNaN(totVal) && totVal > 0) {
+                    percent = Math.max(0, Math.min(100, Math.round((curVal / totVal) * 100)));
+                    hasBar = true;
+                }
+                if (mode === 'pages') {
+                    if (current && total) label = `p. ${current} / ${total}`;
+                    else if (current) label = `p. ${current}`;
+                    else if (total) label = `${total} p.`;
+                } else if (mode === 'chapter') {
+                    if (current && total) label = `Cap. ${current} / ${total}`;
+                    else if (current) label = `Cap. ${current}`;
+                    else if (total) label = `${total} cap.`;
+                } else {
+                    if (current && total) label = `${current} / ${total}`;
+                    else label = current || total || '';
+                }
+            }
+
+            return { mode, current, total, note, hasData, hasBar, percent, label };
+        }
+
+        function updateProgressModePlaceholders(mode) {
+            const curEl = document.getElementById('formSourceProgressCurrent');
+            const totEl = document.getElementById('formSourceProgressTotal');
+            if (!curEl || !totEl) return;
+            const placeholders = {
+                pages: ['Attuale (es. 120)', 'Totale (es. 350)'],
+                percent: ['Percentuale (es. 65)', '100 (fisso)'],
+                chapter: ['Cap. attuale (es. 4)', 'Cap. totali (es. 12)'],
+                time: ['Attuale (es. 45 o 1:15)', 'Totale (es. 120 o 2:30)'],
+                custom: ['Avanzamento attuale', 'Obiettivo / totale']
+            };
+            const [curPh, totPh] = placeholders[mode] || placeholders.pages;
+            curEl.placeholder = curPh;
+            totEl.placeholder = totPh;
+            totEl.disabled = (mode === 'percent');
+            if (mode === 'percent' && !totEl.value) totEl.value = '100';
+            if (mode !== 'percent' && totEl.value === '100' && totEl.dataset.autoHundred === '1') {
+                totEl.value = '';
+            }
+            totEl.dataset.autoHundred = (mode === 'percent' && totEl.value === '100') ? '1' : '0';
+        }
+
+        function updateFormProgressPreview() {
+            const mode = document.getElementById('formSourceProgressMode').value;
+            const current = document.getElementById('formSourceProgressCurrent').value;
+            const total = document.getElementById('formSourceProgressTotal').value;
+            const metrics = computeProgressMetrics({ mode, current, total, note: '' });
+            const pctEl = document.getElementById('formProgressPctPreview');
+            const barWrap = document.getElementById('formProgressBarWrap');
+            const barFill = document.getElementById('formProgressBarFill');
+
+            if (metrics.hasBar) {
+                pctEl.textContent = metrics.mode === 'percent' ? `${metrics.percent}%` : `${metrics.percent}% (${metrics.label})`;
+                barWrap.style.display = 'block';
+                barFill.style.width = `${metrics.percent}%`;
+            } else {
+                pctEl.textContent = metrics.label || '';
+                barWrap.style.display = 'none';
+                barFill.style.width = '0%';
+            }
+        }
+
+        function populateProgressForm(progress, sourceType = 'Book') {
+            const mode = progress?.mode || defaultProgressModeForType(sourceType);
+            document.getElementById('formSourceProgressMode').value = mode;
+            document.getElementById('formSourceProgressCurrent').value = progress?.current || '';
+            document.getElementById('formSourceProgressTotal').value = progress?.total || '';
+            document.getElementById('formSourceProgressNote').value = progress?.note || '';
+            updateProgressModePlaceholders(mode);
+            updateFormProgressPreview();
+        }
+
+        function readProgressFromForm() {
+            const mode = document.getElementById('formSourceProgressMode').value || 'pages';
+            const current = document.getElementById('formSourceProgressCurrent').value.trim();
+            const rawTotal = document.getElementById('formSourceProgressTotal').value.trim();
+            const total = mode === 'percent' ? (rawTotal || '100') : rawTotal;
+            const note = document.getElementById('formSourceProgressNote').value.trim();
+            const meaningfulTotal = mode === 'percent' ? '' : rawTotal;
+            if (!current && !meaningfulTotal && !note) return null;
+            return { mode, current, total, note };
+        }
+
+        function buildSourceProgressHtml(s, compact = false) {
+            const mode = s.progress?.mode || defaultProgressModeForType(s.type);
+            const metrics = computeProgressMetrics({ ...(s.progress || {}), mode });
+            const hasBar = metrics.hasBar;
+            const summaryText = [metrics.label, hasBar && metrics.mode !== 'percent' ? `${metrics.percent}%` : ''].filter(Boolean).join(' • ');
+
+            const editorHtml = `
+                <div class="quick-progress-editor" style="display:none;">
+                    <input type="text" class="qp-current" value="${escapeHtml(metrics.current)}" placeholder="${mode === 'percent' ? '%' : 'Attuale'}">
+                    <span style="font-size:0.75rem; color:var(--text-muted);">/</span>
+                    <input type="text" class="qp-total" value="${escapeHtml(mode === 'percent' ? '100' : metrics.total)}" placeholder="Totale" ${mode === 'percent' ? 'disabled' : ''}>
+                    <button type="button" class="btn-primary qp-save" style="padding:0.25rem 0.55rem; font-size:0.74rem;">Salva</button>
+                    <button type="button" class="btn-secondary qp-cancel" style="padding:0.25rem 0.45rem; font-size:0.74rem;">✕</button>
+                </div>`;
+
+            if (!metrics.hasData) {
+                if (compact) return '';
+                return `<div class="source-progress-inline">
+                    <span class="source-progress-trigger" style="font-size:0.74rem; color:var(--text-muted); padding:0; align-self:flex-start;"><i data-lucide="gauge" class="icon-xs"></i> + Stato lettura</span>
+                    ${editorHtml}
+                </div>`;
+            }
+
+            return `<div class="source-progress-inline">
+                <div class="source-progress-header">
+                    <span>${escapeHtml(summaryText || 'Avanzamento')}</span>
+                    <span class="source-progress-trigger" title="Aggiorna avanzamento"><i data-lucide="edit-3" class="icon-xs"></i> Aggiorna</span>
+                </div>
+                ${hasBar ? `<div class="source-progress-track"><div class="source-progress-fill" style="width:${metrics.percent}%;"></div></div>` : ''}
+                ${metrics.note ? `<div class="source-progress-note">${escapeHtml(metrics.note)}</div>` : ''}
+                ${editorHtml}
+            </div>`;
+        }
+
+        function attachSourceProgressHandlers(card, s) {
+            const box = card.querySelector('.source-progress-inline');
+            if (!box) return;
+            const trigger = box.querySelector('.source-progress-trigger');
+            const editor = box.querySelector('.quick-progress-editor');
+            const curInput = box.querySelector('.qp-current');
+            const totInput = box.querySelector('.qp-total');
+            const saveBtn = box.querySelector('.qp-save');
+            const cancelBtn = box.querySelector('.qp-cancel');
+
+            box.addEventListener('click', (e) => e.stopPropagation());
+
+            if (trigger && editor) {
+                trigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    editor.style.display = 'inline-flex';
+                    curInput.focus();
+                    curInput.select();
+                });
+            }
+
+            if (cancelBtn && editor) {
+                cancelBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    editor.style.display = 'none';
+                });
+            }
+
+            const saveQuickProgress = async () => {
+                const mode = s.progress?.mode || defaultProgressModeForType(s.type);
+                const nextCur = curInput.value.trim();
+                const nextTot = mode === 'percent' ? '100' : totInput.value.trim();
+                const existingNote = (s.progress?.note || '').trim();
+                const meaningfulTot = mode === 'percent' ? '' : nextTot;
+                s.progress = (!nextCur && !meaningfulTot && !existingNote)
+                    ? null
+                    : { mode, current: nextCur, total: nextTot, note: existingNote };
+                saveBtn.disabled = true;
+                saveBtn.textContent = '...';
+                await saveData(true);
+                if (activeTopicInDetail) renderDetailTopicSources(activeTopicInDetail.id);
+            };
+
+            if (saveBtn) {
+                saveBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    saveQuickProgress();
+                });
+            }
+            [curInput, totInput].forEach(inp => {
+                if (!inp) return;
+                inp.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); saveQuickProgress(); }
+                    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); editor.style.display = 'none'; }
+                });
+            });
+        }
+
+        document.getElementById('formSourceProgressMode').addEventListener('change', (e) => {
+            updateProgressModePlaceholders(e.target.value);
+            updateFormProgressPreview();
+        });
+        document.getElementById('formSourceProgressCurrent').addEventListener('input', updateFormProgressPreview);
+        document.getElementById('formSourceProgressTotal').addEventListener('input', updateFormProgressPreview);
+        document.getElementById('formSourceType').addEventListener('change', (e) => {
+            const cur = document.getElementById('formSourceProgressCurrent').value.trim();
+            const tot = document.getElementById('formSourceProgressTotal').value.trim();
+            if (!cur && (!tot || tot === '100')) {
+                const suggested = defaultProgressModeForType(e.target.value);
+                document.getElementById('formSourceProgressMode').value = suggested;
+                updateProgressModePlaceholders(suggested);
+                updateFormProgressPreview();
+            }
+        });
+
         document.getElementById('mainAddSourceBtn').addEventListener('click', () => {
             activeTopicInDetail = null;
             openSourceForm();
@@ -2444,6 +2717,7 @@
             document.getElementById('urlExtractStatus').style.display = 'none';
             document.getElementById('formSourceCover').value = '';
             updateSourceCoverPreview('');
+            populateProgressForm(null, document.getElementById('formSourceType').value);
 
             sourceCategoryUI.renderChips();
             sourceCategoryUI.updatePrimaryDropdowns(prePF, prePS);
@@ -2462,6 +2736,7 @@
                 year: document.getElementById('formSourceYear').value.trim(),
                 url: document.getElementById('formSourceUrl').value.trim(),
                 cover: document.getElementById('formSourceCover').value.trim(),
+                progress: readProgressFromForm(),
                 fields: Array.from(formSourceFields),
                 sections: Array.from(formSourceSections),
                 primaryField: document.getElementById('formSourcePrimaryField').value || null,
@@ -2870,6 +3145,7 @@
                         <h4 style="font-size:0.95rem; margin-bottom:0.15rem;">${escapeHtml(s.title)}</h4>
                         ${author ? `<p style="font-size:0.8rem;">${author}</p>` : ''}
                         ${yearBadge}
+                        ${buildSourceProgressHtml(s, true)}
                     </div>
                     <div class="source-meta">
                         ${link}
@@ -2878,6 +3154,7 @@
                 const img = card.querySelector('img');
                 img.onerror = () => { img.src = getFallbackImageUrl(s.title); img.classList.remove('is-favicon'); };
                 resolveOpenLibraryCoverForSource(s, img);
+                attachSourceProgressHandlers(card, s);
                 card.querySelector('.edit-src-inline').onclick = (e) => { e.stopPropagation(); editSource(s.id); };
                 cont.appendChild(card);
             });
@@ -2959,6 +3236,7 @@
             document.getElementById('formSourceUrl').value = s.url || '';
             document.getElementById('formSourceCover').value = s.cover || '';
             updateSourceCoverPreview(s.cover || '');
+            populateProgressForm(s.progress || null, s.type || 'Book');
 
             formSourceFields.clear(); (s.fields || []).forEach(f => formSourceFields.add(f));
             formSourceSections.clear(); (s.sections || []).forEach(sec => formSourceSections.add(sec));
@@ -3032,6 +3310,13 @@
                     const ya = parseInt(extractYearFromAny(a.year), 10) || 9999;
                     const yb = parseInt(extractYearFromAny(b.year), 10) || 9999;
                     return ya - yb;
+                }
+                if (sortBy === 'progress-desc') {
+                    const ma = computeProgressMetrics(a.progress);
+                    const mb = computeProgressMetrics(b.progress);
+                    const pa = ma.hasBar ? ma.percent : (a.status === 'Read' ? 100 : (ma.hasData ? 0 : -1));
+                    const pb = mb.hasBar ? mb.percent : (b.status === 'Read' ? 100 : (mb.hasData ? 0 : -1));
+                    return pb - pa;
                 }
                 if (sortBy === 'newest') return parseInt(b.id || 0) - parseInt(a.id || 0);
                 if (sortBy === 'oldest') return parseInt(a.id || 0) - parseInt(b.id || 0);
@@ -3284,6 +3569,7 @@
                                 <span class="tag tag-status" data-filter-type="status" data-filter-val="${escapeHtml(s.status || 'To Read')}">${escapeHtml(s.status || 'To Read')}</span>
                                 ${yearTag}${fTags}${sTags}${topicsTags}
                             </div>
+                            ${buildSourceProgressHtml(s, false)}
                         </div>
                         <div class="source-meta">
                             ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-size:0.85rem; font-weight: 600; display:flex; align-items:center; gap:0.25rem;" onclick="event.stopPropagation();"><i data-lucide="external-link" class="icon-xs"></i> Open Link</a>` : ''}
@@ -3293,6 +3579,7 @@
                     const img = card.querySelector('img');
                     img.onerror = () => { img.src = getFallbackImageUrl(s.title); img.classList.remove('is-favicon'); };
                     resolveOpenLibraryCoverForSource(s, img);
+                    attachSourceProgressHandlers(card, s);
 
                     const yearTagEl = card.querySelector('.tag-year[data-year]');
                     if (yearTagEl) {
@@ -3850,7 +4137,8 @@
                 title: pageHeadingTitle || infoTitle || '',
                 author: infoAuthor,
                 year: infoYear,
-                cover: coverDataUrl
+                cover: coverDataUrl,
+                numPages: pdf?.numPages || 0
             };
         }
 
@@ -4014,7 +4302,8 @@
                         year: extractYearFromAny(ol.first_publish_date || ol.publish_date || ''),
                         type: 'Book',
                         cover,
-                        url: input
+                        url: input,
+                        totalPages: ol.number_of_pages || 0
                     };
                 }
             }
@@ -4033,7 +4322,8 @@
                         year: extractYearFromAny(vol.publishedDate || ''),
                         type: 'Book',
                         cover,
-                        url: input
+                        url: input,
+                        totalPages: vol.pageCount || 0
                     };
                 }
             }
@@ -4061,7 +4351,7 @@
 
             if (isPdfUrl) {
                 const cleanMlTitle = isFilenameOrGenericTitle(mlTitle) ? '' : toSmartTitleCase(mlTitle);
-                let pdfTitle = '', pdfAuthor = '', pdfYear = '', pdfCover = '';
+                let pdfTitle = '', pdfAuthor = '', pdfYear = '', pdfCover = '', pdfPages = 0;
 
                 if (!cleanMlTitle || !mlCover) {
                     try {
@@ -4071,6 +4361,7 @@
                             pdfAuthor = pdfMeta.author || '';
                             pdfYear = pdfMeta.year || '';
                             pdfCover = pdfMeta.cover || '';
+                            pdfPages = pdfMeta.numPages || 0;
                         }
                     } catch (e) {
                         console.warn('PDF.js extraction failed:', e);
@@ -4091,7 +4382,8 @@
                     year: resolvedYear,
                     type: inferTypeFromUrlAndText(input, finalTitle),
                     cover: mlCover || pdfCover || '',
-                    url: mlUrl
+                    url: mlUrl,
+                    totalPages: pdfPages
                 };
             }
 
@@ -4154,6 +4446,18 @@
                 document.getElementById('formSourceCover').value = meta.cover;
                 updateSourceCoverPreview(meta.cover);
             }
+            const totEl = document.getElementById('formSourceProgressTotal');
+            if (meta.totalPages && Number(meta.totalPages) > 0 && (!totEl.value.trim() || totEl.value === '100')) {
+                document.getElementById('formSourceProgressMode').value = 'pages';
+                updateProgressModePlaceholders('pages');
+                totEl.value = String(meta.totalPages);
+                updateFormProgressPreview();
+            } else if (meta.type && !document.getElementById('formSourceProgressCurrent').value.trim() && !totEl.value.trim()) {
+                const suggested = defaultProgressModeForType(meta.type);
+                document.getElementById('formSourceProgressMode').value = suggested;
+                updateProgressModePlaceholders(suggested);
+                updateFormProgressPreview();
+            }
         }
 
         async function runUrlMetadataAutofill(rawUrl, triggerBtn = null, defaultBtnHtml = '') {
@@ -4202,7 +4506,7 @@
             }, 60);
         });
 
-        function buildResultItem(title, author, year, cover, link, sourceType = 'Book') {
+        function buildResultItem(title, author, year, cover, link, sourceType = 'Book', totalPages = 0) {
             return `
             <div class="autocomplete-item api-result-item" style="align-items: flex-start; gap: 1rem; padding: 0.75rem 1rem;"
                  data-title="${escapeHtml(title)}"
@@ -4210,12 +4514,13 @@
                  data-year="${escapeHtml(year)}"
                  data-cover="${escapeHtml(cover)}"
                  data-url="${escapeHtml(link)}"
-                 data-type="${escapeHtml(sourceType)}">
+                 data-type="${escapeHtml(sourceType)}"
+                 data-pages="${escapeHtml(totalPages || '')}">
                 <img src="${escapeHtml(cover || getFallbackImageUrl(title))}" style="width: 45px; height: 65px; object-fit: cover; border-radius: 4px; box-shadow: var(--shadow-sm); flex-shrink:0;" onerror="this.src=getFallbackImageUrl('${escapeHtml(title)}')">
                 <div style="flex-grow: 1;">
                     <strong style="display: block; line-height: 1.2; margin-bottom: 0.25rem; font-size: 0.95rem; white-space: normal;">${escapeHtml(title)}</strong>
                     <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">${escapeHtml(author)}</span>
-                    <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">${escapeHtml(year)}${year ? ' • ' : ''}${escapeHtml(sourceType)}</span>
+                    <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">${escapeHtml(year)}${year ? ' • ' : ''}${escapeHtml(sourceType)}${totalPages ? ` • ${escapeHtml(totalPages)} p.` : ''}</span>
                 </div>
             </div>`;
         }
@@ -4252,7 +4557,7 @@
                                 const rawCover = vol.imageLinks?.thumbnail || vol.imageLinks?.smallThumbnail || '';
                                 const cover = rawCover ? rawCover.replace('http:', 'https:').replace('&edge=curl', '') : '';
                                 const link = vol.infoLink || '';
-                                return buildResultItem(title, author, year, cover, link, 'Book');
+                                return buildResultItem(title, author, year, cover, link, 'Book', vol.pageCount || 0);
                             });
                         }
                     }
@@ -4263,7 +4568,7 @@
                 // TENTATIVO 2: OpenLibrary API (con risoluzione copertina reale via cover_i o ISBN)
                 if (itemsHtml.length === 0) {
                     try {
-                        const resOpen = await fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=6&fields=key,title,author_name,first_publish_year,cover_i,isbn`);
+                        const resOpen = await fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=6&fields=key,title,author_name,first_publish_year,cover_i,isbn,number_of_pages_median`);
                         if (resOpen.ok) {
                             const dataOpen = await resOpen.json();
                             if (dataOpen.docs && dataOpen.docs.length > 0) {
@@ -4278,7 +4583,7 @@
                                         cover = `https://covers.openlibrary.org/b/isbn/${doc.isbn[0]}-M.jpg?default=false`;
                                     }
                                     const link = doc.key ? `https://openlibrary.org${doc.key}` : '';
-                                    return buildResultItem(title, author, year, cover, link, 'Book');
+                                    return buildResultItem(title, author, year, cover, link, 'Book', doc.number_of_pages_median || 0);
                                 });
                             }
                         }
@@ -4295,6 +4600,7 @@
                     document.querySelectorAll('.api-result-item').forEach(el => {
                         el.addEventListener('click', () => {
                             const coverVal = el.getAttribute('data-cover') || '';
+                            const pagesVal = parseInt(el.getAttribute('data-pages') || '0', 10);
                             document.getElementById('formSourceTitle').value = el.getAttribute('data-title');
                             document.getElementById('formSourceAuthor').value = el.getAttribute('data-author');
                             document.getElementById('formSourceYear').value = el.getAttribute('data-year');
@@ -4302,6 +4608,13 @@
                             document.getElementById('formSourceType').value = el.getAttribute('data-type') || 'Book';
                             document.getElementById('formSourceCover').value = coverVal;
                             updateSourceCoverPreview(coverVal);
+                            const totEl = document.getElementById('formSourceProgressTotal');
+                            if (pagesVal > 0 && (!totEl.value.trim() || totEl.value === '100')) {
+                                document.getElementById('formSourceProgressMode').value = 'pages';
+                                updateProgressModePlaceholders('pages');
+                                totEl.value = String(pagesVal);
+                                updateFormProgressPreview();
+                            }
 
                             apiSearchResults.style.display = 'none';
                             apiSearchInput.value = '';
