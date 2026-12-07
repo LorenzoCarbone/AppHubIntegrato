@@ -96,15 +96,13 @@
         .group-header { grid-column: 1 / -1; font-size: 1.25rem; font-weight: 700; color: var(--text-main); border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; margin-top: 1rem; }
 
         /* TAGS */
-        .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; margin-top: 0.7rem; }
-        .tag { font-size: 0.73rem; padding: 0.22rem 0.6rem; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; box-sizing: border-box; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; gap: 5px; line-height: 1.3; }
+        .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.7rem; }
+        .tag { font-size: 0.75rem; padding: 0.25rem 0.65rem; border-radius: 6px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; box-sizing: border-box; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; gap: 4px; line-height: 1.3; }
         .tag:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
 
-        .tag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
-        .tag-dots-pair { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
-        .tag-field { color: #0f172a; background: #f1f5f9; border: 1px solid #cbd5e1; }
+        .tag-field { color: #0f172a; border: 1.5px solid rgba(0,0,0,0.15); }
         .tag-field.is-primary { font-weight: 700; }
-        .tag-section { color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; font-weight: 500; }
+        .tag-section { color: var(--text-main); }
         .tag-type { background: #334155; color: #ffffff; border: 1px solid #334155; }
         .tag-status { background-color: var(--status-bg); color: var(--status-text); border: 1px solid #bbf7d0; }
         .tag-year { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
@@ -1542,18 +1540,12 @@
         function buildFieldTagHtml(fieldName, isPrimary = false) {
             const color = getFieldColor(fieldName);
             const star = isPrimary ? `<i data-lucide="star" class="icon-xs" style="color:${color}; fill:${color};"></i>` : '';
-            return `<span class="tag tag-field ${isPrimary ? 'is-primary' : ''}" data-filter-type="field" data-filter-val="${escapeHtml(fieldName)}" style="background:${hexToRgba(color, isPrimary ? 0.16 : 0.1)}; border-color:${hexToRgba(color, isPrimary ? 0.55 : 0.32)};"><span class="tag-dot" style="background:${color};"></span>${star}${escapeHtml(fieldName)}</span>`;
+            return `<span class="tag tag-field ${isPrimary ? 'is-primary' : ''}" data-filter-type="field" data-filter-val="${escapeHtml(fieldName)}" style="background:${hexToRgba(color, isPrimary ? 0.22 : 0.14)}; border-color:${hexToRgba(color, isPrimary ? 0.6 : 0.4)};">${star}${escapeHtml(fieldName)}</span>`;
         }
 
         function buildSectionTagHtml(sectionName, isPrimary = false) {
-            const sec = metadata.sections.find(s => s && s.name === sectionName);
-            const parents = sec && sec.parents ? sec.parents : [];
-            const mainColor = parents.length > 0 ? getFieldColor(parents[0]) : '#64748b';
-            const dots = parents.length > 0
-                ? `<span class="tag-dots-pair">${parents.slice(0, 3).map(p => `<span class="tag-dot" style="width:6px; height:6px; background:${getFieldColor(p)};"></span>`).join('')}</span>`
-                : `<span class="tag-dot" style="width:6px; height:6px; background:#94a3b8;"></span>`;
-            const star = isPrimary ? `<i data-lucide="star" class="icon-xs" style="color:${mainColor};"></i>` : '';
-            return `<span class="tag tag-section ${isPrimary ? 'is-primary' : ''}" data-filter-type="section" data-filter-val="${escapeHtml(sectionName)}" style="background:${hexToRgba(mainColor, 0.05)}; border-color:${hexToRgba(mainColor, 0.32)};">${dots}${star}${escapeHtml(sectionName)}</span>`;
+            const star = isPrimary ? '<i data-lucide="star" class="icon-xs"></i>' : '';
+            return `<span class="tag tag-section ${isPrimary ? 'is-primary' : ''}" data-filter-type="section" data-filter-val="${escapeHtml(sectionName)}" style="${getSectionSegmentedBorder(sectionName)}">${star}${escapeHtml(sectionName)}</span>`;
         }
 
         function buildExpandableTagList(itemsHtml, maxVisible = 2, moreSuffix = '') {
@@ -1602,19 +1594,19 @@
             const sec = metadata.sections.find(s => s && s.name === sectionName);
             const parents = sec && sec.parents ? sec.parents : [];
 
-            if (parents.length === 0) return 'border: 2.5px solid #cbd5e1; background: var(--surface); color: var(--text-main);';
+            if (parents.length === 0) return 'border: 2px solid #cbd5e1; background: rgba(248, 250, 252, 0.85); color: var(--text-main);';
 
             if (parents.length === 1) {
                 const color = getFieldColor(parents[0]);
-                return `border: 2.5px solid ${color}; background: var(--surface); color: ${color};`;
+                return `border: 2px solid ${hexToRgba(color, 0.75)}; background: ${hexToRgba(color, 0.1)}; color: var(--text-main);`;
             }
 
             const step = 100 / parents.length;
-            const gradientParts = parents.map((p, i) => `${getFieldColor(p)} ${i * step}% ${(i + 1) * step}%`).join(', ');
+            const gradientParts = parents.map((p, i) => `${hexToRgba(getFieldColor(p), 0.85)} ${i * step}% ${(i + 1) * step}%`).join(', ');
 
             return `
-                border: 2.5px solid transparent;
-                background: linear-gradient(var(--surface), var(--surface)) padding-box,
+                border: 2px solid transparent;
+                background: linear-gradient(rgba(255,255,255,0.88), rgba(255,255,255,0.88)) padding-box,
                             linear-gradient(to right, ${gradientParts}) border-box;
                 color: var(--text-main);
             `;
@@ -3968,10 +3960,9 @@
                         const t = topics.find(x => x.id === tid);
                         if (!t) return '';
                         const parent = t.parentId ? topics.find(p => p.id === t.parentId) : null;
-                        const pf = t.primaryField || (t.fields && t.fields.length > 0 ? t.fields[0] : null);
-                        const dotColor = pf ? getFieldColor(pf) : '#2563eb';
+                        const icon = t.parentId ? 'corner-down-right' : 'library';
                         const parentPrefix = parent ? `<span class="source-topic-parent">${escapeHtml(parent.title)} ›</span>` : '';
-                        return `<span class="source-topic-chip" data-topic-id="${escapeHtml(t.id)}" title="Apri argomento: ${escapeHtml(getTopicPathLabel(t))}"><span class="tag-dot" style="background:${dotColor};"></span>${parentPrefix}<span>${escapeHtml(t.title)}</span></span>`;
+                        return `<span class="source-topic-chip" data-topic-id="${escapeHtml(t.id)}" title="Apri argomento: ${escapeHtml(getTopicPathLabel(t))}"><i data-lucide="${icon}" class="icon-xs"></i>${parentPrefix}<span>${escapeHtml(t.title)}</span></span>`;
                     }).filter(Boolean);
 
                     const linkedTopicsRow = linkedTopicChips.length > 0
