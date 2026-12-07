@@ -1540,7 +1540,7 @@
         function buildFieldTagHtml(fieldName, isPrimary = false) {
             const color = getFieldColor(fieldName);
             const star = isPrimary ? `<i data-lucide="star" class="icon-xs" style="color:${color}; fill:${color};"></i>` : '';
-            return `<span class="tag tag-field ${isPrimary ? 'is-primary' : ''}" data-filter-type="field" data-filter-val="${escapeHtml(fieldName)}" style="background:${hexToRgba(color, isPrimary ? 0.22 : 0.14)}; border-color:${hexToRgba(color, isPrimary ? 0.6 : 0.4)};">${star}${escapeHtml(fieldName)}</span>`;
+            return `<span class="tag tag-field ${isPrimary ? 'is-primary' : ''}" data-filter-type="field" data-filter-val="${escapeHtml(fieldName)}" style="background:${hexToRgba(color, isPrimary ? 0.24 : 0.16)}; border-color:${hexToRgba(color, isPrimary ? 0.65 : 0.45)};">${star}${escapeHtml(fieldName)}</span>`;
         }
 
         function buildSectionTagHtml(sectionName, isPrimary = false) {
@@ -1594,19 +1594,19 @@
             const sec = metadata.sections.find(s => s && s.name === sectionName);
             const parents = sec && sec.parents ? sec.parents : [];
 
-            if (parents.length === 0) return 'border: 2px solid #cbd5e1; background: rgba(248, 250, 252, 0.85); color: var(--text-main);';
+            if (parents.length === 0) return 'border: 2.5px solid #cbd5e1; background: rgba(248, 250, 252, 0.85); color: var(--text-main);';
 
             if (parents.length === 1) {
                 const color = getFieldColor(parents[0]);
-                return `border: 2px solid ${hexToRgba(color, 0.75)}; background: ${hexToRgba(color, 0.1)}; color: var(--text-main);`;
+                return `border: 2.5px solid ${color}; background: ${hexToRgba(color, 0.1)}; color: var(--text-main);`;
             }
 
             const step = 100 / parents.length;
-            const gradientParts = parents.map((p, i) => `${hexToRgba(getFieldColor(p), 0.85)} ${i * step}% ${(i + 1) * step}%`).join(', ');
+            const gradientParts = parents.map((p, i) => `${getFieldColor(p)} ${i * step}% ${(i + 1) * step}%`).join(', ');
 
             return `
-                border: 2px solid transparent;
-                background: linear-gradient(rgba(255,255,255,0.88), rgba(255,255,255,0.88)) padding-box,
+                border: 2.5px solid transparent;
+                background: linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)) padding-box,
                             linear-gradient(to right, ${gradientParts}) border-box;
                 color: var(--text-main);
             `;
@@ -3820,7 +3820,7 @@
                         ? `<div class="subtopic-count-badge"><i data-lucide="git-branch" style="width:11px; height:11px;"></i> ${childCount} sub-topic${childCount > 1 ? 's' : ''}</div>`
                         : '';
 
-                    const scopeTagsHtml = buildScopeTagList(t, 2);
+                    const scopeTagsHtml = buildScopeTagList(t, 999);
 
                     card.innerHTML = `<img loading="lazy" decoding="async" src="${escapeHtml(t.image || getFallbackTopicCover(t))}" class="topic-image"><div class="topic-content">${parentBadge}<h3 class="topic-title">${escapeHtml(t.title)}</h3>${childBadge}<div class="tags" style="pointer-events: auto;">${scopeTagsHtml}</div></div>`;
                     attachTagExpanders(card);
