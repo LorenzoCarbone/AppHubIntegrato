@@ -645,6 +645,14 @@
                         </div>
                     </div>
 
+                    <!-- Link to Topics (Searchable + Grouped by Field) -->
+                    <div class="form-group">
+                        <label class="input-label">Link to Topics</label>
+                        <div id="sourceSelectedTopicsBar" class="selected-topics-pills" style="display: none;"></div>
+                        <input type="text" id="sourceTopicSearchInput" class="search-input-box" placeholder="Search topics or sub-topics to link..." style="margin-bottom: 0.65rem; border-radius: var(--radius-md); padding-top: 0.55rem; padding-bottom: 0.55rem;">
+                        <div class="source-topics-grouped" id="sourceTopicsSelector"></div>
+                    </div>
+
                     <!-- Source Fields & Subsections -->
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
                         <div>
@@ -673,14 +681,6 @@
                                 </select>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Link to Topics (Searchable + Grouped by Field) -->
-                    <div class="form-group">
-                        <label class="input-label">Link to Topics</label>
-                        <div id="sourceSelectedTopicsBar" class="selected-topics-pills" style="display: none;"></div>
-                        <input type="text" id="sourceTopicSearchInput" class="search-input-box" placeholder="Search topics or sub-topics to link..." style="margin-bottom: 0.65rem; border-radius: var(--radius-md); padding-top: 0.55rem; padding-bottom: 0.55rem;">
-                        <div class="source-topics-grouped" id="sourceTopicsSelector"></div>
                     </div>
 
                     <div class="form-actions">
@@ -3393,18 +3393,52 @@
             return m ? m[1] : '';
         }
 
+        function isFilenameOrGenericTitle(title) {
+            const t = (title || '').trim();
+            if (!t || t.length < 3) return true;
+            if (/\.(pdf|docx?|pptx?|xlsx?|html?|txt)(\?.*)?$/i.test(t)) return true;
+            if (!/\s/.test(t) && /[-_]/.test(t)) return true;
+            if (/^(untitled|microsoft word|adobe indesign|acrobat|powerpoint|document\s*\d*|layout\s*\d*)$/i.test(t)) return true;
+            return false;
+        }
+
+        function toSmartTitleCase(str) {
+            const s = (str || '').replace(/\s+/g, ' ').trim();
+            if (!s) return '';
+            const letters = s.replace(/[^a-zA-ZÀ-ÿ]/g, '');
+            const upperCount = (letters.match(/[A-ZÀ-Þ]/g) || []).length;
+            const mostlyUpper = letters.length > 5 && (upperCount / letters.length) > 0.8;
+            if (!mostlyUpper) return s;
+
+            const smallWords = new Set(['of', 'the', 'on', 'in', 'and', 'or', 'for', 'to', 'at', 'by', 'a', 'an', 'with', 'from', 'del', 'della', 'delle', 'dei', 'di', 'da', 'con', 'su', 'per', 'tra', 'fra', 'e', 'o', 'il', 'lo', 'la', 'i', 'gli', 'le']);
+            const words = s.toLowerCase().split(' ');
+            return words.map((w, idx) => {
+                if (!w) return w;
+                const prevEndedColon = idx > 0 && /[:\-—]$/.test(words[idx - 1]);
+                if (idx > 0 && idx < words.length - 1 && !prevEndedColon && smallWords.has(w)) {
+                    return w;
+                }
+                return w.replace(/^([("'“]*)([a-zà-ÿ])/, (_, p, ch) => p + ch.toUpperCase());
+            }).join(' ');
+        }
+
+        function cleanSlugToTitle(rawSlug) {
+            const cleaned = decodeURIComponent(rawSlug || '')
+                .replace(/\.(pdf|html?|php|aspx?)$/i, '')
+                .replace(/[-_](en|it|fr|es|de)$/i, '')
+                .replace(/[-_]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return cleaned ? cleaned.replace(/\b\w/g, c => c.toUpperCase()) : '';
+        }
+
         function buildHeuristicFromUrl(url) {
             try {
                 const u = new URL(url);
                 const host = u.hostname.replace(/^www\./, '');
-                const slug = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '')
-                    .replace(/\.(pdf|html?|php|aspx?)$/i, '')
-                    .replace(/[-_]+/g, ' ')
-                    .trim();
-                const niceTitle = slug
-                    ? slug.replace(/\b\w/g, c => c.toUpperCase())
-                    : host;
-                const org = host.split('.')[0].toUpperCase();
+                const lastPart = u.pathname.split('/').filter(Boolean).pop() || '';
+                const niceTitle = cleanSlugToTitle(lastPart) || host;
+                const org = host.split('.')[0].replace(/\b\w/g, c => c.toUpperCase());
                 return {
                     title: niceTitle,
                     author: org,
@@ -3425,6 +3459,212 @@
                 return await fetch(url, { ...options, signal: controller.signal });
             } finally {
                 clearTimeout(timer);
+            }
+        }
+
+        function compressDataImageIfNeeded(dataUrl, maxWidth = 240) {
+            return new Promise((resolve) => {
+                if (!dataUrl || !dataUrl.startsWith('data:image/') || dataUrl.length < 18000) {
+                    resolve(dataUrl);
+                    return;
+                }
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width, h = img.height;
+                    if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', 0.65));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        let pdfJsLoadPromise = null;
+        function ensurePdfJsLoaded() {
+            if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+            if (!pdfJsLoadPromise) {
+                pdfJsLoadPromise = new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+                    s.onload = () => {
+                        if (window.pdfjsLib) {
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                            resolve(window.pdfjsLib);
+                        } else reject(new Error('pdfjsLib unavailable'));
+                    };
+                    s.onerror = () => reject(new Error('Failed to load PDF.js'));
+                    document.head.appendChild(s);
+                });
+            }
+            return pdfJsLoadPromise;
+        }
+
+        async function fetchPdfArrayBuffer(url) {
+            const candidates = [
+                url,
+                `https://corsproxy.io/?${encodeURIComponent(url)}`,
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
+            ];
+            for (const target of candidates) {
+                try {
+                    const res = await fetchWithTimeout(target, {}, 14000);
+                    if (!res.ok) continue;
+                    const buf = await res.arrayBuffer();
+                    const head = new Uint8Array(buf.slice(0, 5));
+                    const sig = String.fromCharCode(...head);
+                    if (sig === '%PDF-') return buf;
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        async function extractPdfMetadataAndTitle(url, needCover = true) {
+            const pdfjs = await ensurePdfJsLoaded();
+            const buffer = await fetchPdfArrayBuffer(url);
+            if (!buffer) return null;
+
+            const pdf = await pdfjs.getDocument({ data: buffer, disableWorker: true }).promise;
+            let infoTitle = '', infoAuthor = '', infoYear = '';
+            try {
+                const meta = await pdf.getMetadata();
+                const info = meta?.info || {};
+                if (info.Title && !isFilenameOrGenericTitle(info.Title)) infoTitle = toSmartTitleCase(info.Title);
+                if (info.Author && !/^(admin|user|owner|author)$/i.test(info.Author.trim())) infoAuthor = info.Author.trim();
+                infoYear = extractYearFromAny(info.CreationDate || info.ModDate || '');
+            } catch (e) {}
+
+            let pageHeadingTitle = '';
+            let coverDataUrl = '';
+            try {
+                const page = await pdf.getPage(1);
+                const viewport = page.getViewport({ scale: 1 });
+                const textContent = await page.getTextContent();
+
+                // Group text items by Y coordinate (top-to-bottom)
+                const lineMap = new Map();
+                for (const item of (textContent.items || [])) {
+                    const str = (item.str || '').replace(/\s+/g, ' ').trim();
+                    if (!str) continue;
+                    const y = item.transform ? item.transform[5] : 0;
+                    const fontSize = item.transform ? Math.hypot(item.transform[0], item.transform[1]) : (item.height || 10);
+                    const bucketY = Math.round(y / 3) * 3;
+                    if (!lineMap.has(bucketY)) lineMap.set(bucketY, []);
+                    lineMap.get(bucketY).push({ str, x: item.transform ? item.transform[4] : 0, fontSize });
+                }
+
+                const lines = Array.from(lineMap.entries())
+                    .sort((a, b) => b[0] - a[0])
+                    .map(([y, parts]) => {
+                        parts.sort((a, b) => a.x - b.x);
+                        const text = parts.map(p => p.str).join(' ').replace(/\s+/g, ' ').trim();
+                        const totalLen = parts.reduce((acc, p) => acc + p.str.length, 0) || 1;
+                        const avgFont = parts.reduce((acc, p) => acc + p.fontSize * p.str.length, 0) / totalLen;
+                        return { y, text, fontSize: avgFont };
+                    })
+                    .filter(l => {
+                        if (l.text.length < 3) return false;
+                        if (/^[\d\s.\-/]+$/.test(l.text)) return false;
+                        if (/^(https?:\/\/|www\.|©)/i.test(l.text)) return false;
+                        return /[a-zA-ZÀ-ÿ]{3,}/.test(l.text);
+                    });
+
+                const upperLines = lines.filter(l => l.y >= viewport.height * 0.25);
+                const pool = upperLines.length > 0 ? upperLines : lines;
+                if (pool.length > 0) {
+                    const maxFont = Math.max(...pool.map(l => l.fontSize));
+                    const headingCandidates = pool.filter(l => l.fontSize >= maxFont * 0.58 && l.fontSize >= 12);
+                    if (headingCandidates.length > 0) {
+                        const selected = [];
+                        let lastY = headingCandidates[0].y;
+                        for (const cand of headingCandidates.slice(0, 5)) {
+                            if (selected.length > 0 && (lastY - cand.y) > maxFont * 4.5) break;
+                            selected.push(cand);
+                            lastY = cand.y;
+                        }
+                        // Group tiers by similar font size so Title + Subtitle join cleanly with ": "
+                        const tiers = [];
+                        for (const item of selected) {
+                            const prev = tiers[tiers.length - 1];
+                            if (prev && Math.abs(prev.font - item.fontSize) <= prev.font * 0.14) {
+                                prev.text += ' ' + item.text;
+                            } else {
+                                tiers.push({ font: item.fontSize, text: item.text });
+                            }
+                        }
+                        const joined = tiers.slice(0, 2).map(t => toSmartTitleCase(t.text)).join(': ');
+                        if (joined.length >= 6 && !isFilenameOrGenericTitle(joined)) {
+                            pageHeadingTitle = joined;
+                        }
+                    }
+                }
+
+                if (needCover) {
+                    const scale = Math.min(1, 240 / viewport.width);
+                    const thumbVp = page.getViewport({ scale });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(thumbVp.width);
+                    canvas.height = Math.round(thumbVp.height);
+                    await page.render({ canvasContext: canvas.getContext('2d'), viewport: thumbVp }).promise;
+                    coverDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+                }
+            } catch (e) {
+                console.warn('PDF page 1 extraction failed:', e);
+            }
+
+            return {
+                title: pageHeadingTitle || infoTitle || '',
+                author: infoAuthor,
+                year: infoYear,
+                cover: coverDataUrl
+            };
+        }
+
+        async function lookupReportTitleViaOpenAlex(slugQuery, yearHint = '') {
+            const cleanQuery = (slugQuery || '').trim();
+            if (!cleanQuery || cleanQuery.length < 4) return '';
+            try {
+                const res = await fetchWithTimeout(
+                    `https://api.openalex.org/works?filter=title.search:${encodeURIComponent(cleanQuery)}&per-page=6&select=title,publication_year`,
+                    {},
+                    6000
+                );
+                if (!res.ok) return '';
+                const data = await res.json();
+                const results = Array.isArray(data.results) ? data.results : [];
+                if (results.length === 0) return '';
+
+                const stopWords = new Set(['the', 'a', 'an', 'of', 'on', 'in', 'and', 'or', 'for', 'to', 'by', 'with', 'from']);
+                const queryLower = cleanQuery.toLowerCase();
+                const sigWords = queryLower.split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w) && !/^\d{4}$/.test(w));
+                if (sigWords.length === 0) return '';
+
+                let bestTitle = '';
+                let bestScore = -1;
+                for (const r of results) {
+                    const cand = (r.title || '').trim();
+                    if (!cand) continue;
+                    const candLower = cand.toLowerCase();
+                    const matchedWords = sigWords.filter(w => candLower.includes(w)).length;
+                    if (matchedWords < Math.max(1, Math.ceil(sigWords.length * 0.7))) continue;
+
+                    let score = matchedWords * 3;
+                    if (candLower.includes(queryLower)) score += 12;
+                    if (yearHint && String(r.publication_year || '') === String(yearHint)) score += 6;
+                    if (yearHint && candLower.includes(String(yearHint))) score += 4;
+                    // Prefer concise canonical titles over commentary papers that happen to cite the report
+                    if (cand.length > 130) score -= 3;
+
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestTitle = cand;
+                    }
+                }
+                return bestTitle ? toSmartTitleCase(bestTitle) : '';
+            } catch (e) {
+                return '';
             }
         }
 
@@ -3566,31 +3806,73 @@
                 }
             }
 
-            // 7. General Webpages / Reports / PDFs via Microlink
+            // 7. General Webpages / Reports / PDFs via Microlink + PDF.js fallback for real PDF titles
+            const isPdfUrl = /\.pdf(\?|#|$)/i.test(u.pathname) || /\.pdf(\?|#|$)/i.test(input);
+            let mlTitle = '', mlAuthor = '', mlYear = '', mlCover = '', mlUrl = input;
+
             try {
-                const mlRes = await fetchWithTimeout(`https://api.microlink.io?url=${encodeURIComponent(input)}`);
+                const mlRes = await fetchWithTimeout(`https://api.microlink.io?url=${encodeURIComponent(input)}`, {}, 10000);
                 if (mlRes.ok) {
                     const ml = await mlRes.json();
                     if (ml.status === 'success' && ml.data) {
                         const d = ml.data;
-                        const title = d.title || '';
-                        const author = d.author || d.publisher || '';
-                        const year = extractYearFromAny(d.date || input);
-                        const cover = d.image?.url || '';
-                        if (title) {
-                            return {
-                                title,
-                                author,
-                                year,
-                                type: inferTypeFromUrlAndText(input, title),
-                                cover,
-                                url: d.url || input
-                            };
-                        }
+                        mlTitle = d.title || '';
+                        mlAuthor = d.author || d.publisher || '';
+                        mlYear = extractYearFromAny(d.date || input);
+                        mlCover = d.image?.url ? await compressDataImageIfNeeded(d.image.url) : '';
+                        mlUrl = d.url || input;
                     }
                 }
             } catch (e) {
                 console.warn('Microlink metadata fetch fallback:', e);
+            }
+
+            if (isPdfUrl) {
+                const cleanMlTitle = isFilenameOrGenericTitle(mlTitle) ? '' : toSmartTitleCase(mlTitle);
+                let pdfTitle = '', pdfAuthor = '', pdfYear = '', pdfCover = '';
+
+                if (!cleanMlTitle || !mlCover) {
+                    try {
+                        const pdfMeta = await extractPdfMetadataAndTitle(input, !mlCover);
+                        if (pdfMeta) {
+                            pdfTitle = pdfMeta.title || '';
+                            pdfAuthor = pdfMeta.author || '';
+                            pdfYear = pdfMeta.year || '';
+                            pdfCover = pdfMeta.cover || '';
+                        }
+                    } catch (e) {
+                        console.warn('PDF.js extraction failed:', e);
+                    }
+                }
+
+                const heuristic = buildHeuristicFromUrl(input);
+                const resolvedYear = mlYear || pdfYear || extractYearFromAny(input);
+                let openAlexTitle = '';
+                if (!pdfTitle && !cleanMlTitle) {
+                    openAlexTitle = await lookupReportTitleViaOpenAlex(heuristic.title, resolvedYear);
+                }
+
+                const finalTitle = pdfTitle || cleanMlTitle || openAlexTitle || heuristic.title;
+                return {
+                    title: finalTitle,
+                    author: mlAuthor || pdfAuthor || heuristic.author,
+                    year: resolvedYear,
+                    type: inferTypeFromUrlAndText(input, finalTitle),
+                    cover: mlCover || pdfCover || '',
+                    url: mlUrl
+                };
+            }
+
+            if (mlTitle && !isFilenameOrGenericTitle(mlTitle)) {
+                const formatted = toSmartTitleCase(mlTitle);
+                return {
+                    title: formatted,
+                    author: mlAuthor,
+                    year: mlYear,
+                    type: inferTypeFromUrlAndText(input, formatted),
+                    cover: mlCover,
+                    url: mlUrl
+                };
             }
 
             // 8. Fallback HTML parser via AllOrigins CORS proxy
@@ -3608,12 +3890,13 @@
                         if (cover && !cover.startsWith('http')) {
                             try { cover = new URL(cover, input).href; } catch (e) {}
                         }
-                        if (title) {
+                        if (title && !isFilenameOrGenericTitle(title)) {
+                            const formatted = toSmartTitleCase(title);
                             return {
-                                title,
+                                title: formatted,
                                 author,
                                 year: extractYearFromAny(dateStr || input),
-                                type: inferTypeFromUrlAndText(input, title),
+                                type: inferTypeFromUrlAndText(input, formatted),
                                 cover,
                                 url: input
                             };
