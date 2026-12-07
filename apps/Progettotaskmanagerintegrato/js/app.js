@@ -1843,7 +1843,7 @@ function renderAdvancedTaskManager() {
                 ` : ''}
 
                 <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 px-5 md:px-2 border-t border-slate-200 dark:border-slate-700 pt-5">Le Tue Liste</div>
-                <div class="space-y-1 max-h-[60vh] overflow-y-auto px-3 md:px-0 pb-20">`;
+                <div class="space-y-1 max-h-[60vh] md:max-h-none overflow-y-auto md:overflow-visible px-3 md:px-0 pb-20 md:pb-4">`;
             
             state.data.spheres.sort((a,b)=>(a.order||0)-(b.order||0)).forEach(s => {
                 navHtml += `<div class="mb-2">
@@ -1881,7 +1881,7 @@ function renderAdvancedTaskManager() {
             const isFilterActive = activeFiltersCount > 0 || state.ui.tmFilterOpen || state.ui.tmView === 'filtered' || state.ui.tmView.startsWith('tv_');
 
             return `
-                <div class="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:inset-auto md:relative flex overflow-hidden bg-slate-50 dark:bg-darkbg md:rounded-2xl md:border border-slate-200 dark:border-darkborder md:shadow-2xl md:min-h-[85vh] z-auto">
+                <div class="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:inset-auto md:relative flex overflow-hidden bg-slate-50 dark:bg-darkbg md:rounded-2xl md:border border-slate-200 dark:border-darkborder md:shadow-2xl md:h-[calc(100vh-132px)] md:min-h-[500px] z-auto">
                     
                     <div id="tmOverlayInner" class="tm-overlay md:hidden" style="z-index: 50;" onclick="toggleTmSidebar()"></div>
 
