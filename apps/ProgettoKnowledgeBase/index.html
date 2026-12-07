@@ -296,6 +296,8 @@
         .smart-chip-link:hover { background: #dbeafe; transform: translateY(-1px); }
         .smart-chip-link.missing { background: #f8fafc; color: var(--text-muted); border-style: dashed; border-color: #cbd5e1; }
         .smart-chip-link.missing:hover { color: var(--primary); border-color: var(--primary); }
+        .smart-chip-link.is-citation { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
+        .smart-chip-link.is-citation:hover { background: #e0f2fe; border-color: #38bdf8; }
 
         .backlinks-box { margin-top: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.8rem; }
         .backlinks-label { color: var(--text-muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; margin-right: 0.25rem; }
@@ -338,33 +340,78 @@
         .module-card-metrics { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; padding-top: 0.65rem; border-top: 1px solid var(--border); font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
         .module-metric-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--bg); border: 1px solid var(--border); padding: 0.18rem 0.5rem; border-radius: 7px; color: var(--text-main); }
 
-        .module-workspace-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.75rem; align-items: start; }
-        .module-notebook-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.15rem; display: flex; flex-direction: column; gap: 0.75rem; }
-        .module-md-toolbar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding-bottom: 0.55rem; border-bottom: 1px solid var(--border); }
-        .module-md-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-main); font-size: 0.74rem; font-weight: 600; padding: 0.22rem 0.5rem; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; transition: var(--transition); }
-        .module-md-btn:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
-        .module-notebook-preview { min-height: 240px; max-height: 460px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.15rem 1.25rem; font-size: 0.93rem; line-height: 1.7; color: var(--text-main); }
-        .module-notebook-preview h2 { font-size: 1.15rem; margin: 0.85rem 0 0.35rem; color: var(--text-main); border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; }
-        .module-notebook-preview h3 { font-size: 1rem; margin: 0.65rem 0 0.25rem; color: var(--text-main); }
-        .module-notebook-preview ul { padding-left: 1.25rem; margin: 0.35rem 0; }
-        .module-notebook-preview blockquote { border-left: 3px solid var(--primary); padding: 0.2rem 0.75rem; margin: 0.45rem 0; color: var(--text-muted); background: #f8fafc; border-radius: 0 6px 6px 0; }
-        .module-notebook-preview code { background: #f1f5f9; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
+        .module-modal-shell { width: 96vw; max-width: 1460px !important; height: 92vh; max-height: 92vh !important; overflow: hidden !important; border-radius: 18px; display: flex; flex-direction: column; transition: transform 0.25s ease, opacity 0.25s ease !important; }
+        .modal-overlay.active .module-modal-shell.is-fullscreen { position: fixed !important; inset: 0 !important; z-index: 200; width: 100vw !important; max-width: 100vw !important; height: 100vh !important; max-height: 100vh !important; border-radius: 0 !important; margin: 0 !important; transform: none !important; transition: none !important; }
+        .module-top-bar { padding: 0.9rem 1.35rem; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; flex-shrink: 0; }
+        .module-top-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; flex: 1; flex-wrap: wrap; }
+        .module-top-actions { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+        .module-workbench { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; background: var(--bg); }
 
-        .module-section-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.1rem; margin-bottom: 1rem; }
-        .module-item-list { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.65rem; max-height: 260px; overflow-y: auto; }
-        .module-linked-item { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.75rem; transition: var(--transition); cursor: pointer; }
+        .module-pages-rail { width: 245px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
+        .module-pages-rail.collapsed { display: none; }
+        .module-rail-head { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+        .module-pages-list { flex: 1; overflow-y: auto; padding: 0.55rem; display: flex; flex-direction: column; gap: 0.3rem; }
+        .module-page-tab { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0.5rem 0.65rem; border-radius: 9px; border: 1px solid transparent; cursor: pointer; transition: var(--transition); font-size: 0.83rem; font-weight: 600; color: var(--text-main); }
+        .module-page-tab:hover { background: var(--bg); border-color: var(--border); }
+        .module-page-tab.active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+        .module-page-tab-meta { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; }
+        .module-page-tab-actions { display: flex; align-items: center; gap: 2px; opacity: 0.65; flex-shrink: 0; }
+        .module-page-tab:hover .module-page-tab-actions, .module-page-tab.active .module-page-tab-actions { opacity: 1; }
+        .module-mini-icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 2px 4px; border-radius: 4px; font-size: 0.72rem; line-height: 1; }
+        .module-mini-icon-btn:hover { background: rgba(15, 23, 42, 0.08); color: var(--text-main); }
+        .module-mini-icon-btn.danger:hover { color: #ef4444; background: #fef2f2; }
+
+        .module-editor-pane { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); }
+        .module-page-header { padding: 0.65rem 1.15rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; background: #fafcff; }
+        .module-page-title-input { flex: 1 1 200px; min-width: 140px; border: 1px solid transparent !important; background: transparent !important; font-size: 1.05rem !important; font-weight: 700 !important; padding: 0.3rem 0.5rem !important; border-radius: 8px !important; }
+        .module-page-title-input:hover, .module-page-title-input:focus { border-color: var(--border) !important; background: var(--surface) !important; box-shadow: none !important; }
+        .module-md-toolbar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.45rem 1.15rem; border-bottom: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+        .module-md-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-main); font-size: 0.74rem; font-weight: 600; padding: 0.24rem 0.52rem; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: var(--transition); }
+        .module-md-btn:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+        .module-editor-body { flex: 1 1 auto; min-height: 0; display: flex; position: relative; overflow: hidden; }
+        .module-editor-body.mode-edit #moduleNotesPreview { display: none; }
+        .module-editor-body.mode-preview #moduleNotesEditorCol { display: none; }
+        .module-editor-body.mode-split #moduleNotesEditorCol { width: 50%; border-right: 1px solid var(--border); }
+        .module-editor-body.mode-split #moduleNotesPreview { width: 50%; }
+        #moduleNotesEditorCol { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; height: 100%; }
+        #detailModuleNotes { flex: 1; width: 100%; height: 100%; resize: none !important; border: none !important; border-radius: 0 !important; padding: 1.15rem 1.35rem !important; font-size: 0.95rem !important; line-height: 1.72 !important; background: var(--surface) !important; box-shadow: none !important; overflow-y: auto; }
+        .module-notebook-preview { flex: 1; min-width: 0; height: 100%; overflow-y: auto; background: var(--surface); padding: 1.2rem 1.45rem; font-size: 0.95rem; line-height: 1.75; color: var(--text-main); }
+        .module-notebook-preview h2 { font-size: 1.2rem; margin: 1rem 0 0.45rem; color: var(--text-main); border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; }
+        .module-notebook-preview h3 { font-size: 1.03rem; margin: 0.75rem 0 0.3rem; color: var(--text-main); }
+        .module-notebook-preview ul { padding-left: 1.35rem; margin: 0.4rem 0; }
+        .module-notebook-preview blockquote { border-left: 3px solid var(--primary); padding: 0.25rem 0.85rem; margin: 0.5rem 0; color: var(--text-muted); background: #f8fafc; border-radius: 0 6px 6px 0; }
+        .module-notebook-preview code { background: #f1f5f9; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
+        .module-citations-bar { padding: 0.55rem 1.15rem; border-top: 1px solid var(--border); background: #fafcff; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.76rem; flex-shrink: 0; max-height: 92px; overflow-y: auto; }
+
+        .module-companion-rail { width: 345px; flex-shrink: 0; border-left: 1px solid var(--border); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+        .module-companion-rail.collapsed { display: none; }
+        .companion-tabs { display: flex; gap: 0.25rem; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+        .companion-tab-btn { flex: 1; border: 1px solid transparent; background: transparent; padding: 0.38rem 0.45rem; border-radius: 8px; font-size: 0.76rem; font-weight: 700; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: var(--transition); }
+        .companion-tab-btn.active { background: #eff6ff; color: var(--primary); border-color: #bfdbfe; }
+        .companion-panel { display: none; flex: 1; overflow-y: auto; padding: 0.85rem; flex-direction: column; gap: 0.65rem; }
+        .companion-panel.active { display: flex; }
+        .module-item-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .module-linked-item { display: flex; flex-direction: column; gap: 0.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.75rem; transition: var(--transition); }
         .module-linked-item:hover { border-color: #93c5fd; box-shadow: var(--shadow-sm); }
-        .module-checklist-item { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.42rem 0.6rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); font-size: 0.85rem; }
+        .module-linked-row-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+        .module-inline-topic-notes { font-size: 0.8rem; color: var(--text-main); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.7rem; line-height: 1.55; white-space: pre-wrap; max-height: 180px; overflow-y: auto; }
+        .module-checklist-item { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.42rem 0.6rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); font-size: 0.83rem; }
         .module-checklist-item.is-done span { text-decoration: line-through; color: var(--text-muted); }
 
         .export-menu-wrap { position: relative; display: inline-block; }
-        .export-dropdown { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 0.4rem; z-index: 60; display: none; }
+        .export-dropdown { position: absolute; right: 0; top: calc(100% + 6px); min-width: 225px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 0.4rem; z-index: 60; display: none; }
         .export-dropdown.open { display: flex; flex-direction: column; gap: 0.2rem; }
         .export-dropdown button { background: transparent; border: none; text-align: left; padding: 0.5rem 0.75rem; border-radius: 8px; font-size: 0.83rem; font-weight: 600; color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-family: inherit; }
         .export-dropdown button:hover { background: var(--surface-hover); color: var(--primary); }
 
-        @media (max-width: 960px) {
-            .module-workspace-grid { grid-template-columns: 1fr; }
+        @media (max-width: 1024px) {
+            .module-pages-rail { width: 195px; }
+            .module-companion-rail { width: 290px; }
+        }
+        @media (max-width: 820px) {
+            .module-workbench { flex-direction: column; overflow-y: auto; }
+            .module-pages-rail, .module-companion-rail { width: 100%; border-right: none; border-left: none; border-bottom: 1px solid var(--border); max-height: 240px; }
+            .module-editor-pane { min-height: 420px; }
         }
 
         @media (max-width: 900px) { 
@@ -735,9 +782,9 @@
                     <div id="detailTopicNotesPreview" class="notes-preview-box"></div>
                     <!-- Autocomplete Wrapper -->
                     <div id="detailTopicNotesWrapper" style="position: relative; display: none;">
-                        <textarea id="detailTopicNotes" rows="8" placeholder="Write your notes here... Type [[ to tag/link any topic or sub-topic via Smart Chips." style="width: 100%; resize: vertical; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.25rem; background: var(--surface); line-height: 1.6;"></textarea>
+                        <textarea id="detailTopicNotes" rows="8" placeholder="Scrivi appunti qui... Digita [[ per collegare Argomenti o [[@ per citare Fonti in stile Obsidian." style="width: 100%; resize: vertical; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.25rem; background: var(--surface); line-height: 1.6;"></textarea>
                         <div id="topicAutocomplete" class="autocomplete-dropdown"></div>
-                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;">Tip: Type <code>[[</code> to link topics or sub-topics. Click "Preview" or save to click Smart Chips.</p>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;">Suggerimento Obsidian: usa <code>[[Argomento]]</code> per link interni e <code>[[@Fonte]]</code> per citare una fonte.</p>
                     </div>
                     <div id="detailTopicBacklinks" class="backlinks-box" style="display: none;"></div>
                 </div>
@@ -1037,120 +1084,148 @@
         </div>
     </div>
 
-    <!-- Module Detail Workspace Modal -->
+    <!-- Module Detail Workspace Modal (3-Pane Multi-Page Study Studio) -->
     <div class="modal-overlay" id="moduleDetailModal">
-        <div class="modal-content" style="max-width: 1080px;">
-            <div class="modal-controls-top">
-                <div class="export-menu-wrap">
-                    <button type="button" class="icon-btn" id="moduleExportMenuBtn" style="padding:0.4rem 0.8rem; font-size:0.82rem; border-radius:999px;" title="Esporta Modulo">
-                        <i data-lucide="download" class="icon-xs"></i> Esporta
-                    </button>
-                    <div class="export-dropdown" id="moduleExportDropdown">
-                        <button type="button" id="exportModuleMdBtn"><i data-lucide="file-text" class="icon-xs"></i> Scarica Dossier (.md)</button>
-                        <button type="button" id="exportModulePdfBtn"><i data-lucide="printer" class="icon-xs"></i> Stampa / Salva PDF</button>
-                        <button type="button" id="exportModuleCopyBtn"><i data-lucide="copy" class="icon-xs"></i> Copia Markdown</button>
-                        <button type="button" id="exportModuleJsonBtn"><i data-lucide="braces" class="icon-xs"></i> Scarica Dati (.json)</button>
-                    </div>
-                </div>
-                <button type="button" class="modal-btn" id="editModuleModeBtn" title="Modifica Proprietà Modulo"><i data-lucide="edit-2" class="icon-sm"></i></button>
-                <button type="button" class="modal-btn danger" id="deleteModuleBtn" title="Elimina Modulo"><i data-lucide="trash-2" class="icon-sm"></i></button>
-                <button type="button" class="modal-btn" id="closeModuleModalBtn" title="Chiudi"><i data-lucide="x" class="icon-sm"></i></button>
-            </div>
-            <div class="modal-body" style="padding: 2.25rem 2.25rem 2rem;">
-                <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; margin-bottom:0.65rem; padding-right:230px;">
-                    <select id="detailModuleStatusSelect" style="width:auto; padding:0.25rem 0.65rem; font-size:0.78rem; font-weight:700; border-radius:999px;">
+        <div class="modal-content module-modal-shell" id="moduleModalShell">
+            <div class="module-top-bar">
+                <div class="module-top-left">
+                    <button type="button" class="btn-secondary" id="moduleTogglePagesBtn" style="padding:0.32rem 0.6rem; font-size:0.78rem;" title="Mostra/nascondi elenco pagine"><i data-lucide="panel-left" class="icon-xs"></i> Pagine</button>
+                    <h2 id="detailModuleTitle" style="font-size:1.25rem; font-weight:700; color:var(--text-main); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:420px;">Titolo Modulo</h2>
+                    <select id="detailModuleStatusSelect" style="width:auto; padding:0.22rem 0.6rem; font-size:0.76rem; font-weight:700; border-radius:999px;">
                         <option value="Da iniziare">Da iniziare</option>
                         <option value="In corso">In corso</option>
                         <option value="Completato">Completato</option>
                         <option value="In pausa">In pausa</option>
                     </select>
-                    <span id="detailModuleStatsSummary" style="font-size:0.78rem; font-weight:600; color:var(--text-muted);"></span>
+                    <span id="detailModuleStatsSummary" style="font-size:0.76rem; font-weight:600; color:var(--text-muted);"></span>
                 </div>
-                <h2 class="modal-title" id="detailModuleTitle" style="margin-bottom:0.4rem; padding-right:200px;">Titolo Modulo</h2>
-                <p id="detailModuleSubtitle" style="font-size:0.93rem; color:var(--text-muted); margin-bottom:0.85rem; line-height:1.5;"></p>
-                <div class="tags" id="detailModuleTags" style="margin-bottom:1.5rem; margin-top:0;"></div>
-
-                <div class="module-workspace-grid">
-                    <!-- Colonna Sinistra: Quaderno Appunti & Obiettivi -->
-                    <div style="display:flex; flex-direction:column; gap:1rem; min-width:0;">
-                        <div class="module-notebook-card">
-                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-                                <label class="input-label" style="margin-bottom:0; display:flex; align-items:center; gap:0.45rem;">
-                                    <i data-lucide="notebook-pen" class="icon-sm" style="color:var(--primary);"></i> Quaderno Appunti del Modulo
-                                </label>
-                                <div style="display:flex; gap:0.4rem; align-items:center;">
-                                    <span id="moduleNotesWordCount" style="font-size:0.74rem; color:var(--text-muted); font-weight:600;"></span>
-                                    <button type="button" class="btn-secondary" id="toggleModuleNotesModeBtn" style="padding:0.28rem 0.65rem; font-size:0.78rem;"><i data-lucide="edit-3" class="icon-xs"></i> Modifica</button>
-                                    <button type="button" class="btn-primary" id="saveModuleNotesBtn" style="padding:0.28rem 0.75rem; font-size:0.78rem;"><i data-lucide="save" class="icon-xs"></i> Salva</button>
-                                </div>
-                            </div>
-                            <div id="moduleNotesPreview" class="module-notebook-preview"></div>
-                            <div id="moduleNotesEditorWrap" style="display:none; position:relative;">
-                                <div class="module-md-toolbar">
-                                    <button type="button" class="module-md-btn" data-md-snippet="## ">H2</button>
-                                    <button type="button" class="module-md-btn" data-md-snippet="### ">H3</button>
-                                    <button type="button" class="module-md-btn" data-md-snippet="**testo**"><strong>B</strong></button>
-                                    <button type="button" class="module-md-btn" data-md-snippet="- ">Elenco</button>
-                                    <button type="button" class="module-md-btn" data-md-snippet="> ">Citazione</button>
-                                    <button type="button" class="module-md-btn" id="moduleInsertStructureBtn" title="Inserisci un indice basato su argomenti e fonti collegati"><i data-lucide="list-tree" class="icon-xs"></i> Inserisci Indice Nodi</button>
-                                </div>
-                                <textarea id="detailModuleNotes" rows="12" style="width:100%; border-radius:var(--radius-md); padding:0.95rem; font-size:0.92rem; line-height:1.65; margin-top:0.5rem;" placeholder="Scrivi appunti di sintesi, tesi principali, domande critiche... Usa [[Nome Argomento]] per citare i nodi della Knowledge Base."></textarea>
-                                <div id="moduleAutocomplete" class="autocomplete-dropdown"></div>
-                            </div>
+                <div class="module-top-actions">
+                    <button type="button" class="btn-secondary" id="moduleToggleMaterialsBtn" style="padding:0.34rem 0.65rem; font-size:0.78rem;" title="Mostra/nascondi materiali collegati"><i data-lucide="panel-right" class="icon-xs"></i> Materiali</button>
+                    <button type="button" class="btn-secondary" id="moduleFullscreenBtn" style="padding:0.34rem 0.65rem; font-size:0.78rem;" title="Apri studio a schermo intero"><i data-lucide="maximize-2" class="icon-xs"></i> Schermo intero</button>
+                    <div class="export-menu-wrap">
+                        <button type="button" class="btn-secondary" id="moduleExportMenuBtn" style="padding:0.34rem 0.7rem; font-size:0.78rem;" title="Esporta Modulo">
+                            <i data-lucide="download" class="icon-xs"></i> Esporta
+                        </button>
+                        <div class="export-dropdown" id="moduleExportDropdown">
+                            <button type="button" id="exportModuleMdBtn"><i data-lucide="file-text" class="icon-xs"></i> Scarica Dossier (.md)</button>
+                            <button type="button" id="exportModulePdfBtn"><i data-lucide="printer" class="icon-xs"></i> Stampa / Salva PDF</button>
+                            <button type="button" id="exportModuleCopyBtn"><i data-lucide="copy" class="icon-xs"></i> Copia Markdown</button>
+                            <button type="button" id="exportModuleJsonBtn"><i data-lucide="braces" class="icon-xs"></i> Scarica Dati (.json)</button>
                         </div>
+                    </div>
+                    <button type="button" class="modal-btn" id="editModuleModeBtn" title="Modifica Proprietà Modulo" style="width:32px; height:32px;"><i data-lucide="edit-2" class="icon-xs"></i></button>
+                    <button type="button" class="modal-btn danger" id="deleteModuleBtn" title="Elimina Modulo" style="width:32px; height:32px;"><i data-lucide="trash-2" class="icon-xs"></i></button>
+                    <button type="button" class="modal-btn" id="closeModuleModalBtn" title="Chiudi" style="width:32px; height:32px;"><i data-lucide="x" class="icon-xs"></i></button>
+                </div>
+            </div>
+            <div style="padding:0.45rem 1.35rem; background:#f8fafc; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; flex-shrink:0;">
+                <p id="detailModuleSubtitle" style="font-size:0.82rem; color:var(--text-muted); margin:0;"></p>
+                <div class="tags" id="detailModuleTags" style="margin:0;"></div>
+            </div>
 
-                        <div class="module-section-card" style="margin-bottom:0;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
-                                <label class="input-label" style="margin-bottom:0; display:flex; align-items:center; gap:0.4rem;">
-                                    <i data-lucide="check-square" class="icon-xs" style="color:#10b981;"></i> Obiettivi &amp; Tappe di Studio
-                                </label>
-                                <span id="moduleChecklistPctLabel" style="font-size:0.76rem; font-weight:700; color:var(--primary);"></span>
+            <div class="module-workbench">
+                <!-- Rail Sinistra: Pagine / Capitoli del Quaderno -->
+                <aside class="module-pages-rail" id="modulePagesRail">
+                    <div class="module-rail-head">
+                        <span>Quaderno (<span id="modulePagesCountBadge">1</span>)</span>
+                        <button type="button" class="btn-primary" id="moduleAddPageBtn" style="padding:0.22rem 0.55rem; font-size:0.72rem; border-radius:6px;"><i data-lucide="plus" class="icon-xs"></i> Pagina</button>
+                    </div>
+                    <div class="module-pages-list" id="modulePagesList"></div>
+                </aside>
+
+                <!-- Pannello Centrale: Editor / Split / Lettura Pagina -->
+                <section class="module-editor-pane">
+                    <div class="module-page-header">
+                        <input type="text" id="moduleActivePageTitleInput" class="module-page-title-input" placeholder="Titolo della pagina...">
+                        <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                            <span id="moduleNotesWordCount" style="font-size:0.74rem; color:var(--text-muted); font-weight:600;"></span>
+                            <div class="view-controls" style="padding:0.18rem;">
+                                <button type="button" class="view-btn" id="modModeEditBtn" title="Solo Editor" style="padding:0.25rem 0.55rem; font-size:0.74rem; font-weight:600; gap:4px;">Modifica</button>
+                                <button type="button" class="view-btn" id="modModeSplitBtn" title="Editor + Anteprima affiancati" style="padding:0.25rem 0.55rem; font-size:0.74rem; font-weight:600; gap:4px;">Dividi</button>
+                                <button type="button" class="view-btn active" id="modModePreviewBtn" title="Solo Lettura" style="padding:0.25rem 0.55rem; font-size:0.74rem; font-weight:600; gap:4px;">Anteprima</button>
                             </div>
-                            <div id="moduleChecklistBarWrap" style="display:none; height:5px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-bottom:0.65rem;">
+                            <button type="button" class="btn-primary" id="saveModuleNotesBtn" style="padding:0.32rem 0.78rem; font-size:0.78rem;"><i data-lucide="save" class="icon-xs"></i> Salva</button>
+                        </div>
+                    </div>
+
+                    <div class="module-md-toolbar" id="moduleEditorToolbar">
+                        <button type="button" class="module-md-btn" data-md-snippet="## ">H2</button>
+                        <button type="button" class="module-md-btn" data-md-snippet="### ">H3</button>
+                        <button type="button" class="module-md-btn" data-md-snippet="**testo**"><strong>B</strong></button>
+                        <button type="button" class="module-md-btn" data-md-snippet="*testo*"><em>I</em></button>
+                        <button type="button" class="module-md-btn" data-md-snippet="- ">Elenco</button>
+                        <button type="button" class="module-md-btn" data-md-snippet="> ">Citazione</button>
+                        <span style="width:1px; height:16px; background:var(--border); margin:0 2px;"></span>
+                        <button type="button" class="module-md-btn" id="moduleCiteTopicBtn" title="Inserisci collegamento [[Argomento]]"><i data-lucide="link" class="icon-xs"></i> [[Argomento]]</button>
+                        <button type="button" class="module-md-btn" id="moduleCiteSourceBtn" title="Inserisci citazione [[@Fonte]]"><i data-lucide="quote" class="icon-xs"></i> [[@Fonte]]</button>
+                        <button type="button" class="module-md-btn" id="moduleInsertStructureBtn" title="Genera indice da argomenti e fonti collegati"><i data-lucide="list-tree" class="icon-xs"></i> Indice Nodi</button>
+                    </div>
+
+                    <div class="module-editor-body mode-preview" id="moduleEditorBody">
+                        <div id="moduleNotesEditorCol">
+                            <textarea id="detailModuleNotes" placeholder="Scrivi gli appunti di questa pagina... Digita [[ per collegare un Argomento o [[@ per citare una Fonte in stile Obsidian."></textarea>
+                            <div id="moduleAutocomplete" class="autocomplete-dropdown" style="left:1.25rem; top:3.25rem;"></div>
+                        </div>
+                        <div id="moduleNotesPreview" class="module-notebook-preview"></div>
+                    </div>
+
+                    <div class="module-citations-bar" id="modulePageCitationsBar" style="display:none;"></div>
+                </section>
+
+                <!-- Rail Destra: Consultazione Argomenti, Fonti, Tappe & Mappa -->
+                <aside class="module-companion-rail" id="moduleCompanionRail">
+                    <div class="companion-tabs">
+                        <button type="button" class="companion-tab-btn active" data-comp-tab="topics"><i data-lucide="library" class="icon-xs"></i> Argomenti (<span id="moduleTopicCountBadge">0</span>)</button>
+                        <button type="button" class="companion-tab-btn" data-comp-tab="sources"><i data-lucide="bookmark" class="icon-xs"></i> Fonti (<span id="moduleSourceCountBadge">0</span>)</button>
+                        <button type="button" class="companion-tab-btn" data-comp-tab="plan"><i data-lucide="check-square" class="icon-xs"></i> Piano</button>
+                    </div>
+
+                    <!-- Tab Argomenti (Consultabili inline + Cita) -->
+                    <div class="companion-panel active" id="compPanelTopics">
+                        <div style="display:flex; gap:0.4rem;">
+                            <input type="text" id="moduleAddTopicInput" list="moduleTopicsDatalist" placeholder="Collega argomento / sottonodo..." style="padding:0.42rem 0.7rem; font-size:0.82rem; flex:1;">
+                            <datalist id="moduleTopicsDatalist"></datalist>
+                            <button type="button" id="moduleAddTopicBtn" class="btn-secondary" style="padding:0.4rem 0.65rem; font-size:0.82rem;" title="Collega"><i data-lucide="plus" class="icon-xs"></i></button>
+                        </div>
+                        <div class="module-item-list" id="moduleLinkedTopicsContainer"></div>
+                    </div>
+
+                    <!-- Tab Fonti (Progress + Cita [@] + Importa) -->
+                    <div class="companion-panel" id="compPanelSources">
+                        <button type="button" id="moduleImportTopicSourcesBtn" class="btn-secondary" style="padding:0.35rem 0.65rem; font-size:0.76rem; width:100%; justify-content:center;" title="Importa le fonti già associate agli argomenti collegati"><i data-lucide="sparkles" class="icon-xs"></i> Importa fonti dagli argomenti</button>
+                        <div style="display:flex; gap:0.4rem;">
+                            <input type="text" id="moduleAddSourceInput" list="moduleSourcesDatalist" placeholder="Collega fonte..." style="padding:0.42rem 0.7rem; font-size:0.82rem; flex:1;">
+                            <datalist id="moduleSourcesDatalist"></datalist>
+                            <button type="button" id="moduleAddSourceBtn" class="btn-secondary" style="padding:0.4rem 0.65rem; font-size:0.82rem;" title="Collega"><i data-lucide="plus" class="icon-xs"></i></button>
+                        </div>
+                        <div class="module-item-list" id="moduleLinkedSourcesContainer"></div>
+                    </div>
+
+                    <!-- Tab Piano (Checklist + Avanzamento Combinato + Mappa) -->
+                    <div class="companion-panel" id="compPanelPlan">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                                <span style="font-size:0.78rem; font-weight:700; color:var(--text-main);">Obiettivi di Studio</span>
+                                <span id="moduleChecklistPctLabel" style="font-size:0.75rem; font-weight:700; color:var(--primary);"></span>
+                            </div>
+                            <div id="moduleChecklistBarWrap" style="display:none; height:5px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-bottom:0.55rem;">
                                 <div id="moduleChecklistBarFill" style="height:100%; width:0%; background:linear-gradient(90deg, #3b82f6, #10b981); transition:width 0.25s ease;"></div>
                             </div>
-                            <div style="display:flex; gap:0.45rem;">
-                                <input type="text" id="moduleNewTaskInput" placeholder="Aggiungi obiettivo di studio (es. Sintesi dossier Sahel)..." style="padding:0.48rem 0.75rem; font-size:0.84rem; flex:1;">
-                                <button type="button" id="moduleAddTaskBtn" class="btn-secondary" style="padding:0.45rem 0.75rem; font-size:0.82rem;"><i data-lucide="plus" class="icon-xs"></i> Aggiungi</button>
+                            <div style="display:flex; gap:0.35rem;">
+                                <input type="text" id="moduleNewTaskInput" placeholder="Nuova tappa di studio..." style="padding:0.42rem 0.65rem; font-size:0.82rem; flex:1;">
+                                <button type="button" id="moduleAddTaskBtn" class="btn-secondary" style="padding:0.4rem 0.65rem; font-size:0.82rem;"><i data-lucide="plus" class="icon-xs"></i></button>
                             </div>
-                            <div id="moduleChecklistContainer" style="display:flex; flex-direction:column; gap:0.35rem; margin-top:0.65rem;"></div>
+                            <div id="moduleChecklistContainer" style="display:flex; flex-direction:column; gap:0.35rem; margin-top:0.55rem;"></div>
+                        </div>
+                        <div style="border-top:1px solid var(--border); padding-top:0.75rem; margin-top:0.25rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+                                <span style="font-size:0.78rem; font-weight:700; color:var(--text-main);">Mappa Relazioni Modulo</span>
+                                <button type="button" id="moduleToggleGraphBtn" class="btn-secondary" style="padding:0.22rem 0.55rem; font-size:0.74rem;"><i data-lucide="network" class="icon-xs"></i> Aggiorna</button>
+                            </div>
+                            <div id="moduleMiniGraphWrap" style="height:240px; border:1px solid var(--border); border-radius:10px; background:#fafcff; overflow:hidden;"></div>
                         </div>
                     </div>
-
-                    <!-- Colonna Destra: Nodi Collegati (Argomenti, Fonti, Mappa) -->
-                    <div style="display:flex; flex-direction:column; gap:0.9rem; min-width:0;">
-                        <div class="module-section-card" style="margin-bottom:0;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
-                                <label class="input-label" style="margin-bottom:0; display:flex; align-items:center; gap:0.4rem;">
-                                    <i data-lucide="library" class="icon-xs" style="color:var(--primary);"></i> Argomenti &amp; Sottonodi (<span id="moduleTopicCountBadge">0</span>)
-                                </label>
-                                <button type="button" id="moduleToggleGraphBtn" class="btn-secondary" style="padding:0.22rem 0.55rem; font-size:0.74rem;"><i data-lucide="network" class="icon-xs"></i> Mappa</button>
-                            </div>
-                            <div style="display:flex; gap:0.4rem;">
-                                <input type="text" id="moduleAddTopicInput" list="moduleTopicsDatalist" placeholder="Collega argomento o sottonodo..." style="padding:0.45rem 0.75rem; font-size:0.83rem; flex:1;">
-                                <datalist id="moduleTopicsDatalist"></datalist>
-                                <button type="button" id="moduleAddTopicBtn" class="btn-secondary" style="padding:0.42rem 0.7rem; font-size:0.82rem;"><i data-lucide="link" class="icon-xs"></i></button>
-                            </div>
-                            <div id="moduleMiniGraphWrap" style="display:none; height:240px; margin-top:0.65rem; border:1px solid var(--border); border-radius:10px; background:#fafcff; overflow:hidden;"></div>
-                            <div class="module-item-list" id="moduleLinkedTopicsContainer"></div>
-                        </div>
-
-                        <div class="module-section-card" style="margin-bottom:0;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
-                                <label class="input-label" style="margin-bottom:0; display:flex; align-items:center; gap:0.4rem;">
-                                    <i data-lucide="bookmark" class="icon-xs" style="color:#0ea5e9;"></i> Fonti Bibliografiche (<span id="moduleSourceCountBadge">0</span>)
-                                </label>
-                                <button type="button" id="moduleImportTopicSourcesBtn" class="btn-secondary" style="padding:0.22rem 0.55rem; font-size:0.74rem;" title="Collega automaticamente le fonti già associate agli argomenti di questo modulo"><i data-lucide="sparkles" class="icon-xs"></i> Importa da argomenti</button>
-                            </div>
-                            <div style="display:flex; gap:0.4rem;">
-                                <input type="text" id="moduleAddSourceInput" list="moduleSourcesDatalist" placeholder="Collega fonte..." style="padding:0.45rem 0.75rem; font-size:0.83rem; flex:1;">
-                                <datalist id="moduleSourcesDatalist"></datalist>
-                                <button type="button" id="moduleAddSourceBtn" class="btn-secondary" style="padding:0.42rem 0.7rem; font-size:0.82rem;"><i data-lucide="link" class="icon-xs"></i></button>
-                            </div>
-                            <div class="module-item-list" id="moduleLinkedSourcesContainer"></div>
-                        </div>
-                    </div>
-                </div>
+                </aside>
             </div>
         </div>
     </div>
@@ -3502,111 +3577,204 @@
             if (activeTopicInDetail) renderDetailTopicSources(activeTopicInDetail.id);
         });
 
-        // --- SMART CHIPS AUTOCOMPLETE (Appunti Testo) ---
-        const textarea = document.getElementById('detailTopicNotes');
-        const autocomplete = document.getElementById('topicAutocomplete');
-        let currentAutocompleteMatch = null;
-        let autocompleteIndex = -1;
+        // --- SHARED OBSIDIAN WIKILINKS & CITATIONS ENGINE ([[Topic]] & [[@Source]]) ---
+        function attachObsidianAutocomplete(textareaEl, dropdownEl, opts = {}) {
+            if (!textareaEl || !dropdownEl) return;
+            let activeMatch = null;
+            let selectedIdx = -1;
 
-        textarea.addEventListener('input', () => {
-            const val = textarea.value;
-            const cursorPos = textarea.selectionStart;
-            const textBeforeCursor = val.substring(0, cursorPos);
-            const match = textBeforeCursor.match(/\[\[([^\]]*)$/);
+            const updateHighlight = () => {
+                dropdownEl.querySelectorAll('.autocomplete-item').forEach((item, i) => {
+                    item.classList.toggle('selected', i === selectedIdx);
+                });
+            };
 
-            if (match) {
-                const query = match[1].toLowerCase();
-                currentAutocompleteMatch = { text: match[0], query: query, pos: cursorPos };
+            const insertToken = (rawToken) => {
+                if (!activeMatch) return;
+                const val = textareaEl.value;
+                const before = val.substring(0, activeMatch.pos - activeMatch.text.length);
+                const after = val.substring(textareaEl.selectionEnd);
+                const inserted = `[[${rawToken}]] `;
+                textareaEl.value = before + inserted + after;
+                dropdownEl.style.display = 'none';
+                activeMatch = null;
+                textareaEl.focus();
+                const newPos = before.length + inserted.length;
+                textareaEl.setSelectionRange(newPos, newPos);
+                if (typeof opts.onInsert === 'function') opts.onInsert();
+            };
 
-                const matches = topics
-                    .filter(t => t.id !== activeTopicInDetail?.id && (
+            textareaEl.addEventListener('input', () => {
+                if (typeof opts.onInput === 'function') opts.onInput();
+                const cursorPos = textareaEl.selectionStart;
+                const match = textareaEl.value.substring(0, cursorPos).match(/\[\[([^\]]*)$/);
+                if (!match) {
+                    dropdownEl.style.display = 'none';
+                    activeMatch = null;
+                    return;
+                }
+                const rawQ = match[1];
+                const sourcesOnly = rawQ.startsWith('@');
+                const query = (sourcesOnly ? rawQ.slice(1) : rawQ).toLowerCase().trim();
+                activeMatch = { text: match[0], pos: cursorPos };
+
+                const excludedTid = typeof opts.excludeTopicIdFn === 'function' ? opts.excludeTopicIdFn() : null;
+                const topicMatches = sourcesOnly ? [] : topics
+                    .filter(t => t.id !== excludedTid && (
                         t.title.toLowerCase().includes(query) ||
                         getTopicPathLabel(t).toLowerCase().includes(query)
                     ))
-                    .slice(0, 10);
-
-                if (matches.length > 0) {
-                    autocompleteIndex = -1;
-                    autocomplete.innerHTML = matches.map((t, i) => {
+                    .slice(0, 7)
+                    .map(t => {
                         const parent = t.parentId ? topics.find(p => p.id === t.parentId) : null;
-                        const subHint = parent ? `<span style="font-size:0.72rem; color:var(--text-muted); margin-left:auto;">↳ ${escapeHtml(parent.title)}</span>` : '';
                         const pf = t.primaryField || (t.fields && t.fields[0]);
-                        const dotColor = pf ? getFieldColor(pf) : '#94a3b8';
-                        return `
-                        <div class="autocomplete-item" data-index="${i}" data-title="${escapeHtml(t.title)}">
-                            <span style="width:8px; height:8px; border-radius:50%; background:${dotColor}; flex-shrink:0;"></span>
-                            <span>${escapeHtml(t.title)}</span>
-                            ${subHint}
-                        </div>`;
-                    }).join('');
-                    autocomplete.style.display = 'block';
-
-                    autocomplete.querySelectorAll('.autocomplete-item').forEach(item => {
-                        item.addEventListener('mousedown', (e) => {
-                            e.preventDefault();
-                            insertAutocompleteLink(item.getAttribute('data-title'));
-                        });
-                        item.addEventListener('mouseenter', () => {
-                            autocompleteIndex = parseInt(item.getAttribute('data-index'));
-                            updateAutocompleteHighlight();
-                        });
+                        const dotColor = pf ? getFieldColor(pf) : '#2563eb';
+                        return {
+                            token: t.title,
+                            label: t.title,
+                            hint: parent ? `↳ ${parent.title}` : 'Argomento',
+                            dotColor,
+                            isSource: false
+                        };
                     });
-                } else {
-                    autocomplete.style.display = 'none';
-                }
-            } else {
-                autocomplete.style.display = 'none';
-                currentAutocompleteMatch = null;
-            }
-        });
 
-        textarea.addEventListener('keydown', (e) => {
-            if (autocomplete.style.display === 'block') {
-                const items = autocomplete.querySelectorAll('.autocomplete-item');
-                if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    autocompleteIndex = (autocompleteIndex + 1) % items.length;
-                    updateAutocompleteHighlight();
-                } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    autocompleteIndex = (autocompleteIndex - 1 + items.length) % items.length;
-                    updateAutocompleteHighlight();
-                } else if (e.key === 'Enter' || e.key === 'Tab') {
-                    e.preventDefault();
-                    if (autocompleteIndex >= 0 && items[autocompleteIndex]) {
-                        insertAutocompleteLink(items[autocompleteIndex].getAttribute('data-title'));
-                    } else if (items.length > 0) {
-                        insertAutocompleteLink(items[0].getAttribute('data-title'));
+                const sourceMatches = sources
+                    .filter(s => (s.title || '').toLowerCase().includes(query) || (s.author || '').toLowerCase().includes(query))
+                    .slice(0, sourcesOnly ? 10 : 5)
+                    .map(s => ({
+                        token: `@${s.title}`,
+                        label: s.title,
+                        hint: [s.author, s.year].filter(Boolean).join(' • ') || (s.type || 'Fonte'),
+                        dotColor: '#0ea5e9',
+                        isSource: true
+                    }));
+
+                const combined = [...topicMatches, ...sourceMatches];
+                if (combined.length === 0) {
+                    dropdownEl.style.display = 'none';
+                    return;
+                }
+
+                selectedIdx = -1;
+                dropdownEl.innerHTML = combined.map((item, i) => `
+                    <div class="autocomplete-item" data-index="${i}" data-token="${escapeHtml(item.token)}">
+                        <span style="width:8px; height:8px; border-radius:${item.isSource ? '2px' : '50%'}; background:${item.dotColor}; flex-shrink:0;"></span>
+                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.isSource ? '<strong style="color:#0369a1;">@</strong> ' : ''}${escapeHtml(item.label)}</span>
+                        <span style="font-size:0.72rem; color:var(--text-muted); margin-left:auto; flex-shrink:0;">${escapeHtml(item.hint)}</span>
+                    </div>`).join('');
+                dropdownEl.style.display = 'block';
+
+                dropdownEl.querySelectorAll('.autocomplete-item').forEach(el => {
+                    el.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        insertToken(el.getAttribute('data-token'));
+                    });
+                    el.addEventListener('mouseenter', () => {
+                        selectedIdx = parseInt(el.getAttribute('data-index'));
+                        updateHighlight();
+                    });
+                });
+            });
+
+            textareaEl.addEventListener('keydown', (e) => {
+                if (typeof opts.onKeydown === 'function' && opts.onKeydown(e)) return;
+                if (dropdownEl.style.display === 'block') {
+                    const items = dropdownEl.querySelectorAll('.autocomplete-item');
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        selectedIdx = (selectedIdx + 1) % items.length;
+                        updateHighlight();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        selectedIdx = (selectedIdx - 1 + items.length) % items.length;
+                        updateHighlight();
+                    } else if (e.key === 'Enter' || e.key === 'Tab') {
+                        e.preventDefault();
+                        const chosen = (selectedIdx >= 0 && items[selectedIdx]) ? items[selectedIdx] : items[0];
+                        if (chosen) insertToken(chosen.getAttribute('data-token'));
+                    } else if (e.key === 'Escape') {
+                        dropdownEl.style.display = 'none';
+                        activeMatch = null;
                     }
-                } else if (e.key === 'Escape') {
-                    autocomplete.style.display = 'none';
-                    currentAutocompleteMatch = null;
                 }
-            }
-        });
-
-        function updateAutocompleteHighlight() {
-            const items = autocomplete.querySelectorAll('.autocomplete-item');
-            items.forEach((item, i) => {
-                if (i === autocompleteIndex) item.classList.add('selected');
-                else item.classList.remove('selected');
             });
         }
 
-        function insertAutocompleteLink(title) {
-            if (!currentAutocompleteMatch) return;
-            const val = textarea.value;
-            const before = val.substring(0, currentAutocompleteMatch.pos - currentAutocompleteMatch.text.length);
-            const after = val.substring(textarea.selectionEnd);
-
-            textarea.value = before + `[[${title}]] ` + after;
-            autocomplete.style.display = 'none';
-            currentAutocompleteMatch = null;
-            textarea.focus();
-
-            const newPos = before.length + title.length + 5;
-            textarea.setSelectionRange(newPos, newPos);
+        function resolveObsidianToken(rawInner) {
+            const parts = String(rawInner || '').split('|');
+            const targetName = (parts[0] || '').trim();
+            const pinNote = parts.slice(1).join('|').trim();
+            if (targetName.startsWith('@')) {
+                const srcTitle = targetName.slice(1).trim().toLowerCase();
+                const source = sources.find(s => (s.title || '').toLowerCase().trim() === srcTitle);
+                return { kind: 'source', rawName: targetName.slice(1).trim(), pinNote, source };
+            }
+            const topic = topics.find(t => (t.title || '').toLowerCase().trim() === targetName.toLowerCase());
+            return { kind: 'topic', rawName: targetName, pinNote, topic };
         }
+
+        function renderObsidianTokenHtml(rawInner) {
+            const res = resolveObsidianToken(rawInner);
+            if (res.kind === 'source') {
+                if (res.source) {
+                    const s = res.source;
+                    const pm = computeProgressMetrics(s.progress);
+                    const tip = [s.title, s.author, s.year, pm.label || s.status].filter(Boolean).join(' • ');
+                    const pinHtml = res.pinNote ? ` <span style="opacity:0.75; font-size:0.8em;">(${escapeHtml(res.pinNote)})</span>` : '';
+                    return `<span class="smart-chip-link is-citation" data-source-id="${escapeHtml(s.id)}" title="${escapeHtml(tip)}"><i data-lucide="bookmark" class="icon-xs"></i> ${escapeHtml(s.title)}${pinHtml}</span>`;
+                }
+                return `<span class="smart-chip-link is-citation missing" title="Fonte non trovata">@${escapeHtml(res.rawName)}</span>`;
+            }
+            if (res.topic) {
+                const t = res.topic;
+                const pf = t.primaryField || (t.fields && t.fields[0]);
+                const dotColor = pf ? getFieldColor(pf) : '#2563eb';
+                const subIcon = t.parentId ? `<i data-lucide="corner-down-right" class="icon-xs"></i>` : `<span style="width:7px; height:7px; border-radius:50%; background:${dotColor}; display:inline-block;"></span>`;
+                return `<span class="smart-chip-link" data-topic-id="${escapeHtml(t.id)}" title="${escapeHtml(getTopicPathLabel(t))}">${subIcon}${escapeHtml(t.title)}</span>`;
+            }
+            return `<span class="smart-chip-link missing" data-missing-title="${escapeHtml(res.rawName)}" title="Topic non trovato — clicca per creare">${escapeHtml(res.rawName)} +</span>`;
+        }
+
+        function bindObsidianChipClicks(rootEl, opts = {}) {
+            if (!rootEl) return;
+            rootEl.querySelectorAll('.smart-chip-link[data-topic-id]').forEach(chip => {
+                chip.onclick = (e) => {
+                    e.stopPropagation();
+                    const t = topics.find(x => x.id === chip.getAttribute('data-topic-id'));
+                    if (t) openTopicDetail(t);
+                };
+            });
+            rootEl.querySelectorAll('.smart-chip-link[data-source-id]').forEach(chip => {
+                chip.onclick = (e) => {
+                    e.stopPropagation();
+                    editSource(chip.getAttribute('data-source-id'));
+                };
+            });
+            if (opts.allowCreateMissingTopic) {
+                rootEl.querySelectorAll('.smart-chip-link.missing[data-missing-title]').forEach(chip => {
+                    chip.onclick = (e) => {
+                        e.stopPropagation();
+                        const title = chip.getAttribute('data-missing-title');
+                        if (confirm(`Topic "${title}" doesn't exist yet. Create it now?`)) {
+                            const parent = activeTopicInDetail;
+                            topicDetailModal.classList.remove('active');
+                            openNewTopicForm({
+                                title,
+                                parentId: parent ? parent.id : null,
+                                fields: parent ? (parent.fields || []) : [],
+                                sections: parent ? (parent.sections || []) : []
+                            });
+                        }
+                    };
+                });
+            }
+        }
+
+        const textarea = document.getElementById('detailTopicNotes');
+        const autocomplete = document.getElementById('topicAutocomplete');
+        attachObsidianAutocomplete(textarea, autocomplete, {
+            excludeTopicIdFn: () => activeTopicInDetail?.id
+        });
 
         // --- DETTAGLIO ARGOMENTO, SUB-TOPICS, NOTES PREVIEW & BACKLINKS ---
         const topicDetailModal = document.getElementById('topicDetailModal');
@@ -3634,7 +3802,7 @@
         function renderNotesPreview(rawText) {
             const previewEl = document.getElementById('detailTopicNotesPreview');
             if (!rawText || !rawText.trim()) {
-                previewEl.innerHTML = '<span class="notes-preview-empty">No notes yet. Click here or "Edit" to write notes and link topics or sub-topics with [[Topic]].</span>';
+                previewEl.innerHTML = '<span class="notes-preview-empty">No notes yet. Click here or "Edit" to write notes and link topics with [[Topic]] or cite sources with [[@Fonte]].</span>';
                 previewEl.onclick = (e) => {
                     if (e.target.classList.contains('notes-preview-empty')) setNotesMode(true);
                 };
@@ -3642,80 +3810,68 @@
             }
             previewEl.onclick = null;
 
-            const titleMap = new Map();
-            topics.forEach(t => titleMap.set(t.title.toLowerCase().trim(), t));
-
             const parts = rawText.split(/(\[\[[^\]]+\]\])/g);
             const html = parts.map(part => {
                 const m = part.match(/^\[\[([^\]]+)\]\]$/);
-                if (!m) return escapeHtml(part);
-                const label = m[1].trim();
-                const target = titleMap.get(label.toLowerCase());
-                if (target) {
-                    const pf = target.primaryField || (target.fields && target.fields[0]);
-                    const dotColor = pf ? getFieldColor(pf) : '#2563eb';
-                    const subIcon = target.parentId ? `<i data-lucide="corner-down-right" class="icon-xs"></i>` : `<span style="width:7px; height:7px; border-radius:50%; background:${dotColor}; display:inline-block;"></span>`;
-                    return `<span class="smart-chip-link" data-topic-id="${escapeHtml(target.id)}" title="${escapeHtml(getTopicPathLabel(target))}">${subIcon}${escapeHtml(target.title)}</span>`;
-                }
-                return `<span class="smart-chip-link missing" data-missing-title="${escapeHtml(label)}" title="Topic not found — click to create">${escapeHtml(label)} +</span>`;
+                return m ? renderObsidianTokenHtml(m[1]) : escapeHtml(part);
             }).join('');
 
             previewEl.innerHTML = html;
-            previewEl.querySelectorAll('.smart-chip-link[data-topic-id]').forEach(chip => {
-                chip.onclick = (e) => {
-                    e.stopPropagation();
-                    const t = topics.find(x => x.id === chip.getAttribute('data-topic-id'));
-                    if (t) openTopicDetail(t);
-                };
-            });
-            previewEl.querySelectorAll('.smart-chip-link.missing').forEach(chip => {
-                chip.onclick = (e) => {
-                    e.stopPropagation();
-                    const title = chip.getAttribute('data-missing-title');
-                    if (confirm(`Topic "${title}" doesn't exist yet. Create it now?`)) {
-                        const parent = activeTopicInDetail;
-                        topicDetailModal.classList.remove('active');
-                        openNewTopicForm({
-                            title,
-                            parentId: parent ? parent.id : null,
-                            fields: parent ? (parent.fields || []) : [],
-                            sections: parent ? (parent.sections || []) : []
-                        });
-                    }
-                };
-            });
-            lucide.createIcons();
+            bindObsidianChipClicks(previewEl, { allowCreateMissingTopic: true });
+            lucide.createIcons({ nodes: [previewEl] });
         }
 
         function renderDetailBacklinks(topic) {
             const box = document.getElementById('detailTopicBacklinks');
             const needle = topic.title.toLowerCase().trim();
-            const referencing = topics.filter(other => {
-                if (other.id === topic.id || !other.notes) return false;
+            const hasTopicRef = (text) => {
+                if (!text) return false;
                 const regex = /\[\[([^\]]+)\]\]/g;
                 let m;
-                while ((m = regex.exec(other.notes)) !== null) {
-                    if (m[1].toLowerCase().trim() === needle) return true;
+                while ((m = regex.exec(text)) !== null) {
+                    const targetPart = m[1].split('|')[0].trim().toLowerCase();
+                    if (!targetPart.startsWith('@') && targetPart === needle) return true;
                 }
                 return false;
+            };
+
+            const referencingTopics = topics.filter(other => other.id !== topic.id && hasTopicRef(other.notes));
+            const referencingModuleRefs = [];
+            modules.forEach(m => {
+                ensureModulePages(m).forEach(p => {
+                    if (hasTopicRef(p.content)) {
+                        referencingModuleRefs.push({ mod: m, page: p });
+                    }
+                });
             });
 
-            if (referencing.length === 0) {
+            if (referencingTopics.length === 0 && referencingModuleRefs.length === 0) {
                 box.style.display = 'none';
                 box.innerHTML = '';
                 return;
             }
 
             box.style.display = 'flex';
-            box.innerHTML = `<span class="backlinks-label"><i data-lucide="arrow-left-circle" class="icon-xs"></i> Referenced in:</span>` +
-                referencing.map(r => `<span class="smart-chip-link" data-topic-id="${escapeHtml(r.id)}">${r.parentId ? '<i data-lucide="corner-down-right" class="icon-xs"></i>' : ''}${escapeHtml(r.title)}</span>`).join('');
+            const topicChips = referencingTopics.map(r => `<span class="smart-chip-link" data-topic-id="${escapeHtml(r.id)}">${r.parentId ? '<i data-lucide="corner-down-right" class="icon-xs"></i>' : ''}${escapeHtml(r.title)}</span>`).join('');
+            const modChips = referencingModuleRefs.map(ref => `<span class="smart-chip-link is-citation" data-mod-id="${escapeHtml(ref.mod.id)}" data-page-id="${escapeHtml(ref.page.id)}"><i data-lucide="layers" class="icon-xs"></i> ${escapeHtml(ref.mod.title)} • ${escapeHtml(ref.page.title)}</span>`).join('');
+            box.innerHTML = `<span class="backlinks-label"><i data-lucide="arrow-left-circle" class="icon-xs"></i> Referenced in:</span>${topicChips}${modChips}`;
 
-            box.querySelectorAll('.smart-chip-link').forEach(el => {
+            box.querySelectorAll('.smart-chip-link[data-topic-id]').forEach(el => {
                 el.onclick = () => {
                     const target = topics.find(x => x.id === el.getAttribute('data-topic-id'));
                     if (target) openTopicDetail(target);
                 };
             });
+            box.querySelectorAll('.smart-chip-link[data-mod-id]').forEach(el => {
+                el.onclick = () => {
+                    const m = modules.find(x => x.id === el.getAttribute('data-mod-id'));
+                    if (m) {
+                        topicDetailModal.classList.remove('active');
+                        openModuleDetail(m, el.getAttribute('data-page-id'));
+                    }
+                };
+            });
+            lucide.createIcons({ nodes: [box] });
         }
 
         function renderDetailSubtopics(topic) {
@@ -5591,6 +5747,22 @@
 
         document.getElementById('mainAddModuleBtn').addEventListener('click', () => openModuleForm());
 
+        function ensureModulePages(m) {
+            if (!m) return [];
+            if (Array.isArray(m.pages) && m.pages.length > 0) return m.pages;
+            m.pages = [{
+                id: 'p_' + (m.id || Date.now()),
+                title: 'Pagina 1 — Quadro Generale',
+                content: m.notes || '',
+                updatedAt: m.updatedAt || new Date().toISOString()
+            }];
+            return m.pages;
+        }
+
+        function getModuleAllNotesText(m) {
+            return ensureModulePages(m).map(p => `${p.title || ''}\n${p.content || ''}`).join('\n\n');
+        }
+
         document.getElementById('moduleForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const existing = currentEditingId ? modules.find(m => m.id === currentEditingId) : null;
@@ -5608,6 +5780,7 @@
                 topicIds: existing ? [...(existing.topicIds || [])] : [],
                 sourceIds: existing ? [...(existing.sourceIds || [])] : [],
                 checklist: existing ? [...(existing.checklist || [])] : [],
+                pages: existing ? ensureModulePages(existing) : [{ id: 'p_' + Date.now(), title: 'Pagina 1 — Quadro Generale', content: '', updatedAt: now }],
                 notes: existing ? (existing.notes || '') : '',
                 createdAt: existing?.createdAt || now,
                 updatedAt: now
@@ -5715,9 +5888,10 @@
                     const s = sources.find(x => x.id === sid);
                     return s && s.title.toLowerCase().includes(term);
                 });
+                const allText = getModuleAllNotesText(m);
                 return (m.title || '').toLowerCase().includes(term)
                     || (m.subtitle || '').toLowerCase().includes(term)
-                    || (m.notes || '').toLowerCase().includes(term)
+                    || allText.toLowerCase().includes(term)
                     || linkedTopicMatch
                     || linkedSourceMatch;
             });
@@ -5737,11 +5911,12 @@
 
             const frag = document.createDocumentFragment();
             filtered.forEach(m => {
+                const pages = ensureModulePages(m);
                 const topicCount = (m.topicIds || []).filter(id => topics.some(t => t.id === id)).length;
                 const sourceCount = (m.sourceIds || []).filter(id => sources.some(s => s.id === id)).length;
                 const tasks = Array.isArray(m.checklist) ? m.checklist : [];
                 const doneTasks = tasks.filter(x => x.done).length;
-                const words = (m.notes || '').trim() ? (m.notes || '').trim().split(/\s+/).length : 0;
+                const words = pages.reduce((acc, p) => acc + ((p.content || '').trim() ? p.content.trim().split(/\s+/).length : 0), 0);
                 const stClass = MODULE_STATUS_CLASS[m.status || 'In corso'] || 'st-corso';
                 const accentColor = m.color || (m.primaryField ? getFieldColor(m.primaryField) : '#2563eb');
                 const scopeTags = buildScopeTagList(m, 999);
@@ -5758,9 +5933,9 @@
                         ${m.subtitle ? `<p class="module-card-subtitle">${escapeHtml(m.subtitle)}</p>` : ''}
                         ${scopeTags ? `<div class="tags" style="margin-top:0.1rem; pointer-events:auto;">${scopeTags}</div>` : ''}
                         <div class="module-card-metrics">
-                            <span class="module-metric-chip"><i data-lucide="library" class="icon-xs" style="color:var(--primary);"></i> ${topicCount} argomenti</span>
+                            <span class="module-metric-chip"><i data-lucide="files" class="icon-xs" style="color:#6366f1;"></i> ${pages.length} pag.${words > 0 ? ` • ${words} parole` : ''}</span>
+                            <span class="module-metric-chip"><i data-lucide="library" class="icon-xs" style="color:var(--primary);"></i> ${topicCount} arg.</span>
                             <span class="module-metric-chip"><i data-lucide="bookmark" class="icon-xs" style="color:#0ea5e9;"></i> ${sourceCount} fonti</span>
-                            ${words > 0 ? `<span class="module-metric-chip"><i data-lucide="notebook-pen" class="icon-xs" style="color:#6366f1;"></i> ${words} parole</span>` : ''}
                             ${tasks.length > 0 ? `<span class="module-metric-chip"><i data-lucide="check-square" class="icon-xs" style="color:#10b981;"></i> ${doneTasks}/${tasks.length}</span>` : ''}
                         </div>
                     </div>`;
@@ -5781,26 +5956,69 @@
             lucide.createIcons();
         }
 
+        let activeModulePageId = null;
+        let moduleEditorViewMode = 'preview';
+        const expandedInlineModuleTopics = new Set();
+
+        function getActiveModulePage() {
+            if (!activeModuleInDetail) return null;
+            const pages = ensureModulePages(activeModuleInDetail);
+            let page = pages.find(p => p.id === activeModulePageId);
+            if (!page) {
+                page = pages[0];
+                activeModulePageId = page.id;
+            }
+            return page;
+        }
+
+        function syncActivePageBufferIntoModel() {
+            const page = getActiveModulePage();
+            if (!page) return;
+            const titleEl = document.getElementById('moduleActivePageTitleInput');
+            const bodyEl = document.getElementById('detailModuleNotes');
+            if (titleEl && titleEl.value.trim()) page.title = titleEl.value.trim();
+            if (bodyEl) page.content = bodyEl.value;
+        }
+
         function formatInlineModuleMarkdown(escapedText) {
             return escapedText
-                .replace(/\[\[([^\]]+)\]\]/g, (match, title) => {
-                    const target = topics.find(t => t.title.toLowerCase() === title.toLowerCase().trim());
-                    if (target) {
-                        return `<span class="smart-chip-link" data-topic-id="${escapeHtml(target.id)}"><i data-lucide="link" class="icon-xs"></i> ${escapeHtml(target.title)}</span>`;
-                    }
-                    return `<span class="smart-chip-link missing" title="Topic non trovato">${escapeHtml(title)}</span>`;
-                })
+                .replace(/\[\[([^\]]+)\]\]/g, (match, inner) => renderObsidianTokenHtml(inner))
                 .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
                 .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
                 .replace(/`([^`]+)`/g, '<code>$1</code>');
         }
 
+        function renderPageCitationsBar(rawText) {
+            const bar = document.getElementById('modulePageCitationsBar');
+            if (!bar) return;
+            const seen = new Set();
+            const chips = [];
+            const regex = /\[\[([^\]]+)\]\]/g;
+            let m;
+            while ((m = regex.exec(rawText || '')) !== null) {
+                const key = m[1].split('|')[0].trim().toLowerCase();
+                if (seen.has(key)) continue;
+                seen.add(key);
+                chips.push(renderObsidianTokenHtml(m[1]));
+            }
+            if (chips.length === 0) {
+                bar.style.display = 'none';
+                bar.innerHTML = '';
+                return;
+            }
+            bar.style.display = 'flex';
+            bar.innerHTML = `<span style="font-weight:700; color:var(--text-muted); margin-right:0.2rem;"><i data-lucide="quote" class="icon-xs" style="vertical-align:text-bottom;"></i> Citazioni in questa pagina:</span>${chips.join('')}`;
+            bindObsidianChipClicks(bar);
+            lucide.createIcons({ nodes: [bar] });
+        }
+
         function renderModuleNotesPreview(rawText) {
             const previewEl = document.getElementById('moduleNotesPreview');
             if (!previewEl) return;
+            renderPageCitationsBar(rawText);
             const trimmed = (rawText || '').trim();
             if (!trimmed) {
-                previewEl.innerHTML = `<span class="notes-preview-empty">Quaderno vuoto. Clicca "Modifica" (o qui) per iniziare a scrivere appunti e collegare nodi con [[Nome Argomento]].</span>`;
+                previewEl.innerHTML = `<span class="notes-preview-empty">Pagina vuota. Passa a "Modifica" o "Dividi" per scrivere e collegare [[Argomento]] o citare [[@Fonte]] in stile Obsidian.</span>`;
                 return;
             }
 
@@ -5843,12 +6061,7 @@
             closeList();
 
             previewEl.innerHTML = htmlParts.join('');
-            previewEl.querySelectorAll('.smart-chip-link[data-topic-id]').forEach(chip => {
-                chip.addEventListener('click', () => {
-                    const target = topics.find(t => t.id === chip.getAttribute('data-topic-id'));
-                    if (target) openTopicDetail(target);
-                });
-            });
+            bindObsidianChipClicks(previewEl);
             lucide.createIcons({ nodes: [previewEl] });
         }
 
@@ -5857,126 +6070,185 @@
             if (!el) return;
             const trimmed = (text || '').trim();
             const words = trimmed ? trimmed.split(/\s+/).length : 0;
-            el.textContent = words > 0 ? `${words} parole` : '';
+            el.textContent = words > 0 ? `${words} parole` : '0 parole';
         }
 
-        function setModuleNotesMode(isEdit) {
-            moduleNotesEditMode = isEdit;
-            const previewEl = document.getElementById('moduleNotesPreview');
-            const editorWrap = document.getElementById('moduleNotesEditorWrap');
-            const toggleBtn = document.getElementById('toggleModuleNotesModeBtn');
+        function setModuleEditorViewMode(mode) {
+            moduleEditorViewMode = (mode === 'edit' || mode === 'split') ? mode : 'preview';
+            moduleNotesEditMode = moduleEditorViewMode !== 'preview';
+            const body = document.getElementById('moduleEditorBody');
+            const toolbar = document.getElementById('moduleEditorToolbar');
             const modTextarea = document.getElementById('detailModuleNotes');
-            if (isEdit) {
-                previewEl.style.display = 'none';
-                editorWrap.style.display = 'block';
-                toggleBtn.innerHTML = '<i data-lucide="eye" class="icon-xs"></i> Anteprima';
-                modTextarea.focus();
-            } else {
-                renderModuleNotesPreview(modTextarea.value);
-                previewEl.style.display = 'block';
-                editorWrap.style.display = 'none';
-                toggleBtn.innerHTML = '<i data-lucide="edit-3" class="icon-xs"></i> Modifica';
+            if (body) {
+                body.className = `module-editor-body mode-${moduleEditorViewMode}`;
             }
-            lucide.createIcons({ nodes: [toggleBtn] });
+            if (toolbar) {
+                toolbar.style.display = moduleEditorViewMode === 'preview' ? 'none' : 'flex';
+            }
+            document.getElementById('modModeEditBtn')?.classList.toggle('active', moduleEditorViewMode === 'edit');
+            document.getElementById('modModeSplitBtn')?.classList.toggle('active', moduleEditorViewMode === 'split');
+            document.getElementById('modModePreviewBtn')?.classList.toggle('active', moduleEditorViewMode === 'preview');
+            renderModuleNotesPreview(modTextarea.value);
+            if (moduleEditorViewMode !== 'preview') modTextarea.focus();
         }
 
-        document.getElementById('toggleModuleNotesModeBtn').addEventListener('click', () => setModuleNotesMode(!moduleNotesEditMode));
+        document.getElementById('modModeEditBtn').addEventListener('click', () => setModuleEditorViewMode('edit'));
+        document.getElementById('modModeSplitBtn').addEventListener('click', () => setModuleEditorViewMode('split'));
+        document.getElementById('modModePreviewBtn').addEventListener('click', () => setModuleEditorViewMode('preview'));
         document.getElementById('moduleNotesPreview').addEventListener('click', (e) => {
-            if (!e.target.closest('.smart-chip-link')) setModuleNotesMode(true);
+            if (moduleEditorViewMode === 'preview' && !e.target.closest('.smart-chip-link')) {
+                setModuleEditorViewMode('edit');
+            }
         });
 
-        // Wikilink autocomplete for Module Notebook
-        (() => {
-            const modTextarea = document.getElementById('detailModuleNotes');
-            const modDropdown = document.getElementById('moduleAutocomplete');
-            let modMatch = null;
-            let modIdx = -1;
+        function renderModulePagesList() {
+            if (!activeModuleInDetail) return;
+            const pages = ensureModulePages(activeModuleInDetail);
+            const listEl = document.getElementById('modulePagesList');
+            const badge = document.getElementById('modulePagesCountBadge');
+            if (badge) badge.textContent = pages.length;
+            if (!listEl) return;
 
-            const insertModLink = (title) => {
-                if (!modMatch) return;
-                const val = modTextarea.value;
-                const before = val.substring(0, modMatch.pos - modMatch.text.length);
-                const after = val.substring(modTextarea.selectionEnd);
-                modTextarea.value = before + `[[${title}]] ` + after;
-                modDropdown.style.display = 'none';
-                modMatch = null;
-                modTextarea.focus();
-                const pos = before.length + title.length + 5;
-                modTextarea.setSelectionRange(pos, pos);
-                updateModuleWordCount(modTextarea.value);
-            };
-
-            const highlightModItems = () => {
-                modDropdown.querySelectorAll('.autocomplete-item').forEach((item, i) => {
-                    item.classList.toggle('selected', i === modIdx);
-                });
-            };
-
-            modTextarea.addEventListener('input', () => {
-                updateModuleWordCount(modTextarea.value);
-                const pos = modTextarea.selectionStart;
-                const match = modTextarea.value.substring(0, pos).match(/\[\[([^\]]*)$/);
-                if (!match) {
-                    modDropdown.style.display = 'none';
-                    modMatch = null;
-                    return;
-                }
-                const q = match[1].toLowerCase();
-                modMatch = { text: match[0], pos };
-                const matches = topics.filter(t => t.title.toLowerCase().includes(q) || getTopicPathLabel(t).toLowerCase().includes(q)).slice(0, 10);
-                if (matches.length === 0) { modDropdown.style.display = 'none'; return; }
-                modIdx = -1;
-                modDropdown.innerHTML = matches.map((t, i) => {
-                    const pf = t.primaryField || (t.fields && t.fields[0]);
-                    const c = pf ? getFieldColor(pf) : '#94a3b8';
-                    const parent = t.parentId ? topics.find(p => p.id === t.parentId) : null;
-                    return `<div class="autocomplete-item" data-index="${i}" data-title="${escapeHtml(t.title)}">
-                        <span style="width:8px; height:8px; border-radius:50%; background:${c}; flex-shrink:0;"></span>
-                        <span>${escapeHtml(t.title)}</span>
-                        ${parent ? `<span style="font-size:0.72rem; color:var(--text-muted); margin-left:auto;">↳ ${escapeHtml(parent.title)}</span>` : ''}
+            listEl.innerHTML = '';
+            pages.forEach((p, idx) => {
+                const words = (p.content || '').trim() ? p.content.trim().split(/\s+/).length : 0;
+                const row = document.createElement('div');
+                row.className = `module-page-tab ${p.id === activeModulePageId ? 'active' : ''}`;
+                row.innerHTML = `
+                    <div style="min-width:0; flex:1;">
+                        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.title || `Pagina ${idx + 1}`)}</div>
+                        <div class="module-page-tab-meta">${words} parole</div>
+                    </div>
+                    <div class="module-page-tab-actions">
+                        ${idx > 0 ? `<button type="button" class="module-mini-icon-btn pg-up" title="Sposta su">↑</button>` : ''}
+                        ${idx < pages.length - 1 ? `<button type="button" class="module-mini-icon-btn pg-down" title="Sposta giù">↓</button>` : ''}
+                        ${pages.length > 1 ? `<button type="button" class="module-mini-icon-btn danger pg-del" title="Elimina pagina">✕</button>` : ''}
                     </div>`;
-                }).join('');
-                modDropdown.style.display = 'block';
-                modDropdown.querySelectorAll('.autocomplete-item').forEach(el => {
-                    el.addEventListener('mousedown', (e) => { e.preventDefault(); insertModLink(el.getAttribute('data-title')); });
-                    el.addEventListener('mouseenter', () => { modIdx = parseInt(el.getAttribute('data-index')); highlightModItems(); });
+                row.onclick = (e) => {
+                    if (e.target.closest('.module-mini-icon-btn')) return;
+                    switchActiveModulePage(p.id);
+                };
+                row.querySelector('.pg-up')?.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    syncActivePageBufferIntoModel();
+                    [pages[idx - 1], pages[idx]] = [pages[idx], pages[idx - 1]];
+                    renderModulePagesList();
+                    await saveData(true);
                 });
+                row.querySelector('.pg-down')?.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    syncActivePageBufferIntoModel();
+                    [pages[idx + 1], pages[idx]] = [pages[idx], pages[idx + 1]];
+                    renderModulePagesList();
+                    await saveData(true);
+                });
+                row.querySelector('.pg-del')?.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    if ((p.content || '').trim() && !confirm(`Eliminare la pagina "${p.title}"?`)) return;
+                    activeModuleInDetail.pages = pages.filter(x => x.id !== p.id);
+                    if (activeModulePageId === p.id) activeModulePageId = activeModuleInDetail.pages[0].id;
+                    activeModuleInDetail.updatedAt = new Date().toISOString();
+                    loadActivePageIntoEditor();
+                    await saveData(true);
+                });
+                listEl.appendChild(row);
             });
+        }
 
-            modTextarea.addEventListener('keydown', (e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-                    e.preventDefault();
-                    document.getElementById('saveModuleNotesBtn').click();
-                    return;
-                }
-                if (modDropdown.style.display === 'block') {
-                    const items = modDropdown.querySelectorAll('.autocomplete-item');
-                    if (e.key === 'ArrowDown') { e.preventDefault(); modIdx = (modIdx + 1) % items.length; highlightModItems(); }
-                    else if (e.key === 'ArrowUp') { e.preventDefault(); modIdx = (modIdx - 1 + items.length) % items.length; highlightModItems(); }
-                    else if (e.key === 'Enter' || e.key === 'Tab') {
+        function loadActivePageIntoEditor() {
+            const page = getActiveModulePage();
+            if (!page) return;
+            document.getElementById('moduleActivePageTitleInput').value = page.title || '';
+            document.getElementById('detailModuleNotes').value = page.content || '';
+            updateModuleWordCount(page.content || '');
+            renderModulePagesList();
+            setModuleEditorViewMode(!(page.content || '').trim() ? 'edit' : moduleEditorViewMode);
+        }
+
+        function switchActiveModulePage(nextPageId) {
+            if (!activeModuleInDetail || nextPageId === activeModulePageId) return;
+            syncActivePageBufferIntoModel();
+            activeModulePageId = nextPageId;
+            loadActivePageIntoEditor();
+        }
+
+        document.getElementById('moduleAddPageBtn').addEventListener('click', async () => {
+            if (!activeModuleInDetail) return;
+            syncActivePageBufferIntoModel();
+            const pages = ensureModulePages(activeModuleInDetail);
+            const newPage = {
+                id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                title: `Pagina ${pages.length + 1}`,
+                content: '',
+                updatedAt: new Date().toISOString()
+            };
+            pages.push(newPage);
+            activeModulePageId = newPage.id;
+            activeModuleInDetail.updatedAt = new Date().toISOString();
+            loadActivePageIntoEditor();
+            setModuleEditorViewMode('edit');
+            document.getElementById('moduleActivePageTitleInput').select();
+            await saveData(true);
+        });
+
+        document.getElementById('moduleActivePageTitleInput').addEventListener('input', (e) => {
+            const page = getActiveModulePage();
+            if (!page) return;
+            page.title = e.target.value;
+            renderModulePagesList();
+        });
+
+        function insertTextIntoModuleEditor(text) {
+            const ta = document.getElementById('detailModuleNotes');
+            if (!ta) return;
+            if (moduleEditorViewMode === 'preview') setModuleEditorViewMode('edit');
+            const start = ta.selectionStart ?? ta.value.length;
+            const end = ta.selectionEnd ?? ta.value.length;
+            ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+            ta.focus();
+            const pos = start + text.length;
+            ta.setSelectionRange(pos, pos);
+            updateModuleWordCount(ta.value);
+            if (moduleEditorViewMode === 'split') renderModuleNotesPreview(ta.value);
+            return { ta, pos };
+        }
+
+        // Attach shared Obsidian autocomplete to Module Notebook textarea
+        attachObsidianAutocomplete(
+            document.getElementById('detailModuleNotes'),
+            document.getElementById('moduleAutocomplete'),
+            {
+                onInput: () => {
+                    const val = document.getElementById('detailModuleNotes').value;
+                    updateModuleWordCount(val);
+                    if (moduleEditorViewMode === 'split') renderModuleNotesPreview(val);
+                },
+                onInsert: () => {
+                    const val = document.getElementById('detailModuleNotes').value;
+                    updateModuleWordCount(val);
+                    if (moduleEditorViewMode === 'split') renderModuleNotesPreview(val);
+                },
+                onKeydown: (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                         e.preventDefault();
-                        const chosen = (modIdx >= 0 && items[modIdx]) ? items[modIdx] : items[0];
-                        if (chosen) insertModLink(chosen.getAttribute('data-title'));
-                    } else if (e.key === 'Escape') {
-                        modDropdown.style.display = 'none';
-                        modMatch = null;
+                        document.getElementById('saveModuleNotesBtn').click();
+                        return true;
                     }
+                    return false;
                 }
-            });
-        })();
+            }
+        );
 
         document.querySelectorAll('.module-md-btn[data-md-snippet]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const ta = document.getElementById('detailModuleNotes');
-                const snippet = btn.getAttribute('data-md-snippet');
-                const start = ta.selectionStart;
-                const end = ta.selectionEnd;
-                const val = ta.value;
-                ta.value = val.slice(0, start) + snippet + val.slice(end);
-                ta.focus();
-                ta.setSelectionRange(start + snippet.length, start + snippet.length);
-                updateModuleWordCount(ta.value);
-            });
+            btn.addEventListener('click', () => insertTextIntoModuleEditor(btn.getAttribute('data-md-snippet')));
+        });
+        document.getElementById('moduleCiteTopicBtn').addEventListener('click', () => {
+            const res = insertTextIntoModuleEditor('[[');
+            res?.ta.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        document.getElementById('moduleCiteSourceBtn').addEventListener('click', () => {
+            const res = insertTextIntoModuleEditor('[[@');
+            res?.ta.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
         document.getElementById('moduleInsertStructureBtn').addEventListener('click', () => {
@@ -5991,36 +6263,69 @@
                 lines.push('');
             }
             if (linkedSources.length > 0) {
-                lines.push('### Fonti di Riferimento');
-                linkedSources.forEach(s => lines.push(`- **${s.title}**${s.author ? ` (${s.author})` : ''}: `));
+                lines.push('### Fonti Citabili');
+                linkedSources.forEach(s => lines.push(`- [[@${s.title}]]: `));
                 lines.push('');
             }
             lines.push('### Tesi & Questioni Aperte\n- ');
             const block = lines.join('\n');
             ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${block}` : block;
             updateModuleWordCount(ta.value);
+            if (moduleEditorViewMode === 'split') renderModuleNotesPreview(ta.value);
             ta.focus();
         });
 
         document.getElementById('saveModuleNotesBtn').addEventListener('click', async () => {
             if (!activeModuleInDetail) return;
-            const newNotes = document.getElementById('detailModuleNotes').value;
-            activeModuleInDetail.notes = newNotes;
+            syncActivePageBufferIntoModel();
+            const page = getActiveModulePage();
+            if (page) page.updatedAt = new Date().toISOString();
+            activeModuleInDetail.notes = getModuleAllNotesText(activeModuleInDetail);
             activeModuleInDetail.updatedAt = new Date().toISOString();
             modules = modules.map(m => m.id === activeModuleInDetail.id ? activeModuleInDetail : m);
+
             const btn = document.getElementById('saveModuleNotesBtn');
             btn.innerHTML = '<span class="spinner"></span>';
             btn.disabled = true;
             await saveData(true);
-            if (moduleNotesEditMode) setModuleNotesMode(false);
-            else renderModuleNotesPreview(newNotes);
+            renderModulePagesList();
+            renderModuleNotesPreview(document.getElementById('detailModuleNotes').value);
             btn.innerHTML = '<i data-lucide="check" class="icon-xs"></i> Salvato!';
             lucide.createIcons({ nodes: [btn] });
             setTimeout(() => {
                 btn.innerHTML = '<i data-lucide="save" class="icon-xs"></i> Salva';
                 btn.disabled = false;
                 lucide.createIcons({ nodes: [btn] });
-            }, 1600);
+            }, 1500);
+        });
+
+        // Fullscreen & Rails toggles inside Module Studio
+        document.getElementById('moduleTogglePagesBtn').addEventListener('click', () => {
+            document.getElementById('modulePagesRail').classList.toggle('collapsed');
+        });
+        document.getElementById('moduleToggleMaterialsBtn').addEventListener('click', () => {
+            document.getElementById('moduleCompanionRail').classList.toggle('collapsed');
+        });
+        document.getElementById('moduleFullscreenBtn').addEventListener('click', () => {
+            const shell = document.getElementById('moduleModalShell');
+            const btn = document.getElementById('moduleFullscreenBtn');
+            const isFs = shell.classList.toggle('is-fullscreen');
+            btn.innerHTML = isFs
+                ? '<i data-lucide="minimize-2" class="icon-xs"></i> Riduci'
+                : '<i data-lucide="maximize-2" class="icon-xs"></i> Schermo intero';
+            lucide.createIcons({ nodes: [btn] });
+        });
+
+        // Companion Rail tabs
+        document.querySelectorAll('.companion-tab-btn[data-comp-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.getAttribute('data-comp-tab');
+                document.querySelectorAll('.companion-tab-btn[data-comp-tab]').forEach(b => b.classList.toggle('active', b === btn));
+                document.getElementById('compPanelTopics').classList.toggle('active', tab === 'topics');
+                document.getElementById('compPanelSources').classList.toggle('active', tab === 'sources');
+                document.getElementById('compPanelPlan').classList.toggle('active', tab === 'plan');
+                if (tab === 'plan') renderModuleMiniGraph();
+            });
         });
 
         function renderModuleChecklist() {
@@ -6089,7 +6394,8 @@
 
         function renderModuleMiniGraph() {
             const wrap = document.getElementById('moduleMiniGraphWrap');
-            if (!wrap || wrap.style.display === 'none' || !activeModuleInDetail || typeof vis === 'undefined') return;
+            if (!wrap || !activeModuleInDetail || typeof vis === 'undefined') return;
+            if (!document.getElementById('compPanelPlan').classList.contains('active')) return;
             if (moduleMiniGraphNetwork) { moduleMiniGraphNetwork.destroy(); moduleMiniGraphNetwork = null; }
             wrap.innerHTML = '';
 
@@ -6157,12 +6463,7 @@
             });
         }
 
-        document.getElementById('moduleToggleGraphBtn').addEventListener('click', () => {
-            const wrap = document.getElementById('moduleMiniGraphWrap');
-            const isHidden = wrap.style.display === 'none';
-            wrap.style.display = isHidden ? 'block' : 'none';
-            if (isHidden) renderModuleMiniGraph();
-        });
+        document.getElementById('moduleToggleGraphBtn').addEventListener('click', renderModuleMiniGraph);
 
         function renderModuleLinkedItems() {
             if (!activeModuleInDetail) return;
@@ -6175,9 +6476,9 @@
 
             document.getElementById('moduleTopicCountBadge').textContent = linkedTopics.length;
             document.getElementById('moduleSourceCountBadge').textContent = linkedSources.length;
-            document.getElementById('detailModuleStatsSummary').textContent = `${linkedTopics.length} argomenti • ${linkedSources.length} fonti`;
+            const pages = ensureModulePages(m);
+            document.getElementById('detailModuleStatsSummary').textContent = `${pages.length} pagine • ${linkedTopics.length} arg. • ${linkedSources.length} fonti`;
 
-            // Datalists for unlinked items
             const linkedTopicSet = new Set(m.topicIds);
             document.getElementById('moduleTopicsDatalist').innerHTML = topics
                 .filter(t => !linkedTopicSet.has(t.id))
@@ -6194,38 +6495,55 @@
 
             const tCont = document.getElementById('moduleLinkedTopicsContainer');
             if (linkedTopics.length === 0) {
-                tCont.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted); margin:0;">Collega argomenti o sottonodi per costruire la mappa di studio.</p>';
+                tCont.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted); margin:0;">Collega argomenti o sottonodi per consultarli o citarli mentre scrivi.</p>';
             } else {
                 tCont.innerHTML = '';
                 linkedTopics.forEach(t => {
                     const pf = t.primaryField || (t.fields && t.fields[0]);
                     const barColor = pf ? getFieldColor(pf) : '#94a3b8';
-                    const snippet = (t.notes || '').replace(/\s+/g, ' ').trim().slice(0, 75);
+                    const isExpanded = expandedInlineModuleTopics.has(t.id);
                     const row = document.createElement('div');
                     row.className = 'module-linked-item';
                     row.innerHTML = `
-                        <div style="display:flex; align-items:center; gap:0.6rem; min-width:0; flex:1;">
-                            <span style="width:4px; height:28px; border-radius:4px; background:${barColor}; flex-shrink:0;"></span>
-                            <div style="min-width:0; flex:1;">
-                                <div style="font-size:0.86rem; font-weight:600; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(getTopicPathLabel(t))}</div>
-                                ${snippet ? `<div style="font-size:0.74rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(snippet)}</div>` : ''}
+                        <div class="module-linked-row-top">
+                            <div style="display:flex; align-items:center; gap:0.5rem; min-width:0; flex:1;">
+                                <span style="width:4px; height:22px; border-radius:4px; background:${barColor}; flex-shrink:0;"></span>
+                                <span style="font-size:0.84rem; font-weight:600; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(getTopicPathLabel(t))}">${escapeHtml(getTopicPathLabel(t))}</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
+                                <button type="button" class="module-md-btn cite-topic-btn" title="Cita [[${escapeHtml(t.title)}]] nell'editor">Cita</button>
+                                ${(t.notes || '').trim() ? `<button type="button" class="module-mini-icon-btn peek-topic-btn" title="Leggi appunti qui"><i data-lucide="${isExpanded ? 'chevron-up' : 'book-open'}" class="icon-xs"></i></button>` : ''}
+                                <button type="button" class="module-mini-icon-btn open-topic-btn" title="Apri scheda completa"><i data-lucide="external-link" class="icon-xs"></i></button>
+                                <button type="button" class="module-mini-icon-btn danger unlink-mod-topic" title="Rimuovi dal modulo"><i data-lucide="x" class="icon-xs"></i></button>
                             </div>
                         </div>
-                        <button type="button" class="icon-btn unlink-mod-topic" style="padding:0.18rem 0.35rem; border:none;" title="Rimuovi dal modulo"><i data-lucide="x" class="icon-xs"></i></button>`;
-                    row.onclick = (e) => { if (!e.target.closest('.unlink-mod-topic')) openTopicDetail(t); };
+                        ${isExpanded && (t.notes || '').trim() ? `<div class="module-inline-topic-notes">${t.notes.trim().split(/(\[\[[^\]]+\]\])/g).map(pt => { const mm = pt.match(/^\[\[([^\]]+)\]\]$/); return mm ? renderObsidianTokenHtml(mm[1]) : escapeHtml(pt); }).join('')}</div>` : ''}`;
+                    row.querySelector('.cite-topic-btn').onclick = (e) => {
+                        e.stopPropagation();
+                        insertTextIntoModuleEditor(`[[${t.title}]] `);
+                    };
+                    row.querySelector('.peek-topic-btn')?.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        expandedInlineModuleTopics.has(t.id) ? expandedInlineModuleTopics.delete(t.id) : expandedInlineModuleTopics.add(t.id);
+                        renderModuleLinkedItems();
+                    });
+                    row.querySelector('.open-topic-btn').onclick = (e) => { e.stopPropagation(); openTopicDetail(t); };
                     row.querySelector('.unlink-mod-topic').onclick = async (e) => {
                         e.stopPropagation();
                         m.topicIds = m.topicIds.filter(id => id !== t.id);
                         m.updatedAt = new Date().toISOString();
+                        renderModuleLinkedItems();
                         await saveData(true);
                     };
+                    const inlineNotes = row.querySelector('.module-inline-topic-notes');
+                    if (inlineNotes) bindObsidianChipClicks(inlineNotes);
                     tCont.appendChild(row);
                 });
             }
 
             const sCont = document.getElementById('moduleLinkedSourcesContainer');
             if (linkedSources.length === 0) {
-                sCont.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted); margin:0;">Collega libri, paper o report al modulo (o importali dagli argomenti).</p>';
+                sCont.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted); margin:0;">Collega fonti bibliografiche o importale dagli argomenti per citarle con [[@Fonte]].</p>';
             } else {
                 sCont.innerHTML = '';
                 linkedSources.forEach(s => {
@@ -6235,22 +6553,30 @@
                     const row = document.createElement('div');
                     row.className = 'module-linked-item';
                     row.innerHTML = `
-                        <div style="display:flex; align-items:center; gap:0.6rem; min-width:0; flex:1;">
-                            <img src="${escapeHtml(coverInfo.url)}" style="width:28px; height:${coverInfo.isFavicon ? '28px' : '40px'}; object-fit:${coverInfo.isFavicon ? 'contain' : 'cover'}; border-radius:4px; border:1px solid var(--border); flex-shrink:0;">
-                            <div style="min-width:0; flex:1;">
-                                <div style="font-size:0.85rem; font-weight:600; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.title)}</div>
-                                <div style="font-size:0.74rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(metaBits || s.type || 'Source')}</div>
+                        <div class="module-linked-row-top">
+                            <div style="display:flex; align-items:center; gap:0.55rem; min-width:0; flex:1; cursor:pointer;" class="edit-mod-src-area">
+                                <img src="${escapeHtml(coverInfo.url)}" style="width:26px; height:${coverInfo.isFavicon ? '26px' : '38px'}; object-fit:${coverInfo.isFavicon ? 'contain' : 'cover'}; border-radius:4px; border:1px solid var(--border); flex-shrink:0;">
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-size:0.83rem; font-weight:600; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(metaBits || s.type || 'Source')}</div>
+                                </div>
                             </div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:0.2rem; flex-shrink:0;">
-                            ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="icon-btn" style="padding:0.2rem 0.35rem; border:none;" onclick="event.stopPropagation();" title="Apri link"><i data-lucide="external-link" class="icon-xs"></i></a>` : ''}
-                            <button type="button" class="icon-btn unlink-mod-source" style="padding:0.18rem 0.35rem; border:none;" title="Rimuovi dal modulo"><i data-lucide="x" class="icon-xs"></i></button>
+                            <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
+                                <button type="button" class="module-md-btn cite-src-btn" title="Cita [[@${escapeHtml(s.title)}]] nell'editor">Cita</button>
+                                ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="module-mini-icon-btn" title="Apri link"><i data-lucide="external-link" class="icon-xs"></i></a>` : ''}
+                                <button type="button" class="module-mini-icon-btn danger unlink-mod-source" title="Rimuovi dal modulo"><i data-lucide="x" class="icon-xs"></i></button>
+                            </div>
                         </div>`;
-                    row.onclick = (e) => { if (!e.target.closest('.unlink-mod-source') && !e.target.closest('a')) editSource(s.id); };
+                    row.querySelector('.cite-src-btn').onclick = (e) => {
+                        e.stopPropagation();
+                        insertTextIntoModuleEditor(`[[@${s.title}]] `);
+                    };
+                    row.querySelector('.edit-mod-src-area').onclick = () => editSource(s.id);
                     row.querySelector('.unlink-mod-source').onclick = async (e) => {
                         e.stopPropagation();
                         m.sourceIds = m.sourceIds.filter(id => id !== s.id);
                         m.updatedAt = new Date().toISOString();
+                        renderModuleLinkedItems();
                         await saveData(true);
                     };
                     sCont.appendChild(row);
@@ -6273,6 +6599,7 @@
                 activeModuleInDetail.topicIds.push(found.id);
                 activeModuleInDetail.updatedAt = new Date().toISOString();
                 inp.value = '';
+                renderModuleLinkedItems();
                 await saveData(true);
             }
         }
@@ -6293,6 +6620,7 @@
                 activeModuleInDetail.sourceIds.push(found.id);
                 activeModuleInDetail.updatedAt = new Date().toISOString();
                 inp.value = '';
+                renderModuleLinkedItems();
                 await saveData(true);
             }
         }
@@ -6315,14 +6643,18 @@
             });
             if (added > 0) {
                 activeModuleInDetail.updatedAt = new Date().toISOString();
+                renderModuleLinkedItems();
                 await saveData(true);
             } else {
                 alert('Tutte le fonti degli argomenti collegati sono già nel modulo.');
             }
         });
 
-        function openModuleDetail(mod) {
+        function openModuleDetail(mod, targetPageId = null) {
             activeModuleInDetail = mod;
+            const pages = ensureModulePages(mod);
+            activeModulePageId = (targetPageId && pages.some(p => p.id === targetPageId)) ? targetPageId : pages[0].id;
+
             document.getElementById('detailModuleTitle').textContent = mod.title || '';
             const subEl = document.getElementById('detailModuleSubtitle');
             subEl.textContent = mod.subtitle || '';
@@ -6332,12 +6664,9 @@
             const tagsEl = document.getElementById('detailModuleTags');
             tagsEl.innerHTML = buildScopeTagList(mod, 999);
 
-            const notesVal = mod.notes || '';
-            document.getElementById('detailModuleNotes').value = notesVal;
-            updateModuleWordCount(notesVal);
-            setModuleNotesMode(!notesVal.trim());
+            moduleEditorViewMode = (pages[0]?.content || '').trim() ? 'preview' : 'edit';
+            loadActivePageIntoEditor();
             renderModuleChecklist();
-            document.getElementById('moduleMiniGraphWrap').style.display = 'none';
             renderModuleLinkedItems();
 
             document.getElementById('moduleExportDropdown').classList.remove('open');
@@ -6353,6 +6682,10 @@
         });
 
         document.getElementById('closeModuleModalBtn').addEventListener('click', () => {
+            syncActivePageBufferIntoModel();
+            document.getElementById('moduleModalShell').classList.remove('is-fullscreen');
+            const fsBtn = document.getElementById('moduleFullscreenBtn');
+            if (fsBtn) fsBtn.innerHTML = '<i data-lucide="maximize-2" class="icon-xs"></i> Schermo intero';
             moduleDetailModal.classList.remove('active');
             activeModuleInDetail = null;
         });
@@ -6371,11 +6704,24 @@
             }
         });
 
-        // --- EXPORT MODULO (.MD, PDF PRINT, CLIPBOARD, .JSON) ---
+        // --- EXPORT MODULO MULTI-PAGINA (.MD, PDF PRINT, CLIPBOARD, .JSON) ---
         function buildModuleExportMarkdown(m) {
+            if (activeModuleInDetail && activeModuleInDetail.id === m.id) syncActivePageBufferIntoModel();
+            const pages = ensureModulePages(m);
             const linkedTopics = (m.topicIds || []).map(id => topics.find(t => t.id === id)).filter(Boolean);
             const linkedSources = (m.sourceIds || []).map(id => sources.find(s => s.id === id)).filter(Boolean);
             const tasks = Array.isArray(m.checklist) ? m.checklist : [];
+
+            // Collect cited sources across all pages
+            const citedSourceIds = new Set();
+            pages.forEach(p => {
+                const regex = /\[\[([^\]]+)\]\]/g;
+                let match;
+                while ((match = regex.exec(p.content || '')) !== null) {
+                    const res = resolveObsidianToken(match[1]);
+                    if (res.kind === 'source' && res.source) citedSourceIds.add(res.source.id);
+                }
+            });
 
             const lines = [];
             lines.push(`# ${m.title}`);
@@ -6383,6 +6729,7 @@
             lines.push(`\n- **Stato:** ${m.status || 'In corso'}`);
             if (m.fields?.length) lines.push(`- **Ambiti:** ${m.fields.join(', ')}`);
             if (m.sections?.length) lines.push(`- **Sottoambiti:** ${m.sections.join(', ')}`);
+            lines.push(`- **Pagine Quaderno:** ${pages.length}`);
             lines.push(`- **Esportato il:** ${new Date().toLocaleString('it-IT')}`);
 
             if (tasks.length > 0) {
@@ -6390,13 +6737,14 @@
                 tasks.forEach(t => lines.push(`- [${t.done ? 'x' : ' '}] ${t.text}`));
             }
 
-            if ((m.notes || '').trim()) {
-                lines.push(`\n## Quaderno Appunti del Modulo\n`);
-                lines.push(m.notes.trim());
-            }
+            pages.forEach((p, idx) => {
+                lines.push(`\n## ${idx + 1}. ${p.title || `Pagina ${idx + 1}`}\n`);
+                if ((p.content || '').trim()) lines.push(p.content.trim());
+                else lines.push('*(Pagina senza contenuto)*');
+            });
 
             if (linkedTopics.length > 0) {
-                lines.push(`\n## Argomenti & Sottonodi Collegati (${linkedTopics.length})`);
+                lines.push(`\n## Schede Argomenti Collegati (${linkedTopics.length})`);
                 linkedTopics.forEach(t => {
                     lines.push(`\n### ${getTopicPathLabel(t)}`);
                     if (t.fields?.length) lines.push(`*Ambiti:* ${t.fields.join(', ')}`);
@@ -6404,12 +6752,21 @@
                 });
             }
 
-            if (linkedSources.length > 0) {
-                lines.push(`\n## Bibliografia & Fonti (${linkedSources.length})`);
-                linkedSources.forEach(s => {
+            const allBibSources = [...linkedSources];
+            citedSourceIds.forEach(sid => {
+                if (!allBibSources.some(x => x.id === sid)) {
+                    const s = sources.find(x => x.id === sid);
+                    if (s) allBibSources.push(s);
+                }
+            });
+
+            if (allBibSources.length > 0) {
+                lines.push(`\n## Bibliografia & Fonti (${allBibSources.length})`);
+                allBibSources.forEach(s => {
                     const pm = computeProgressMetrics(s.progress);
+                    const citedTag = citedSourceIds.has(s.id) ? ' `[Citata negli appunti]`' : '';
                     const details = [s.author, s.year, s.type, s.status, pm.label ? `Avanzamento: ${pm.label}${pm.hasBar ? ` (${pm.percent}%)` : ''}` : ''].filter(Boolean).join(' • ');
-                    lines.push(`- **${s.title}**${details ? ` — ${details}` : ''}${s.url ? ` ([Link](${s.url}))` : ''}`);
+                    lines.push(`- **${s.title}**${citedTag}${details ? ` — ${details}` : ''}${s.url ? ` ([Link](${s.url}))` : ''}`);
                     if (pm.note) lines.push(`  - *Segnalibro:* ${pm.note}`);
                 });
             }
@@ -6452,6 +6809,7 @@
 
         document.getElementById('exportModuleJsonBtn').addEventListener('click', () => {
             if (!activeModuleInDetail) return;
+            syncActivePageBufferIntoModel();
             const m = activeModuleInDetail;
             const payload = {
                 module: m,
@@ -6483,7 +6841,9 @@
 
         document.getElementById('exportModulePdfBtn').addEventListener('click', () => {
             if (!activeModuleInDetail) return;
+            syncActivePageBufferIntoModel();
             const m = activeModuleInDetail;
+            const pages = ensureModulePages(m);
             const linkedTopics = (m.topicIds || []).map(id => topics.find(t => t.id === id)).filter(Boolean);
             const linkedSources = (m.sourceIds || []).map(id => sources.find(s => s.id === id)).filter(Boolean);
             const tasks = Array.isArray(m.checklist) ? m.checklist : [];
@@ -6498,7 +6858,7 @@
                     h2 { font-size: 1.2rem; margin-top: 1.75rem; border-bottom: 1px solid #cbd5e1; padding-bottom: 0.25rem; color: #1e293b; }
                     h3 { font-size: 1rem; margin: 1rem 0 0.25rem; color: #0f172a; }
                     .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
-                    pre, .notes { white-space: pre-wrap; font-family: inherit; }
+                    .notes { white-space: pre-wrap; font-family: inherit; }
                     ul { padding-left: 1.25rem; }
                     @media print { body { margin: 0.75rem; } .no-print { display: none; } }
                 </style></head><body>
@@ -6507,8 +6867,8 @@
                 ${m.subtitle ? `<p style="font-size:1rem; color:#334155;">${escapeHtml(m.subtitle)}</p>` : ''}
                 <div class="meta"><strong>Stato:</strong> ${escapeHtml(m.status || 'In corso')}${m.fields?.length ? ` &nbsp;|&nbsp; <strong>Ambiti:</strong> ${escapeHtml(m.fields.join(', '))}` : ''}</div>
                 ${tasks.length ? `<h2>Obiettivi di Studio</h2><ul>${tasks.map(t => `<li>${t.done ? '☑' : '☐'} ${escapeHtml(t.text)}</li>`).join('')}</ul>` : ''}
-                ${(m.notes || '').trim() ? `<h2>Quaderno Appunti</h2><div class="box notes">${escapeHtml(m.notes.trim())}</div>` : ''}
-                ${linkedTopics.length ? `<h2>Argomenti Collegati (${linkedTopics.length})</h2>${linkedTopics.map(t => `<div class="box"><h3>${escapeHtml(getTopicPathLabel(t))}</h3>${(t.notes || '').trim() ? `<div class="notes">${escapeHtml(t.notes.trim())}</div>` : '<em style="color:#64748b;">Nessun appunto specifico.</em>'}</div>`).join('')}` : ''}
+                ${pages.map((p, i) => `<h2>${i + 1}. ${escapeHtml(p.title || `Pagina ${i + 1}`)}</h2><div class="box notes">${escapeHtml((p.content || '').trim() || '(Pagina vuota)')}</div>`).join('')}
+                ${linkedTopics.length ? `<h2>Schede Argomenti Collegati (${linkedTopics.length})</h2>${linkedTopics.map(t => `<div class="box"><h3>${escapeHtml(getTopicPathLabel(t))}</h3>${(t.notes || '').trim() ? `<div class="notes">${escapeHtml(t.notes.trim())}</div>` : '<em style="color:#64748b;">Nessun appunto specifico.</em>'}</div>`).join('')}` : ''}
                 ${linkedSources.length ? `<h2>Bibliografia &amp; Fonti (${linkedSources.length})</h2><ul>${linkedSources.map(s => `<li><strong>${escapeHtml(s.title)}</strong>${s.author ? ` — ${escapeHtml(s.author)}` : ''}${s.year ? ` (${escapeHtml(s.year)})` : ''}${s.url ? ` — ${escapeHtml(s.url)}` : ''}</li>`).join('')}</ul>` : ''}
                 </body></html>`;
             win.document.open();
