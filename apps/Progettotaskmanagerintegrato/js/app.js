@@ -1881,17 +1881,17 @@ function renderAdvancedTaskManager() {
             const isFilterActive = activeFiltersCount > 0 || state.ui.tmFilterOpen || state.ui.tmView === 'filtered' || state.ui.tmView.startsWith('tv_');
 
             return `
-                <div class="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:inset-auto md:relative flex overflow-hidden bg-slate-50 dark:bg-darkbg md:rounded-2xl md:border border-slate-200 dark:border-darkborder md:shadow-2xl md:h-[calc(100vh-132px)] md:min-h-[500px] z-auto">
+                <div class="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:inset-auto md:relative flex overflow-hidden md:overflow-visible bg-slate-50 dark:bg-darkbg md:rounded-2xl md:border border-slate-200 dark:border-darkborder md:shadow-2xl md:min-h-[85vh] z-auto">
                     
                     <div id="tmOverlayInner" class="tm-overlay md:hidden" style="z-index: 50;" onclick="toggleTmSidebar()"></div>
 
                     <!-- SIDEBAR -->
-                    <div id="tmSidebar" class="tm-sidebar-mobile bg-[#eff4f9] dark:bg-[#13151a] md:border-r border-slate-200 dark:border-darkborder md:p-5 shrink-0 overflow-y-auto" style="z-index: 60;">
+                    <div id="tmSidebar" class="tm-sidebar-mobile bg-[#eff4f9] dark:bg-[#13151a] md:border-r border-slate-200 dark:border-darkborder md:p-5 md:rounded-l-2xl shrink-0 overflow-y-auto md:overflow-visible" style="z-index: 60;">
                         ${navHtml}
                     </div>
 
                     <!-- MAIN AREA -->
-                    <div class="flex-1 flex flex-col bg-[#fdfaf5] dark:bg-darkpanel overflow-hidden w-full relative">
+                    <div class="flex-1 flex flex-col bg-[#fdfaf5] dark:bg-darkpanel overflow-hidden md:overflow-visible md:rounded-r-2xl w-full relative">
                         
                         <!-- HEADER MOBILE & DESKTOP -->
                         <div class="flex items-center justify-between gap-2 px-3 py-3 md:px-8 md:pt-8 md:pb-4 bg-white dark:bg-slate-800 md:bg-transparent z-10 shrink-0 border-b border-slate-200 dark:border-slate-700 md:border-none shadow-sm md:shadow-none">
@@ -1954,7 +1954,7 @@ function renderAdvancedTaskManager() {
                         </div>
 
                         <!-- LISTA TASKS SCROLLABILE -->
-                        <div id="tmTasksListContainer" class="flex-1 overflow-y-auto px-4 md:px-8 pb-10 md:pb-16 pt-4 md:pt-0">
+                        <div id="tmTasksListContainer" class="flex-1 overflow-y-auto md:overflow-visible px-4 md:px-8 pb-10 md:pb-16 pt-4 md:pt-0">
                             ${tasksHtml}
                         </div>
                     </div>
