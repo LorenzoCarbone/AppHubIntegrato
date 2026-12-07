@@ -26,7 +26,12 @@
         
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); padding: 2rem; line-height: 1.6; }
+        body.graph-active { padding: 1rem 1.5rem; }
         .container { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+        .container.graph-mode { max-width: 100%; gap: 0.85rem; }
+        .container.graph-mode header { padding-bottom: 0.75rem; }
+        .container.graph-mode .main-nav { margin-bottom: 0; padding: 0.35rem; }
+        .container.graph-mode .nav-tab { padding: 0.55rem 1.15rem; }
         
         .icon-sm { width: 18px; height: 18px; }
         .icon-xs { width: 14px; height: 14px; }
@@ -64,8 +69,9 @@
 
         /* LAYOUT & SIDEBAR */
         .layout { display: grid; grid-template-columns: 280px 1fr; gap: 2.5rem; align-items: start; }
-        .layout.graph-mode { grid-template-columns: 1fr; }
+        .layout.graph-mode { grid-template-columns: minmax(0, 1fr); gap: 0; }
         .layout.graph-mode .sidebar { display: none; }
+        .content-area { min-width: 0; width: 100%; }
         .sidebar { display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 2rem; z-index: 10; max-height: calc(100vh - 4rem); overflow-y: auto; padding-right: 0.5rem;}
         .sidebar::-webkit-scrollbar { width: 4px; }
         .sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
@@ -90,17 +96,41 @@
         .group-header { grid-column: 1 / -1; font-size: 1.25rem; font-weight: 700; color: var(--text-main); border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; margin-top: 1rem; }
 
         /* TAGS */
-        .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
-        .tag { font-size: 0.75rem; padding: 0.25rem 0.65rem; border-radius: 6px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; box-sizing: border-box; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; gap: 4px; }
-        .tag:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); filter: brightness(0.95); }
-        
-        .tag-field { color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.15); border: 1px solid rgba(0,0,0,0.1); }
-        .tag-section { color: var(--text-main); } 
-        .tag-status { background-color: var(--status-bg); color: var(--status-text); border: 1px solid #bbf7d0;}
+        .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; margin-top: 0.7rem; }
+        .tag { font-size: 0.73rem; padding: 0.22rem 0.6rem; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; box-sizing: border-box; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; gap: 5px; line-height: 1.3; }
+        .tag:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+
+        .tag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+        .tag-dots-pair { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+        .tag-field { color: #0f172a; background: #f1f5f9; border: 1px solid #cbd5e1; }
+        .tag-field.is-primary { font-weight: 700; }
+        .tag-section { color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; font-weight: 500; }
+        .tag-type { background: #334155; color: #ffffff; border: 1px solid #334155; }
+        .tag-status { background-color: var(--status-bg); color: var(--status-text); border: 1px solid #bbf7d0; }
         .tag-year { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-        .tag-source-link { background: var(--bg); color: var(--text-main); border: 1px solid var(--border); }
-        .graph-panel { height: calc(100vh - 13rem); min-height: 540px; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-        #graph-network-container { flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; position: relative; background: #fafcff; outline: none; }
+        .tag-expand-btn { background: #f8fafc; color: #475569; border: 1px dashed #94a3b8; font-weight: 700; padding: 0.2rem 0.55rem; }
+        .tag-expand-btn:hover { background: #eff6ff; color: var(--primary); border-color: var(--primary); border-style: solid; }
+        .tag-overflow-items { display: contents; }
+        .tag-overflow-items[hidden] { display: none; }
+
+        .source-topics-row { margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px dashed #e2e8f0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; pointer-events: auto; }
+        .source-topics-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; display: inline-flex; align-items: center; gap: 4px; margin-right: 0.15rem; }
+        .source-topic-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 600; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 0.2rem 0.6rem; border-radius: 8px; cursor: pointer; transition: var(--transition); max-width: 100%; }
+        .source-topic-chip:hover { background: #dbeafe; border-color: #60a5fa; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+        .source-topic-parent { color: #64748b; font-weight: 500; font-size: 0.72rem; }
+
+        .graph-panel { height: calc(100vh - 185px); min-height: 620px; width: 100%; padding: 0; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+        .graph-panel.is-fullscreen { position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh; min-height: 100vh; border-radius: 0; border: none; }
+        .graph-toolbar { padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); flex-wrap: wrap; gap: 0.65rem; flex-shrink: 0; }
+        .graph-canvas-wrap { flex: 1 1 auto; min-height: 0; width: 100%; position: relative; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8fafc 100%); }
+        #graph-network-container { width: 100%; height: 100%; position: relative; outline: none; }
+        .graph-hud-controls { position: absolute; bottom: 1rem; right: 1rem; z-index: 20; display: flex; align-items: center; gap: 0.35rem; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px); border: 1px solid var(--border); padding: 0.35rem; border-radius: 12px; box-shadow: var(--shadow-md); }
+        .graph-hud-btn { background: transparent; border: 1px solid transparent; padding: 0.35rem 0.6rem; border-radius: 8px; font-size: 0.78rem; font-weight: 600; color: var(--text-main); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: var(--transition); }
+        .graph-hud-btn:hover { background: var(--surface-hover); border-color: var(--border); color: var(--primary); }
+        .graph-hud-btn.active { background: #eff6ff; color: var(--primary); border-color: #bfdbfe; }
+        .graph-hud-sep { width: 1px; height: 18px; background: var(--border); margin: 0 0.1rem; }
+        .graph-legend { position: absolute; bottom: 1rem; left: 1rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border: 1px solid var(--border); padding: 0.45rem 0.85rem; border-radius: 10px; box-shadow: var(--shadow-sm); font-size: 0.74rem; font-weight: 600; color: var(--text-muted); pointer-events: none; }
+        .graph-legend-item { display: inline-flex; align-items: center; gap: 5px; }
         
         /* GRIDS & CARDS */
         .topics-container { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -430,32 +460,48 @@
 
                 <!-- GRAPH VIEW SECTION -->
                 <div class="view-section" id="view-graph">
-                    <div class="panel graph-panel">
-                        <div style="padding: 1.15rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); flex-wrap: wrap; gap: 0.85rem;">
-                            <div>
-                                <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text-main);">Knowledge Graph</h3>
-                                <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem;">Double-click a node to open. Link notes with <code>[[Topic Title]]</code>; toggle Fields to see topic clusters.</div>
+                    <div class="panel graph-panel" id="graphPanel">
+                        <div class="graph-toolbar">
+                            <div style="display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap;">
+                                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main);">Knowledge Graph</h3>
+                                <span style="font-size: 0.78rem; color: var(--text-muted);">Trascina liberamente i nodi • Doppio click per aprire</span>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                                <input type="text" id="graphSearchInput" list="graphNodesDatalist" placeholder="Find node..." style="width: 170px; padding: 0.4rem 0.75rem; font-size: 0.84rem; border-radius: var(--radius-md);">
+                            <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                                <input type="text" id="graphSearchInput" list="graphNodesDatalist" placeholder="Trova nodo..." style="width: 160px; padding: 0.35rem 0.7rem; font-size: 0.82rem; border-radius: var(--radius-md);">
                                 <datalist id="graphNodesDatalist"></datalist>
-                                <select id="graphFieldFilter" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.84rem;">
+                                <select id="graphFieldFilter" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.82rem;">
                                     <option value="">All Fields</option>
                                 </select>
-                                <label class="checkbox-label" style="font-size: 0.84rem;">
+                                <label class="checkbox-label" style="font-size: 0.82rem;">
                                     <input type="checkbox" id="graphShowFields" checked> Fields
                                 </label>
-                                <label class="checkbox-label" style="font-size: 0.84rem;">
+                                <label class="checkbox-label" style="font-size: 0.82rem;">
                                     <input type="checkbox" id="graphShowSubtopics" checked> Sub-topics
                                 </label>
-                                <label class="checkbox-label" style="font-size: 0.84rem;">
+                                <label class="checkbox-label" style="font-size: 0.82rem;">
                                     <input type="checkbox" id="graphShowSources"> Sources
                                 </label>
-                                <button class="btn-secondary" id="graphFitBtn" type="button" style="padding: 0.4rem 0.75rem; font-size: 0.84rem;"><i data-lucide="maximize-2" class="icon-xs"></i> Fit</button>
-                                <button class="btn-secondary" type="button" onclick="renderGraph()" style="padding: 0.4rem 0.75rem; font-size: 0.84rem;"><i data-lucide="refresh-cw" class="icon-xs"></i> Refresh</button>
+                                <button class="btn-secondary" id="graphRelayoutBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Ricalcola disposizione ordinata"><i data-lucide="sparkles" class="icon-xs"></i> Riordina</button>
+                                <button class="btn-secondary" id="graphFullscreenBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;" title="Schermo intero"><i data-lucide="maximize-2" class="icon-xs"></i> Espandi</button>
                             </div>
                         </div>
-                        <div id="graph-network-container"></div>
+                        <div class="graph-canvas-wrap">
+                            <div id="graph-network-container"></div>
+                            <div class="graph-legend">
+                                <span class="graph-legend-item"><span style="width:10px; height:10px; border-radius:3px; background:#2563eb; display:inline-block;"></span> Ambito</span>
+                                <span class="graph-legend-item"><span style="width:10px; height:10px; border-radius:50%; background:#3b82f6; display:inline-block;"></span> Topic</span>
+                                <span class="graph-legend-item"><span style="width:7px; height:7px; border-radius:50%; background:#64748b; display:inline-block;"></span> Sub-topic</span>
+                                <span class="graph-legend-item"><span style="width:9px; height:9px; transform:rotate(45deg); background:#0ea5e9; display:inline-block;"></span> Source</span>
+                                <span class="graph-legend-item"><span style="width:14px; height:2px; background:#f59e0b; display:inline-block;"></span> [[Link]]</span>
+                            </div>
+                            <div class="graph-hud-controls">
+                                <button type="button" class="graph-hud-btn" id="graphZoomOutBtn" title="Zoom -"><i data-lucide="minus" class="icon-xs"></i></button>
+                                <button type="button" class="graph-hud-btn" id="graphFitBtn" title="Centra grafico">Fit</button>
+                                <button type="button" class="graph-hud-btn" id="graphZoomInBtn" title="Zoom +"><i data-lucide="plus" class="icon-xs"></i></button>
+                                <span class="graph-hud-sep"></span>
+                                <button type="button" class="graph-hud-btn" id="graphPhysicsToggleBtn" title="Attiva/Disattiva calamita fisica"><i data-lucide="magnet" class="icon-xs"></i> Fisica: Off</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -902,6 +948,7 @@
         let selectedFilterSourceStatuses = new Set();
 
         let graphNetwork = null;
+let graphPhysicsEnabled = false;
         const resolvedCoverCache = new Map();
         const pendingCoverResolves = new Map();
         const dirtyTabs = { topics: false, sources: false, categories: false, graph: false };
@@ -937,11 +984,74 @@
         document.getElementById('sourceTopicSearchInput').addEventListener('input', renderSourceTopicsSelector);
         document.getElementById('sourceYearFrom').addEventListener('input', () => { renderSources(); updateSourceClearBtnVisibility(); });
         document.getElementById('sourceYearTo').addEventListener('input', () => { renderSources(); updateSourceClearBtnVisibility(); });
+        function syncGraphPhysicsButton() {
+            const btn = document.getElementById('graphPhysicsToggleBtn');
+            if (!btn) return;
+            btn.classList.toggle('active', graphPhysicsEnabled);
+            btn.innerHTML = `<i data-lucide="magnet" class="icon-xs"></i> Fisica: ${graphPhysicsEnabled ? 'On' : 'Off'}`;
+            lucide.createIcons({ nodes: [btn] });
+        }
+
+        function clampGraphZoom(targetScale) {
+            return Math.min(2.4, Math.max(0.2, targetScale));
+        }
+
         document.getElementById('graphFieldFilter').addEventListener('change', () => renderGraph());
         document.getElementById('graphShowFields').addEventListener('change', () => renderGraph());
         document.getElementById('graphShowSubtopics').addEventListener('change', () => renderGraph());
         document.getElementById('graphShowSources').addEventListener('change', () => renderGraph());
-        document.getElementById('graphFitBtn').addEventListener('click', () => { if (graphNetwork) graphNetwork.fit({ animation: { duration: 350 } }); });
+        document.getElementById('graphFitBtn').addEventListener('click', () => { if (graphNetwork) graphNetwork.fit({ animation: { duration: 300 } }); });
+        document.getElementById('graphZoomInBtn').addEventListener('click', () => {
+            if (!graphNetwork) return;
+            graphNetwork.moveTo({ scale: clampGraphZoom(graphNetwork.getScale() * 1.25), animation: { duration: 180 } });
+        });
+        document.getElementById('graphZoomOutBtn').addEventListener('click', () => {
+            if (!graphNetwork) return;
+            graphNetwork.moveTo({ scale: clampGraphZoom(graphNetwork.getScale() * 0.8), animation: { duration: 180 } });
+        });
+        document.getElementById('graphPhysicsToggleBtn').addEventListener('click', () => {
+            if (!graphNetwork) return;
+            graphPhysicsEnabled = !graphPhysicsEnabled;
+            graphNetwork.setOptions({ physics: { enabled: graphPhysicsEnabled } });
+            syncGraphPhysicsButton();
+        });
+        document.getElementById('graphRelayoutBtn').addEventListener('click', () => {
+            if (!graphNetwork) return;
+            graphPhysicsEnabled = false;
+            syncGraphPhysicsButton();
+            graphNetwork.setOptions({ physics: { enabled: true } });
+            graphNetwork.once('stabilizationIterationsDone', () => {
+                if (graphNetwork && !graphPhysicsEnabled) {
+                    graphNetwork.setOptions({ physics: { enabled: false } });
+                    graphNetwork.fit({ animation: { duration: 250 } });
+                }
+            });
+            graphNetwork.stabilize(350);
+        });
+        document.getElementById('graphFullscreenBtn').addEventListener('click', () => {
+            const panel = document.getElementById('graphPanel');
+            const btn = document.getElementById('graphFullscreenBtn');
+            if (!panel || !btn) return;
+            const isFs = panel.classList.toggle('is-fullscreen');
+            btn.innerHTML = isFs
+                ? '<i data-lucide="minimize-2" class="icon-xs"></i> Riduci'
+                : '<i data-lucide="maximize-2" class="icon-xs"></i> Espandi';
+            lucide.createIcons({ nodes: [btn] });
+            setTimeout(() => {
+                if (graphNetwork) {
+                    graphNetwork.redraw();
+                    graphNetwork.fit({ animation: { duration: 200 } });
+                }
+            }, 60);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const panel = document.getElementById('graphPanel');
+                if (panel && panel.classList.contains('is-fullscreen')) {
+                    document.getElementById('graphFullscreenBtn')?.click();
+                }
+            }
+        });
         document.getElementById('graphSearchInput').addEventListener('change', (e) => {
             const val = e.target.value.trim().toLowerCase();
             if (!val || !graphNetwork) return;
@@ -1025,6 +1135,16 @@
             document.getElementById('mainAddSourceBtn').style.display = tab === 'sources' ? 'flex' : 'none';
             const layoutEl = document.querySelector('.layout');
             if (layoutEl) layoutEl.classList.toggle('graph-mode', tab === 'graph');
+            document.body.classList.toggle('graph-active', tab === 'graph');
+            document.querySelector('.container')?.classList.toggle('graph-mode', tab === 'graph');
+            if (tab !== 'graph') {
+                const gPanel = document.getElementById('graphPanel');
+                if (gPanel && gPanel.classList.contains('is-fullscreen')) {
+                    gPanel.classList.remove('is-fullscreen');
+                    const fsBtn = document.getElementById('graphFullscreenBtn');
+                    if (fsBtn) { fsBtn.innerHTML = '<i data-lucide="maximize-2" class="icon-xs"></i> Espandi'; lucide.createIcons({ nodes: [fsBtn] }); }
+                }
+            }
 
             if (tab === 'topics' && dirtyTabs.topics) {
                 dirtyTabs.topics = false;
@@ -1135,6 +1255,82 @@
         function getFieldColor(fieldName) {
             const f = metadata.fields.find(x => x && x.name === fieldName);
             return f ? f.color : '#94a3b8';
+        }
+
+        function hexToRgba(hex, alpha = 1) {
+            const clean = (hex || '').replace('#', '').trim();
+            if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+                const r = parseInt(clean[0] + clean[0], 16);
+                const g = parseInt(clean[1] + clean[1], 16);
+                const b = parseInt(clean[2] + clean[2], 16);
+                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+            if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+                const r = parseInt(clean.slice(0, 2), 16);
+                const g = parseInt(clean.slice(2, 4), 16);
+                const b = parseInt(clean.slice(4, 6), 16);
+                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+            return `rgba(148, 163, 184, ${alpha})`;
+        }
+
+        function buildFieldTagHtml(fieldName, isPrimary = false) {
+            const color = getFieldColor(fieldName);
+            const star = isPrimary ? `<i data-lucide="star" class="icon-xs" style="color:${color}; fill:${color};"></i>` : '';
+            return `<span class="tag tag-field ${isPrimary ? 'is-primary' : ''}" data-filter-type="field" data-filter-val="${escapeHtml(fieldName)}" style="background:${hexToRgba(color, isPrimary ? 0.16 : 0.1)}; border-color:${hexToRgba(color, isPrimary ? 0.55 : 0.32)};"><span class="tag-dot" style="background:${color};"></span>${star}${escapeHtml(fieldName)}</span>`;
+        }
+
+        function buildSectionTagHtml(sectionName, isPrimary = false) {
+            const sec = metadata.sections.find(s => s && s.name === sectionName);
+            const parents = sec && sec.parents ? sec.parents : [];
+            const mainColor = parents.length > 0 ? getFieldColor(parents[0]) : '#64748b';
+            const dots = parents.length > 0
+                ? `<span class="tag-dots-pair">${parents.slice(0, 3).map(p => `<span class="tag-dot" style="width:6px; height:6px; background:${getFieldColor(p)};"></span>`).join('')}</span>`
+                : `<span class="tag-dot" style="width:6px; height:6px; background:#94a3b8;"></span>`;
+            const star = isPrimary ? `<i data-lucide="star" class="icon-xs" style="color:${mainColor};"></i>` : '';
+            return `<span class="tag tag-section ${isPrimary ? 'is-primary' : ''}" data-filter-type="section" data-filter-val="${escapeHtml(sectionName)}" style="background:${hexToRgba(mainColor, 0.05)}; border-color:${hexToRgba(mainColor, 0.32)};">${dots}${star}${escapeHtml(sectionName)}</span>`;
+        }
+
+        function buildExpandableTagList(itemsHtml, maxVisible = 2, moreSuffix = '') {
+            if (!itemsHtml || itemsHtml.length === 0) return '';
+            if (itemsHtml.length <= maxVisible) return itemsHtml.join('');
+            const shown = itemsHtml.slice(0, maxVisible).join('');
+            const hidden = itemsHtml.slice(maxVisible).join('');
+            const diff = itemsHtml.length - maxVisible;
+            const moreText = moreSuffix ? `+${diff} ${moreSuffix}` : `+${diff}`;
+            return `${shown}<span class="tag-overflow-items" hidden>${hidden}</span><button type="button" class="tag tag-expand-btn" data-more="${escapeHtml(moreText)}" aria-expanded="false" title="Mostra tutti">${escapeHtml(moreText)}</button>`;
+        }
+
+        function buildScopeTagList(item, maxVisible = 2) {
+            const sortedFields = [...(item.fields || [])].sort((a, b) => (a === item.primaryField ? -1 : b === item.primaryField ? 1 : 0));
+            const sortedSections = [...(item.sections || [])].sort((a, b) => (a === item.primarySection ? -1 : b === item.primarySection ? 1 : 0));
+            const tags = [
+                ...sortedFields.map(f => buildFieldTagHtml(f, f === item.primaryField)),
+                ...sortedSections.map(s => buildSectionTagHtml(s, s === item.primarySection))
+            ];
+            return buildExpandableTagList(tags, maxVisible);
+        }
+
+        function attachTagExpanders(rootEl) {
+            if (!rootEl) return;
+            rootEl.querySelectorAll('.tag-expand-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const overflow = btn.previousElementSibling;
+                    if (!overflow || !overflow.classList.contains('tag-overflow-items')) return;
+                    const expanded = overflow.hasAttribute('hidden');
+                    if (expanded) {
+                        overflow.removeAttribute('hidden');
+                        btn.setAttribute('aria-expanded', 'true');
+                        btn.textContent = 'Mostra meno';
+                        lucide.createIcons({ nodes: [overflow] });
+                    } else {
+                        overflow.setAttribute('hidden', '');
+                        btn.setAttribute('aria-expanded', 'false');
+                        btn.textContent = btn.getAttribute('data-more') || '+';
+                    }
+                });
+            });
         }
 
         function getSectionSegmentedBorder(sectionName) {
@@ -3086,30 +3282,8 @@
 
             document.getElementById('detailTopicTitle').textContent = topic.title;
 
-            const sortedFields = [...(topic.fields || [])].sort((a, b) => {
-                if (a === topic.primaryField) return -1;
-                if (b === topic.primaryField) return 1;
-                return 0;
-            });
-            const fHtml = sortedFields.map(f => {
-                const isPrimary = f === topic.primaryField;
-                const starHTML = isPrimary ? '<i data-lucide="star" class="icon-xs" style="color:white; filter:drop-shadow(0 1px 1px rgba(0,0,0,0.5));"></i>' : '';
-                return `<span class="tag tag-field" data-filter-type="field" data-filter-val="${escapeHtml(f)}" style="background:${getFieldColor(f)}">${starHTML}${escapeHtml(f)}</span>`;
-            }).join('');
-
-            const sortedSections = [...(topic.sections || [])].sort((a, b) => {
-                if (a === topic.primarySection) return -1;
-                if (b === topic.primarySection) return 1;
-                return 0;
-            });
-            const sHtml = sortedSections.map(s => {
-                const isPrimary = s === topic.primarySection;
-                const starHTML = isPrimary ? '<i data-lucide="star" class="icon-xs"></i>' : '';
-                return `<span class="tag tag-section" data-filter-type="section" data-filter-val="${escapeHtml(s)}" style="${getSectionSegmentedBorder(s)}">${starHTML}${escapeHtml(s)}</span>`;
-            }).join('');
-
             const tagsEl = document.getElementById('detailTopicTags');
-            tagsEl.innerHTML = fHtml + sHtml;
+            tagsEl.innerHTML = buildScopeTagList(topic, 999);
             tagsEl.querySelectorAll('.tag[data-filter-type]').forEach(el => {
                 el.onclick = () => filterByTag(el.getAttribute('data-filter-type'), el.getAttribute('data-filter-val'), 'topics');
             });
@@ -3389,19 +3563,10 @@
                         ? `<div class="subtopic-count-badge"><i data-lucide="git-branch" style="width:11px; height:11px;"></i> ${childCount} sub-topic${childCount > 1 ? 's' : ''}</div>`
                         : '';
 
-                    const sortedFields = [...(t.fields || [])].sort((a, b) => (a === t.primaryField ? -1 : b === t.primaryField ? 1 : 0));
-                    const fTags = sortedFields.map(f => {
-                        const star = (f === t.primaryField) ? '<i data-lucide="star" class="icon-xs" style="color:white; filter:drop-shadow(0 1px 1px rgba(0,0,0,0.5));"></i>' : '';
-                        return `<span class="tag tag-field" data-filter-type="field" data-filter-val="${escapeHtml(f)}" style="background:${getFieldColor(f)}">${star}${escapeHtml(f)}</span>`;
-                    }).join('');
+                    const scopeTagsHtml = buildScopeTagList(t, 2);
 
-                    const sortedSections = [...(t.sections || [])].sort((a, b) => (a === t.primarySection ? -1 : b === t.primarySection ? 1 : 0));
-                    const sTags = sortedSections.map(s => {
-                        const star = (s === t.primarySection) ? '<i data-lucide="star" class="icon-xs"></i>' : '';
-                        return `<span class="tag tag-section" data-filter-type="section" data-filter-val="${escapeHtml(s)}" style="${getSectionSegmentedBorder(s)}">${star}${escapeHtml(s)}</span>`;
-                    }).join('');
-
-                    card.innerHTML = `<img loading="lazy" decoding="async" src="${escapeHtml(t.image || getFallbackTopicCover(t))}" class="topic-image"><div class="topic-content">${parentBadge}<h3 class="topic-title">${escapeHtml(t.title)}</h3>${childBadge}<div class="tags" style="pointer-events: auto;">${fTags}${sTags}</div></div>`;
+                    card.innerHTML = `<img loading="lazy" decoding="async" src="${escapeHtml(t.image || getFallbackTopicCover(t))}" class="topic-image"><div class="topic-content">${parentBadge}<h3 class="topic-title">${escapeHtml(t.title)}</h3>${childBadge}<div class="tags" style="pointer-events: auto;">${scopeTagsHtml}</div></div>`;
+                    attachTagExpanders(card);
                     card.querySelectorAll('.tag[data-filter-type]').forEach(tagEl => {
                         tagEl.onclick = (e) => {
                             e.stopPropagation();
@@ -3533,24 +3698,20 @@
                 }
 
                 items.forEach(s => {
-                    const sortedFields = [...(s.fields || [])].sort((a, b) => (a === s.primaryField ? -1 : b === s.primaryField ? 1 : 0));
-                    const fTags = sortedFields.map(f => {
-                        const star = (f === s.primaryField) ? '<i data-lucide="star" class="icon-xs" style="color:white; filter:drop-shadow(0 1px 1px rgba(0,0,0,0.5));"></i>' : '';
-                        return `<span class="tag tag-field" data-filter-type="field" data-filter-val="${escapeHtml(f)}" style="background:${getFieldColor(f)}">${star}${escapeHtml(f)}</span>`;
-                    }).join('');
-
-                    const sortedSections = [...(s.sections || [])].sort((a, b) => (a === s.primarySection ? -1 : b === s.primarySection ? 1 : 0));
-                    const sTags = sortedSections.map(sec => {
-                        const star = (sec === s.primarySection) ? '<i data-lucide="star" class="icon-xs"></i>' : '';
-                        return `<span class="tag tag-section" data-filter-type="section" data-filter-val="${escapeHtml(sec)}" style="${getSectionSegmentedBorder(sec)}">${star}${escapeHtml(sec)}</span>`;
-                    }).join('');
-
-                    const topicsTags = (s.topicIds || []).map(tid => {
+                    const scopeTagsHtml = buildScopeTagList(s, 2);
+                    const linkedTopicChips = (s.topicIds || []).map(tid => {
                         const t = topics.find(x => x.id === tid);
                         if (!t) return '';
-                        const icon = t.parentId ? 'corner-down-right' : 'library';
-                        return `<span class="tag tag-source-link" data-topic-id="${escapeHtml(t.id)}"><i data-lucide="${icon}" class="icon-xs"></i> ${escapeHtml(t.title)}</span>`;
-                    }).join('');
+                        const parent = t.parentId ? topics.find(p => p.id === t.parentId) : null;
+                        const pf = t.primaryField || (t.fields && t.fields.length > 0 ? t.fields[0] : null);
+                        const dotColor = pf ? getFieldColor(pf) : '#2563eb';
+                        const parentPrefix = parent ? `<span class="source-topic-parent">${escapeHtml(parent.title)} ›</span>` : '';
+                        return `<span class="source-topic-chip" data-topic-id="${escapeHtml(t.id)}" title="Apri argomento: ${escapeHtml(getTopicPathLabel(t))}"><span class="tag-dot" style="background:${dotColor};"></span>${parentPrefix}<span>${escapeHtml(t.title)}</span></span>`;
+                    }).filter(Boolean);
+
+                    const linkedTopicsRow = linkedTopicChips.length > 0
+                        ? `<div class="source-topics-row"><span class="source-topics-label"><i data-lucide="book-open" class="icon-xs"></i> Argomenti</span>${buildExpandableTagList(linkedTopicChips, 2, 'altri')}</div>`
+                        : '';
 
                     const coverInfo = getSourceCoverInfo(s);
                     const yearNum = extractYearFromAny(s.year);
@@ -3565,10 +3726,11 @@
                             <h4>${escapeHtml(s.title)}</h4>
                             ${s.author ? `<p>by ${escapeHtml(s.author)}</p>` : ''}
                             <div class="tags" style="pointer-events: auto;">
-                                <span class="tag tag-field" data-filter-type="type" data-filter-val="${escapeHtml(s.type)}" style="background:var(--text-muted); color:white; border:none;">${escapeHtml(s.type)}</span>
+                                <span class="tag tag-type" data-filter-type="type" data-filter-val="${escapeHtml(s.type)}">${escapeHtml(s.type)}</span>
                                 <span class="tag tag-status" data-filter-type="status" data-filter-val="${escapeHtml(s.status || 'To Read')}">${escapeHtml(s.status || 'To Read')}</span>
-                                ${yearTag}${fTags}${sTags}${topicsTags}
+                                ${yearTag}${scopeTagsHtml}
                             </div>
+                            ${linkedTopicsRow}
                             ${buildSourceProgressHtml(s, false)}
                         </div>
                         <div class="source-meta">
@@ -3580,6 +3742,7 @@
                     img.onerror = () => { img.src = getFallbackImageUrl(s.title); img.classList.remove('is-favicon'); };
                     resolveOpenLibraryCoverForSource(s, img);
                     attachSourceProgressHandlers(card, s);
+                    attachTagExpanders(card);
 
                     const yearTagEl = card.querySelector('.tag-year[data-year]');
                     if (yearTagEl) {
@@ -3601,7 +3764,7 @@
                             filterByTag(tagEl.getAttribute('data-filter-type'), tagEl.getAttribute('data-filter-val'), 'sources');
                         };
                     });
-                    card.querySelectorAll('.tag-source-link[data-topic-id]').forEach(tagEl => {
+                    card.querySelectorAll('.source-topic-chip[data-topic-id]').forEach(tagEl => {
                         tagEl.onclick = (e) => {
                             e.stopPropagation();
                             const t = topics.find(x => x.id === tagEl.getAttribute('data-topic-id'));
@@ -3680,7 +3843,9 @@
                         label: fname,
                         title: `Field: ${fname} (double-click to filter)`,
                         shape: 'box',
-                        margin: { top: 8, bottom: 8, left: 12, right: 12 },
+                        shapeProperties: { borderRadius: 10 },
+                        margin: { top: 8, bottom: 8, left: 13, right: 13 },
+                        shadow: { enabled: true, size: 6, x: 0, y: 2, color: 'rgba(15, 23, 42, 0.12)' },
                         color: {
                             background: color,
                             border: color,
@@ -3705,21 +3870,29 @@
                 if (parent) tooltipLines.push(`Sub-topic of: ${parent.title}`);
                 if (primaryField) tooltipLines.push(`Field: ${primaryField}`);
                 if (childCount > 0) tooltipLines.push(`Sub-topics: ${childCount}`);
-                tooltipLines.push('Double-click to open');
+                tooltipLines.push('Trascina per spostare • Doppio click per aprire');
 
                 addNode({
                     id: tid,
                     label: t.title,
                     title: tooltipLines.join('\n'),
                     shape: 'dot',
-                    size: isSubtopic ? 12 : (childCount > 0 ? 24 : 18),
+                    size: isSubtopic ? 12 : (childCount > 0 ? 22 : 17),
+                    shadow: { enabled: true, size: 5, x: 0, y: 2, color: 'rgba(15, 23, 42, 0.10)' },
                     color: {
                         background: color,
-                        border: isSubtopic ? '#ffffff' : '#e2e8f0',
+                        border: isSubtopic ? '#ffffff' : '#f1f5f9',
                         highlight: { background: color, border: '#2563eb' },
-                        hover: { background: color, border: '#93c5fd' }
+                        hover: { background: color, border: '#60a5fa' }
                     },
-                    font: { size: isSubtopic ? 12 : 14, face: 'Inter', color: '#0f172a', bold: !isSubtopic },
+                    font: {
+                        size: isSubtopic ? 12 : 14,
+                        face: 'Inter',
+                        color: '#0f172a',
+                        bold: !isSubtopic,
+                        background: 'rgba(255,255,255,0.78)',
+                        strokeWidth: 0
+                    },
                     borderWidth: isSubtopic ? 2 : 3
                 });
 
@@ -3816,28 +3989,57 @@
             }
 
             try {
+                graphPhysicsEnabled = false;
+                syncGraphPhysicsButton();
+
                 const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
                 const options = {
+                    layout: { improvedLayout: true, randomSeed: 42 },
                     physics: {
+                        enabled: true,
                         solver: 'barnesHut',
                         barnesHut: {
-                            gravitationalConstant: -2400,
-                            centralGravity: 0.35,
-                            springLength: 115,
-                            springConstant: 0.045,
-                            damping: 0.16,
-                            avoidOverlap: 0.35
+                            gravitationalConstant: -4200,
+                            centralGravity: 0.12,
+                            springLength: 145,
+                            springConstant: 0.035,
+                            damping: 0.45,
+                            avoidOverlap: 0.85
                         },
-                        stabilization: { enabled: true, iterations: 140, updateInterval: 25, fit: true }
+                        maxVelocity: 35,
+                        minVelocity: 0.75,
+                        stabilization: { enabled: true, iterations: 450, updateInterval: 40, fit: true }
                     },
-                    interaction: { hover: true, tooltipDelay: 160, zoomView: true, dragNodes: true, dragView: true },
-                    edges: { smooth: { type: 'continuous' } }
+                    interaction: {
+                        hover: true,
+                        tooltipDelay: 180,
+                        zoomView: true,
+                        zoomSpeed: 0.22,
+                        dragNodes: true,
+                        dragView: true,
+                        selectConnectedEdges: true,
+                        hoverConnectedEdges: true
+                    },
+                    edges: { smooth: { type: 'continuous', roundness: 0.18 } }
                 };
 
                 graphNetwork = new vis.Network(container, data, options);
 
-                graphNetwork.once('stabilizationIterationsDone', () => {
-                    if (graphNetwork) graphNetwork.fit({ animation: { duration: 300 } });
+                const freezeInitialLayout = () => {
+                    if (!graphNetwork) return;
+                    if (!graphPhysicsEnabled) {
+                        graphNetwork.setOptions({ physics: { enabled: false } });
+                    }
+                    graphNetwork.fit({ animation: { duration: 250 } });
+                };
+
+                graphNetwork.once('stabilizationIterationsDone', freezeInitialLayout);
+                graphNetwork.once('stabilized', freezeInitialLayout);
+
+                graphNetwork.on('zoom', (params) => {
+                    if (!graphNetwork) return;
+                    if (params.scale < 0.2) graphNetwork.moveTo({ scale: 0.2 });
+                    else if (params.scale > 2.4) graphNetwork.moveTo({ scale: 2.4 });
                 });
 
                 graphNetwork.on("doubleClick", function(params) {
