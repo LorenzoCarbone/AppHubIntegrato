@@ -64,6 +64,8 @@
 
         /* LAYOUT & SIDEBAR */
         .layout { display: grid; grid-template-columns: 280px 1fr; gap: 2.5rem; align-items: start; }
+        .layout.graph-mode { grid-template-columns: 1fr; }
+        .layout.graph-mode .sidebar { display: none; }
         .sidebar { display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 2rem; z-index: 10; max-height: calc(100vh - 4rem); overflow-y: auto; padding-right: 0.5rem;}
         .sidebar::-webkit-scrollbar { width: 4px; }
         .sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
@@ -95,7 +97,10 @@
         .tag-field { color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.15); border: 1px solid rgba(0,0,0,0.1); }
         .tag-section { color: var(--text-main); } 
         .tag-status { background-color: var(--status-bg); color: var(--status-text); border: 1px solid #bbf7d0;}
+        .tag-year { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
         .tag-source-link { background: var(--bg); color: var(--text-main); border: 1px solid var(--border); }
+        .graph-panel { height: calc(100vh - 13rem); min-height: 540px; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+        #graph-network-container { flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; position: relative; background: #fafcff; outline: none; }
         
         /* GRIDS & CARDS */
         .topics-container { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -317,6 +322,13 @@
                             <div class="checkbox-list" id="source-sections-filter-list"></div>
                         </div>
                         <div class="filter-group">
+                            <h3>Year (Da – A)</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                                <input type="number" id="sourceYearFrom" placeholder="Da (es. 2020)" min="1000" max="2100" style="width:100%; padding:0.45rem 0.6rem; border:1px solid var(--border); border-radius:8px; font-size:0.82rem; background:var(--bg);">
+                                <input type="number" id="sourceYearTo" placeholder="A (es. 2026)" min="1000" max="2100" style="width:100%; padding:0.45rem 0.6rem; border:1px solid var(--border); border-radius:8px; font-size:0.82rem; background:var(--bg);">
+                            </div>
+                        </div>
+                        <div class="filter-group">
                             <h3>Reading Status</h3>
                             <div class="checkbox-list" id="source-status-filters"></div>
                         </div>
@@ -372,7 +384,9 @@
                         <select id="sourceSortBy">
                             <option value="title-asc">Sort: A-Z</option>
                             <option value="title-desc">Sort: Z-A</option>
-                            <option value="newest">Sort: Newest First</option>
+                            <option value="year-desc">Sort: Year (Newest)</option>
+                            <option value="year-asc">Sort: Year (Oldest)</option>
+                            <option value="newest">Sort: Added Newest</option>
                         </select>
                     </div>
                     <div class="sources-list" id="sourcesContainer"></div>
@@ -404,23 +418,32 @@
 
                 <!-- GRAPH VIEW SECTION -->
                 <div class="view-section" id="view-graph">
-                    <div class="panel" style="height: calc(100vh - 10rem); padding: 0; overflow: hidden; display: flex; flex-direction: column;">
-                        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); flex-wrap: wrap; gap: 1rem;">
+                    <div class="panel graph-panel">
+                        <div style="padding: 1.15rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); flex-wrap: wrap; gap: 0.85rem;">
                             <div>
                                 <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text-main);">Knowledge Graph</h3>
-                                <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Double-click a node to open. Link notes using <code>[[Topic Title]]</code>. Sub-topics automatically link to parents.</div>
+                                <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem;">Double-click a node to open. Link notes with <code>[[Topic Title]]</code>; toggle Fields to see topic clusters.</div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                                <select id="graphFieldFilter" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                <input type="text" id="graphSearchInput" list="graphNodesDatalist" placeholder="Find node..." style="width: 170px; padding: 0.4rem 0.75rem; font-size: 0.84rem; border-radius: var(--radius-md);">
+                                <datalist id="graphNodesDatalist"></datalist>
+                                <select id="graphFieldFilter" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.84rem;">
                                     <option value="">All Fields</option>
                                 </select>
-                                <label class="checkbox-label" style="font-size: 0.85rem;">
-                                    <input type="checkbox" id="graphShowSubtopics" checked> Show Sub-topics
+                                <label class="checkbox-label" style="font-size: 0.84rem;">
+                                    <input type="checkbox" id="graphShowFields" checked> Fields
                                 </label>
-                                <button class="btn-secondary" onclick="renderGraph()"><i data-lucide="refresh-cw" class="icon-sm"></i> Refresh</button>
+                                <label class="checkbox-label" style="font-size: 0.84rem;">
+                                    <input type="checkbox" id="graphShowSubtopics" checked> Sub-topics
+                                </label>
+                                <label class="checkbox-label" style="font-size: 0.84rem;">
+                                    <input type="checkbox" id="graphShowSources"> Sources
+                                </label>
+                                <button class="btn-secondary" id="graphFitBtn" type="button" style="padding: 0.4rem 0.75rem; font-size: 0.84rem;"><i data-lucide="maximize-2" class="icon-xs"></i> Fit</button>
+                                <button class="btn-secondary" type="button" onclick="renderGraph()" style="padding: 0.4rem 0.75rem; font-size: 0.84rem;"><i data-lucide="refresh-cw" class="icon-xs"></i> Refresh</button>
                             </div>
                         </div>
-                        <div id="graph-network-container" style="flex-grow: 1; width: 100%; background: #fafcff; outline: none;"></div>
+                        <div id="graph-network-container"></div>
                     </div>
                 </div>
 
@@ -876,8 +899,24 @@
         document.getElementById('topicSearchInput').addEventListener('input', renderTopics);
         document.getElementById('sourceSearchInput').addEventListener('input', renderSources);
         document.getElementById('sourceTopicSearchInput').addEventListener('input', renderSourceTopicsSelector);
+        document.getElementById('sourceYearFrom').addEventListener('input', () => { renderSources(); updateSourceClearBtnVisibility(); });
+        document.getElementById('sourceYearTo').addEventListener('input', () => { renderSources(); updateSourceClearBtnVisibility(); });
         document.getElementById('graphFieldFilter').addEventListener('change', () => renderGraph());
+        document.getElementById('graphShowFields').addEventListener('change', () => renderGraph());
         document.getElementById('graphShowSubtopics').addEventListener('change', () => renderGraph());
+        document.getElementById('graphShowSources').addEventListener('change', () => renderGraph());
+        document.getElementById('graphFitBtn').addEventListener('click', () => { if (graphNetwork) graphNetwork.fit({ animation: { duration: 350 } }); });
+        document.getElementById('graphSearchInput').addEventListener('change', (e) => {
+            const val = e.target.value.trim().toLowerCase();
+            if (!val || !graphNetwork) return;
+            const matchTopic = topics.find(t => t.title.toLowerCase() === val);
+            const matchField = metadata.fields.find(f => f && f.name.toLowerCase() === val);
+            const targetId = matchTopic ? String(matchTopic.id) : (matchField ? `__field__:${matchField.name}` : null);
+            if (targetId && graphNetwork.body.nodes[targetId]) {
+                graphNetwork.selectNodes([targetId]);
+                graphNetwork.focus(targetId, { scale: 1.15, animation: { duration: 400 } });
+            }
+        });
 
         // Clear Filters (Topics)
         document.getElementById('clearFiltersBtn').addEventListener('click', () => {
@@ -887,12 +926,26 @@
             updateUI();
         });
 
+        function updateSourceClearBtnVisibility() {
+            const clearSrcBtn = document.getElementById('clearSourceFiltersBtn');
+            if (!clearSrcBtn) return;
+            const yFrom = (document.getElementById('sourceYearFrom')?.value || '').trim();
+            const yTo = (document.getElementById('sourceYearTo')?.value || '').trim();
+            if (selectedFilterSourceFields.size > 0 || selectedFilterSourceSections.size > 0 || selectedFilterSourceTypes.size > 0 || selectedFilterSourceStatuses.size > 0 || yFrom || yTo) {
+                clearSrcBtn.style.display = 'inline-flex';
+            } else {
+                clearSrcBtn.style.display = 'none';
+            }
+        }
+
         // Clear Filters (Sources)
         document.getElementById('clearSourceFiltersBtn').addEventListener('click', () => {
             selectedFilterSourceFields.clear();
             selectedFilterSourceSections.clear();
             selectedFilterSourceTypes.clear();
             selectedFilterSourceStatuses.clear();
+            document.getElementById('sourceYearFrom').value = '';
+            document.getElementById('sourceYearTo').value = '';
             updateUI();
         });
 
@@ -934,6 +987,8 @@
             document.getElementById('gridListControls').style.display = tab === 'topics' ? 'flex' : 'none';
             document.getElementById('mainAddTopicBtn').style.display = tab === 'topics' ? 'flex' : 'none';
             document.getElementById('mainAddSourceBtn').style.display = tab === 'sources' ? 'flex' : 'none';
+            const layoutEl = document.querySelector('.layout');
+            if (layoutEl) layoutEl.classList.toggle('graph-mode', tab === 'graph');
 
             if (tab === 'topics' && dirtyTabs.topics) {
                 dirtyTabs.topics = false;
@@ -949,7 +1004,7 @@
                 renderCategoryManagement();
             } else if (tab === 'graph') {
                 dirtyTabs.graph = false;
-                setTimeout(renderGraph, 60);
+                requestAnimationFrame(() => setTimeout(renderGraph, 40));
             }
         }
         document.getElementById('tab-topics').addEventListener('click', () => switchTab('topics'));
@@ -1686,12 +1741,7 @@
                 clearBtn.style.display = 'none';
             }
 
-            const clearSrcBtn = document.getElementById('clearSourceFiltersBtn');
-            if (selectedFilterSourceFields.size > 0 || selectedFilterSourceSections.size > 0 || selectedFilterSourceTypes.size > 0 || selectedFilterSourceStatuses.size > 0) {
-                clearSrcBtn.style.display = 'inline-flex';
-            } else {
-                clearSrcBtn.style.display = 'none';
-            }
+            updateSourceClearBtnVisibility();
 
             document.getElementById('statsText').innerHTML = `
                 <i data-lucide="library" class="icon-sm" style="vertical-align:text-bottom;"></i> Topics: <span style="color:var(--text-main); font-weight:700;">${topics.length}</span> &nbsp;&nbsp;|&nbsp;&nbsp;
@@ -2808,6 +2858,7 @@
             cont.innerHTML = '';
             specificSources.forEach(s => {
                 const author = s.author ? `by ${escapeHtml(s.author)}` : '';
+                const yearBadge = s.year ? `<span class="tag tag-year" style="font-size:0.72rem; padding:0.15rem 0.5rem; margin-top:0.25rem; cursor:default;"><i data-lucide="calendar" class="icon-xs"></i> ${escapeHtml(s.year)}</span>` : '';
                 const link = s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-size:0.875rem; font-weight:600;" onclick="event.stopPropagation();"><i data-lucide="external-link" class="icon-xs"></i> Open</a>` : '';
                 const coverInfo = getSourceCoverInfo(s);
                 const card = document.createElement('div');
@@ -2817,7 +2868,8 @@
                     <img src="${escapeHtml(coverInfo.url)}" class="source-cover-thumb ${coverInfo.isFavicon ? 'is-favicon' : ''}" style="width: 44px; height: ${coverInfo.isFavicon ? '44px' : '60px'};">
                     <div class="source-info">
                         <h4 style="font-size:0.95rem; margin-bottom:0.15rem;">${escapeHtml(s.title)}</h4>
-                        <p style="font-size:0.8rem;">${author}${s.year ? ` (${escapeHtml(s.year)})` : ''}</p>
+                        ${author ? `<p style="font-size:0.8rem;">${author}</p>` : ''}
+                        ${yearBadge}
                     </div>
                     <div class="source-meta">
                         ${link}
@@ -2971,6 +3023,16 @@
             return [...arr].sort((a, b) => {
                 if (sortBy === 'title-asc') return (a.title || '').localeCompare(b.title || '');
                 if (sortBy === 'title-desc') return (b.title || '').localeCompare(a.title || '');
+                if (sortBy === 'year-desc') {
+                    const ya = parseInt(extractYearFromAny(a.year), 10) || -1;
+                    const yb = parseInt(extractYearFromAny(b.year), 10) || -1;
+                    return yb - ya;
+                }
+                if (sortBy === 'year-asc') {
+                    const ya = parseInt(extractYearFromAny(a.year), 10) || 9999;
+                    const yb = parseInt(extractYearFromAny(b.year), 10) || 9999;
+                    return ya - yb;
+                }
                 if (sortBy === 'newest') return parseInt(b.id || 0) - parseInt(a.id || 0);
                 if (sortBy === 'oldest') return parseInt(a.id || 0) - parseInt(b.id || 0);
                 return 0;
@@ -3138,14 +3200,19 @@
         function renderSources() {
             const cont = document.getElementById('sourcesContainer'); cont.innerHTML = '';
             const term = document.getElementById('sourceSearchInput').value.toLowerCase();
+            const yearFrom = parseInt(document.getElementById('sourceYearFrom')?.value || '', 10);
+            const yearTo = parseInt(document.getElementById('sourceYearTo')?.value || '', 10);
 
             let filtered = sources.filter(s => {
-                const matchTerm = !term || s.title.toLowerCase().includes(term) || (s.author && s.author.toLowerCase().includes(term)) || (s.url && s.url.toLowerCase().includes(term));
+                const matchTerm = !term || s.title.toLowerCase().includes(term) || (s.author && s.author.toLowerCase().includes(term)) || (s.url && s.url.toLowerCase().includes(term)) || (s.year && String(s.year).includes(term));
                 const matchType = selectedFilterSourceTypes.size === 0 || selectedFilterSourceTypes.has(s.type);
                 const matchStatus = selectedFilterSourceStatuses.size === 0 || selectedFilterSourceStatuses.has(s.status || 'To Read');
                 const matchField = selectedFilterSourceFields.size === 0 || (s.fields || []).some(f => selectedFilterSourceFields.has(f));
                 const matchSection = selectedFilterSourceSections.size === 0 || (s.sections || []).some(sec => selectedFilterSourceSections.has(sec));
-                return matchTerm && matchType && matchStatus && matchField && matchSection;
+                const srcYear = parseInt(extractYearFromAny(s.year), 10);
+                const matchYearFrom = isNaN(yearFrom) || (!isNaN(srcYear) && srcYear >= yearFrom);
+                const matchYearTo = isNaN(yearTo) || (!isNaN(srcYear) && srcYear <= yearTo);
+                return matchTerm && matchType && matchStatus && matchField && matchSection && matchYearFrom && matchYearTo;
             });
 
             if (filtered.length === 0) { cont.innerHTML = '<p style="color: var(--text-muted); font-weight: 500;">No sources found.</p>'; return; }
@@ -3201,17 +3268,21 @@
                     }).join('');
 
                     const coverInfo = getSourceCoverInfo(s);
+                    const yearNum = extractYearFromAny(s.year);
+                    const yearTag = s.year
+                        ? `<span class="tag tag-year" data-year="${escapeHtml(yearNum || s.year)}" title="Filter by year ${escapeHtml(s.year)}"><i data-lucide="calendar" class="icon-xs"></i> ${escapeHtml(s.year)}</span>`
+                        : '';
                     const card = document.createElement('div');
                     card.className = 'source-card';
                     card.innerHTML = `
                         <img loading="lazy" decoding="async" src="${escapeHtml(coverInfo.url)}" class="source-cover-thumb ${coverInfo.isFavicon ? 'is-favicon' : ''}">
                         <div class="source-info">
                             <h4>${escapeHtml(s.title)}</h4>
-                            <p>${s.author ? `by ${escapeHtml(s.author)}` : ''} ${s.year ? `(${escapeHtml(s.year)})` : ''}</p>
+                            ${s.author ? `<p>by ${escapeHtml(s.author)}</p>` : ''}
                             <div class="tags" style="pointer-events: auto;">
                                 <span class="tag tag-field" data-filter-type="type" data-filter-val="${escapeHtml(s.type)}" style="background:var(--text-muted); color:white; border:none;">${escapeHtml(s.type)}</span>
                                 <span class="tag tag-status" data-filter-type="status" data-filter-val="${escapeHtml(s.status || 'To Read')}">${escapeHtml(s.status || 'To Read')}</span>
-                                ${fTags}${sTags}${topicsTags}
+                                ${yearTag}${fTags}${sTags}${topicsTags}
                             </div>
                         </div>
                         <div class="source-meta">
@@ -3222,6 +3293,20 @@
                     const img = card.querySelector('img');
                     img.onerror = () => { img.src = getFallbackImageUrl(s.title); img.classList.remove('is-favicon'); };
                     resolveOpenLibraryCoverForSource(s, img);
+
+                    const yearTagEl = card.querySelector('.tag-year[data-year]');
+                    if (yearTagEl) {
+                        yearTagEl.onclick = (e) => {
+                            e.stopPropagation();
+                            const y = yearTagEl.getAttribute('data-year');
+                            if (/^\d{4}$/.test(y)) {
+                                document.getElementById('sourceYearFrom').value = y;
+                                document.getElementById('sourceYearTo').value = y;
+                                updateSourceClearBtnVisibility();
+                                renderSources();
+                            }
+                        };
+                    }
 
                     card.querySelectorAll('.tag[data-filter-type]').forEach(tagEl => {
                         tagEl.onclick = (e) => {
@@ -3247,7 +3332,11 @@
 
         // --- GRAPH VIEW (VIS-NETWORK) ---
         function renderGraph() {
+            const container = document.getElementById('graph-network-container');
+            if (!container) return;
+
             if (typeof vis === 'undefined') {
+                container.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--text-muted); font-weight:500;"><span class="spinner" style="border-top-color:var(--primary); margin-right:0.6rem;"></span> Loading Knowledge Graph...</div>';
                 setTimeout(() => { if (activeTab === 'graph') renderGraph(); }, 250);
                 return;
             }
@@ -3255,97 +3344,240 @@
                 graphNetwork.destroy();
                 graphNetwork = null;
             }
+            container.innerHTML = '';
 
-            const container = document.getElementById('graph-network-container');
             const fieldFilter = document.getElementById('graphFieldFilter')?.value || '';
+            const showFields = document.getElementById('graphShowFields')?.checked ?? true;
             const showSubtopics = document.getElementById('graphShowSubtopics')?.checked ?? true;
+            const showSources = document.getElementById('graphShowSources')?.checked ?? false;
 
             const visibleTopics = topics.filter(t => {
+                if (!t || !t.id) return false;
                 if (!showSubtopics && t.parentId) return false;
                 if (fieldFilter && !(t.fields || []).includes(fieldFilter)) return false;
                 return true;
             });
-            const visibleIds = new Set(visibleTopics.map(t => t.id));
 
+            if (visibleTopics.length === 0) {
+                container.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--text-muted); font-weight:500;">No topics match the current graph filter.</div>';
+                return;
+            }
+
+            const visibleIds = new Set(visibleTopics.map(t => String(t.id)));
+            const seenNodeIds = new Set();
             const nodes = [];
             const edges = [];
             const titleToId = {};
-            visibleTopics.forEach(t => { titleToId[t.title.toLowerCase().trim()] = t.id; });
+
+            const addNode = (nodeObj) => {
+                const nid = String(nodeObj.id);
+                if (seenNodeIds.has(nid)) return;
+                seenNodeIds.add(nid);
+                nodes.push({ ...nodeObj, id: nid });
+            };
+
+            visibleTopics.forEach(t => { titleToId[(t.title || '').toLowerCase().trim()] = String(t.id); });
+
+            // Optional Field Hub nodes (organizes disconnected topics into clear clusters)
+            if (showFields) {
+                const activeFields = new Set();
+                visibleTopics.forEach(t => {
+                    (t.fields || []).forEach(f => {
+                        if (!fieldFilter || f === fieldFilter) activeFields.add(f);
+                    });
+                });
+                activeFields.forEach(fname => {
+                    const color = getFieldColor(fname);
+                    addNode({
+                        id: `__field__:${fname}`,
+                        label: fname,
+                        title: `Field: ${fname} (double-click to filter)`,
+                        shape: 'box',
+                        margin: { top: 8, bottom: 8, left: 12, right: 12 },
+                        color: {
+                            background: color,
+                            border: color,
+                            highlight: { background: color, border: '#0f172a' },
+                            hover: { background: color, border: '#0f172a' }
+                        },
+                        font: { size: 15, face: 'Inter', color: '#ffffff', bold: true },
+                        borderWidth: 2,
+                        mass: 3
+                    });
+                });
+            }
 
             visibleTopics.forEach(t => {
+                const tid = String(t.id);
                 const isSubtopic = !!t.parentId;
                 const primaryField = t.primaryField || (t.fields && t.fields.length > 0 ? t.fields[0] : null);
                 const color = primaryField ? getFieldColor(primaryField) : '#94a3b8';
-                const parent = isSubtopic ? topics.find(p => p.id === t.parentId) : null;
-                const tooltip = parent
-                    ? `${t.title}\nSub-topic of: ${parent.title}`
-                    : `${t.title}${primaryField ? `\nField: ${primaryField}` : ''}`;
+                const parent = isSubtopic ? topics.find(p => String(p.id) === String(t.parentId)) : null;
+                const childCount = getTopicChildren(t.id).length;
+                const tooltipLines = [t.title];
+                if (parent) tooltipLines.push(`Sub-topic of: ${parent.title}`);
+                if (primaryField) tooltipLines.push(`Field: ${primaryField}`);
+                if (childCount > 0) tooltipLines.push(`Sub-topics: ${childCount}`);
+                tooltipLines.push('Double-click to open');
 
-                nodes.push({
-                    id: t.id,
+                addNode({
+                    id: tid,
                     label: t.title,
-                    title: tooltip,
+                    title: tooltipLines.join('\n'),
                     shape: 'dot',
-                    size: isSubtopic ? 13 : 24,
+                    size: isSubtopic ? 12 : (childCount > 0 ? 24 : 18),
                     color: {
                         background: color,
                         border: isSubtopic ? '#ffffff' : '#e2e8f0',
                         highlight: { background: color, border: '#2563eb' },
                         hover: { background: color, border: '#93c5fd' }
                     },
-                    font: { size: isSubtopic ? 12 : 16, face: 'Inter', color: '#0f172a', bold: !isSubtopic },
+                    font: { size: isSubtopic ? 12 : 14, face: 'Inter', color: '#0f172a', bold: !isSubtopic },
                     borderWidth: isSubtopic ? 2 : 3
                 });
 
-                if (t.parentId && visibleIds.has(t.parentId)) {
-                    edges.push({
-                        from: t.parentId,
-                        to: t.id,
-                        color: { color: '#cbd5e1', highlight: '#2563eb' },
-                        dashes: true,
-                        arrows: 'to',
-                        width: 1.5
+                // Connect to Field Hub(s) for main topics (or orphan sub-topics whose parent isn't shown)
+                if (showFields && (!isSubtopic || !visibleIds.has(String(t.parentId)))) {
+                    const fieldsToLink = (t.fields || []).filter(f => !fieldFilter || f === fieldFilter);
+                    fieldsToLink.forEach(fname => {
+                        const isPrimary = fname === primaryField;
+                        edges.push({
+                            from: `__field__:${fname}`,
+                            to: tid,
+                            color: { color: isPrimary ? '#cbd5e1' : '#e2e8f0', highlight: getFieldColor(fname) },
+                            width: isPrimary ? 1.4 : 0.8,
+                            length: isPrimary ? 110 : 165
+                        });
                     });
                 }
 
+                // Parent -> Sub-topic edge
+                if (t.parentId && visibleIds.has(String(t.parentId))) {
+                    edges.push({
+                        from: String(t.parentId),
+                        to: tid,
+                        color: { color: '#94a3b8', highlight: '#2563eb' },
+                        dashes: true,
+                        arrows: 'to',
+                        width: 1.8,
+                        length: 95
+                    });
+                }
+
+                // [[Topic]] Note Link edges
                 if (t.notes) {
                     const regex = /\[\[([^\]]+)\]\]/g;
                     let match;
                     const linkedSet = new Set();
                     while ((match = regex.exec(t.notes)) !== null) {
                         const linkedTitle = match[1].toLowerCase().trim();
-                        if (titleToId[linkedTitle] && titleToId[linkedTitle] !== t.id && !linkedSet.has(titleToId[linkedTitle])) {
-                            linkedSet.add(titleToId[linkedTitle]);
+                        const targetId = titleToId[linkedTitle];
+                        if (targetId && targetId !== tid && !linkedSet.has(targetId)) {
+                            linkedSet.add(targetId);
                             edges.push({
-                                from: t.id,
-                                to: titleToId[linkedTitle],
-                                color: { color: '#94a3b8', highlight: '#f59e0b' },
+                                from: tid,
+                                to: targetId,
+                                color: { color: '#f59e0b', highlight: '#d97706' },
                                 arrows: 'to',
-                                width: 2
+                                width: 2.2
                             });
                         }
                     }
                 }
             });
 
-            const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
-            const options = {
-                physics: {
-                    barnesHut: { gravitationalConstant: -3000, centralGravity: 0.3, springLength: 150, springConstant: 0.04, damping: 0.09 },
-                    solver: 'barnesHut'
-                },
-                interaction: { hover: true, tooltipDelay: 180, zoomView: true },
-                edges: { smooth: { type: 'continuous' } }
-            };
+            // Optional Source nodes
+            if (showSources) {
+                sources.forEach(s => {
+                    const linkedTopics = (s.topicIds || []).map(String).filter(tid => visibleIds.has(tid));
+                    if (linkedTopics.length === 0) return;
+                    const sid = `__source__:${s.id}`;
+                    addNode({
+                        id: sid,
+                        label: s.title.length > 28 ? s.title.slice(0, 26) + '…' : s.title,
+                        title: `${s.title}${s.author ? `\nby ${s.author}` : ''}${s.year ? `\nYear: ${s.year}` : ''}\n(${s.type || 'Source'})`,
+                        shape: 'diamond',
+                        size: 12,
+                        color: {
+                            background: '#0ea5e9',
+                            border: '#ffffff',
+                            highlight: { background: '#0284c7', border: '#0f172a' }
+                        },
+                        font: { size: 11, face: 'Inter', color: '#475569' },
+                        borderWidth: 2
+                    });
+                    linkedTopics.forEach(tid => {
+                        edges.push({
+                            from: sid,
+                            to: tid,
+                            color: { color: '#bae6fd', highlight: '#0284c7' },
+                            dashes: [2, 4],
+                            width: 1.2
+                        });
+                    });
+                });
+            }
 
-            graphNetwork = new vis.Network(container, data, options);
+            // Populate graph search datalist
+            const dl = document.getElementById('graphNodesDatalist');
+            if (dl) {
+                const opts = [
+                    ...visibleTopics.map(t => `<option value="${escapeHtml(t.title)}">`),
+                    ...(showFields ? metadata.fields.filter(f => f && f.name).map(f => `<option value="${escapeHtml(f.name)}">`) : [])
+                ];
+                dl.innerHTML = opts.join('');
+            }
 
-            graphNetwork.on("doubleClick", function(params) {
-                if (params.nodes.length > 0) {
-                    const t = topics.find(x => x.id === params.nodes[0]);
-                    if (t) openTopicDetail(t);
-                }
-            });
+            try {
+                const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+                const options = {
+                    physics: {
+                        solver: 'barnesHut',
+                        barnesHut: {
+                            gravitationalConstant: -2400,
+                            centralGravity: 0.35,
+                            springLength: 115,
+                            springConstant: 0.045,
+                            damping: 0.16,
+                            avoidOverlap: 0.35
+                        },
+                        stabilization: { enabled: true, iterations: 140, updateInterval: 25, fit: true }
+                    },
+                    interaction: { hover: true, tooltipDelay: 160, zoomView: true, dragNodes: true, dragView: true },
+                    edges: { smooth: { type: 'continuous' } }
+                };
+
+                graphNetwork = new vis.Network(container, data, options);
+
+                graphNetwork.once('stabilizationIterationsDone', () => {
+                    if (graphNetwork) graphNetwork.fit({ animation: { duration: 300 } });
+                });
+
+                graphNetwork.on("doubleClick", function(params) {
+                    if (params.nodes.length > 0) {
+                        const clickedId = String(params.nodes[0]);
+                        if (clickedId.startsWith('__field__:')) {
+                            const fname = clickedId.slice('__field__:'.length);
+                            const sel = document.getElementById('graphFieldFilter');
+                            if (sel) {
+                                sel.value = sel.value === fname ? '' : fname;
+                                renderGraph();
+                            }
+                            return;
+                        }
+                        if (clickedId.startsWith('__source__:')) {
+                            const sid = clickedId.slice('__source__:'.length);
+                            editSource(sid);
+                            return;
+                        }
+                        const t = topics.find(x => String(x.id) === clickedId);
+                        if (t) openTopicDetail(t);
+                    }
+                });
+            } catch (err) {
+                console.error('Graph render error:', err);
+                container.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#ef4444; font-weight:500;">Graph error: ${escapeHtml(err.message)}</div>`;
+            }
         };
 
         // View Toggles (Grid/List)
