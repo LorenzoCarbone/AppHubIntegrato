@@ -876,8 +876,8 @@
         document.getElementById('topicSearchInput').addEventListener('input', renderTopics);
         document.getElementById('sourceSearchInput').addEventListener('input', renderSources);
         document.getElementById('sourceTopicSearchInput').addEventListener('input', renderSourceTopicsSelector);
-        document.getElementById('graphFieldFilter').addEventListener('change', renderGraph);
-        document.getElementById('graphShowSubtopics').addEventListener('change', renderGraph);
+        document.getElementById('graphFieldFilter').addEventListener('change', () => renderGraph());
+        document.getElementById('graphShowSubtopics').addEventListener('change', () => renderGraph());
 
         // Clear Filters (Topics)
         document.getElementById('clearFiltersBtn').addEventListener('click', () => {
@@ -3246,7 +3246,7 @@
         }
 
         // --- GRAPH VIEW (VIS-NETWORK) ---
-        window.renderGraph = function() {
+        function renderGraph() {
             if (typeof vis === 'undefined') {
                 setTimeout(() => { if (activeTab === 'graph') renderGraph(); }, 250);
                 return;
