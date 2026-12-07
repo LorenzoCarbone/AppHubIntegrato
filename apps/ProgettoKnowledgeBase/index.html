@@ -279,9 +279,30 @@
         .obsidian-tab-pill:hover { background: var(--surface); color: var(--text-main); }
         .obsidian-tab-pill.active { background: var(--primary); color: #fff; }
         .obsidian-dropdown-list { overflow-y: auto; max-height: 220px; }
+        .obsidian-autoswitch-note {
+            padding: 0.28rem 0.7rem; font-size: 0.71rem; font-weight: 600;
+            background: #eff6ff; color: #1d4ed8; border-bottom: 1px solid #bfdbfe;
+            display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0;
+        }
         .obsidian-dropdown-hint {
             padding: 0.35rem 0.65rem; font-size: 0.68rem; color: var(--text-muted);
             background: var(--bg); border-top: 1px solid var(--border); flex-shrink: 0;
+        }
+        .rich-notes-studio {
+            border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
+            display: flex; flex-direction: column; overflow: visible; position: relative;
+        }
+        .rich-notes-studio .module-md-toolbar { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+        .rich-notes-studio .obsidian-editor {
+            border: none !important; border-radius: 0 !important; box-shadow: none !important; min-height: 150px;
+        }
+        .rich-notes-studio .module-citations-bar { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+        .rich-notes-studio.is-fullscreen {
+            position: fixed !important; inset: 1rem !important; z-index: 3200 !important;
+            box-shadow: 0 25px 60px rgba(15, 23, 42, 0.28) !important; background: var(--surface) !important;
+        }
+        .rich-notes-studio.is-fullscreen .obsidian-editor {
+            flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important;
         }
         .autocomplete-item {
             padding: 0.55rem 0.85rem; cursor: pointer; font-size: 0.84rem; border-bottom: 1px solid var(--border);
@@ -945,16 +966,34 @@
                     <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; gap: 0.5rem; flex-wrap: wrap;">
                         <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 0.4rem;"><i data-lucide="file-text" class="icon-sm"></i> Notes &amp; Content</h3>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
-                            <button class="btn-secondary" id="topicInsertCiteBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.8rem; font-weight: 600;" title="Open citation picker ([[)"><i data-lucide="at-sign" class="icon-xs"></i> Cite</button>
+                            <span id="topicNotesWordCount" style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">0 words</span>
+                            <button class="btn-secondary" id="topicNotesFullscreenBtn" type="button" style="padding: 0.35rem 0.7rem; font-size: 0.8rem; font-weight: 600;" title="Expand notes studio"><i data-lucide="maximize-2" class="icon-xs"></i> Expand</button>
                             <button class="btn-primary" id="saveNotesBtn" style="padding: 0.4rem 0.85rem; font-size: 0.85rem; font-weight: 600;"><i data-lucide="save" class="icon-xs"></i> Save Notes</button>
                         </div>
                     </div>
-                    <!-- Live WYSIWYG Obsidian-style Editor -->
-                    <div id="detailTopicNotesWrapper" style="position: relative;">
-                        <div id="detailTopicNotesEditor" class="obsidian-editor" contenteditable="true" data-placeholder="Write notes freely... Type [[ to cite Topics, @Sources, #Fields, %Modules or >Pages inline."></div>
-                        <div id="topicAutocomplete" class="autocomplete-dropdown"></div>
-                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.45rem;">Smart citations: type <code>[[</code> for all items, or filter directly with <code>[[Topic]]</code>, <code>[[@Source]]</code>, <code>[[#Field]]</code>, <code>[[%Module]]</code>, <code>[[%Module &gt; Page]]</code>. Click any chip to open it.</p>
+                    <!-- Live WYSIWYG Obsidian-style Rich Notes Studio -->
+                    <div class="rich-notes-studio" id="topicNotesStudio">
+                        <div class="module-md-toolbar" id="topicEditorToolbar">
+                            <button type="button" class="module-md-btn" data-md-snippet="## ">H2</button>
+                            <button type="button" class="module-md-btn" data-md-snippet="### ">H3</button>
+                            <button type="button" class="module-md-btn" data-md-snippet="**text**"><strong>B</strong></button>
+                            <button type="button" class="module-md-btn" data-md-snippet="*text*"><em>I</em></button>
+                            <button type="button" class="module-md-btn" data-md-snippet="- ">List</button>
+                            <button type="button" class="module-md-btn" data-md-snippet="> ">Quote</button>
+                            <span style="width:1px; height:16px; background:var(--border); margin:0 2px;"></span>
+                            <button type="button" class="module-md-btn" id="topicCiteTopicBtn" title="Cite Topic ([[)"><i data-lucide="link" class="icon-xs"></i> Topic</button>
+                            <button type="button" class="module-md-btn" id="topicCiteSourceBtn" title="Cite Source ([[@)"><i data-lucide="quote" class="icon-xs"></i> @Source</button>
+                            <button type="button" class="module-md-btn" id="topicCiteFieldBtn" title="Cite Field or Subsection ([[#)"><i data-lucide="tag" class="icon-xs"></i> #Field</button>
+                            <button type="button" class="module-md-btn" id="topicCiteModuleBtn" title="Cite Module or Page ([[%)"><i data-lucide="layers" class="icon-xs"></i> %Module</button>
+                            <button type="button" class="module-md-btn" id="topicInsertOutlineBtn" title="Insert structured outline of sub-topics and sources"><i data-lucide="list-tree" class="icon-xs"></i> Outline</button>
+                        </div>
+                        <div id="detailTopicNotesWrapper" style="position: relative; flex:1; min-height:0; display:flex; flex-direction:column;">
+                            <div id="detailTopicNotesEditor" class="obsidian-editor" contenteditable="true" data-placeholder="Write notes freely... Type [[ to cite Topics, @Sources, #Fields, %Modules or >Pages inline."></div>
+                            <div id="topicAutocomplete" class="autocomplete-dropdown"></div>
+                        </div>
+                        <div class="module-citations-bar" id="topicPageCitationsBar" style="display:none;"></div>
                     </div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.45rem;">Smart citations: type <code>[[</code> for all items (use <code>← →</code> to switch tabs, <code>↑ ↓</code> to select), or click any chip to open it. Press <code>Ctrl+S</code> to save.</p>
                     <div id="detailTopicBacklinks" class="backlinks-box" style="display: none;"></div>
                 </div>
                 
@@ -1144,6 +1183,37 @@
                                 <input type="url" id="formSourceCover" placeholder="Auto-filled from book search or webpage og:image..." style="flex-grow: 1;">
                                 <button type="button" id="clearSourceCoverBtn" class="icon-btn danger" title="Clear Cover" style="padding: 0.55rem;"><i data-lucide="x" class="icon-xs"></i></button>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Reading Notes & Annotations (Live WYSIWYG Studio) -->
+                    <div class="form-group">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem; gap:0.5rem; flex-wrap:wrap;">
+                            <label class="input-label" style="margin:0; display:flex; align-items:center; gap:0.35rem;"><i data-lucide="file-text" class="icon-xs"></i> Reading Notes &amp; Highlights (Optional)</label>
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <span id="sourceNotesWordCount" style="font-size:0.74rem; color:var(--text-muted); font-weight:600;">0 words</span>
+                                <button type="button" class="btn-secondary" id="sourceNotesFullscreenBtn" style="padding:0.25rem 0.55rem; font-size:0.74rem;" title="Expand reading notes"><i data-lucide="maximize-2" class="icon-xs"></i> Expand</button>
+                            </div>
+                        </div>
+                        <div class="rich-notes-studio" id="sourceNotesStudio">
+                            <div class="module-md-toolbar" id="sourceEditorToolbar">
+                                <button type="button" class="module-md-btn" data-md-snippet="## ">H2</button>
+                                <button type="button" class="module-md-btn" data-md-snippet="### ">H3</button>
+                                <button type="button" class="module-md-btn" data-md-snippet="**text**"><strong>B</strong></button>
+                                <button type="button" class="module-md-btn" data-md-snippet="*text*"><em>I</em></button>
+                                <button type="button" class="module-md-btn" data-md-snippet="- ">List</button>
+                                <button type="button" class="module-md-btn" data-md-snippet="> ">Quote</button>
+                                <span style="width:1px; height:16px; background:var(--border); margin:0 2px;"></span>
+                                <button type="button" class="module-md-btn" id="sourceCiteTopicBtn" title="Cite Topic ([[)"><i data-lucide="link" class="icon-xs"></i> Topic</button>
+                                <button type="button" class="module-md-btn" id="sourceCiteSourceBtn" title="Cite Source ([[@)"><i data-lucide="quote" class="icon-xs"></i> @Source</button>
+                                <button type="button" class="module-md-btn" id="sourceCiteFieldBtn" title="Cite Field ([[#)"><i data-lucide="tag" class="icon-xs"></i> #Field</button>
+                                <button type="button" class="module-md-btn" id="sourceCiteModuleBtn" title="Cite Module/Page ([[%)"><i data-lucide="layers" class="icon-xs"></i> %Module</button>
+                            </div>
+                            <div style="position:relative; flex:1; min-height:0; display:flex; flex-direction:column;">
+                                <div id="formSourceNotesEditor" class="obsidian-editor" contenteditable="true" style="min-height:130px;" data-placeholder="Take notes, quotes, and key takeaways from this source... Type [[ to link Topics, #Fields, %Modules or other @Sources."></div>
+                                <div id="sourceAutocomplete" class="autocomplete-dropdown"></div>
+                            </div>
+                            <div class="module-citations-bar" id="sourcePageCitationsBar" style="display:none;"></div>
                         </div>
                     </div>
 
@@ -3785,11 +3855,17 @@
             sourceCategoryUI.renderChips();
             sourceCategoryUI.updatePrimaryDropdowns(prePF, prePS);
             renderSourceTopicsSelector();
+            if (typeof sourceNotesEditorEl !== 'undefined' && sourceNotesEditorEl) {
+                hydrateObsidianEditor('', sourceNotesEditorEl, { allowCreateMissingTopic: true });
+                sourceNotesStudioCtrl?.refreshMeta();
+                document.getElementById('sourceNotesStudio')?.classList.remove('is-fullscreen');
+            }
             sourceFormModal.classList.add('active');
         }
 
         document.getElementById('sourceForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const existingSrc = currentEditingId ? sources.find(x => x.id === currentEditingId) : null;
             const sData = {
                 id: currentEditingId || Date.now().toString(),
                 title: document.getElementById('formSourceTitle').value.trim(),
@@ -3800,6 +3876,7 @@
                 url: document.getElementById('formSourceUrl').value.trim(),
                 cover: document.getElementById('formSourceCover').value.trim(),
                 progress: readProgressFromForm(),
+                notes: (typeof sourceNotesEditorEl !== 'undefined' && sourceNotesEditorEl) ? serializeObsidianEditor(sourceNotesEditorEl) : (existingSrc?.notes || ''),
                 fields: Array.from(formSourceFields),
                 sections: Array.from(formSourceSections),
                 primaryField: document.getElementById('formSourcePrimaryField').value || null,
@@ -3981,6 +4058,7 @@
             rootEl.querySelectorAll('.smart-chip-link[data-source-id]').forEach(chip => {
                 chip.onclick = (e) => {
                     e.stopPropagation();
+                    topicDetailModal?.classList.remove('active');
                     if (modModal && modModal.classList.contains('active') && typeof closeModuleModal === 'function') closeModuleModal();
                     editSource(chip.getAttribute('data-source-id'));
                 };
@@ -4041,9 +4119,24 @@
 
         function attachObsidianAutocomplete(editorEl, dropdownEl, opts = {}) {
             if (!editorEl || !dropdownEl) return;
+            const TABS = [
+                ['all', 'All'],
+                ['topic', 'Topic'],
+                ['source', '@Source'],
+                ['field', '#Field'],
+                ['module', '%Module'],
+                ['page', 'Page']
+            ];
             let activeTrigger = null; // { node, startOffset, endOffset, rawQ }
             let selectedIdx = -1;
             let currentCategory = 'all';
+            let manualLock = false;
+            let lastSeenRawQ = '';
+
+            // Stop mousedown bubbling out of dropdown so replacing DOM inside renderDropdown never trips document outside-click close
+            dropdownEl.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+            });
 
             const insertChipNodeAtRange = (rawToken, delNode = null, startOffset = 0, endOffset = 0) => {
                 const chip = createChipNodeFromRaw(rawToken);
@@ -4081,6 +4174,7 @@
                 lucide.createIcons({ nodes: [chip] });
                 dropdownEl.style.display = 'none';
                 activeTrigger = null;
+                manualLock = false;
                 editorEl.focus();
 
                 if (typeof opts.onInsert === 'function') opts.onInsert(rawToken);
@@ -4209,34 +4303,56 @@
                 dropdownEl.style.left = `${Math.round(leftPx)}px`;
             };
 
-            const renderDropdown = (rawQ) => {
-                let effectiveCat = currentCategory;
-                let searchQuery = rawQ;
-                if (rawQ.startsWith('@')) { effectiveCat = 'source'; searchQuery = rawQ.slice(1); }
-                else if (rawQ.startsWith('#')) { effectiveCat = 'field'; searchQuery = rawQ.slice(1); }
-                else if (rawQ.startsWith('%')) {
-                    effectiveCat = rawQ.includes('>') ? 'page' : (currentCategory === 'page' ? 'page' : 'module');
-                    searchQuery = rawQ.slice(1).replace('>', ' ');
+            const renderDropdown = (rawQ, { allowAutoSwitch = true } = {}) => {
+                const qPrefix = rawQ && ['@', '#', '%'].includes(rawQ[0]) ? rawQ[0] : '';
+                if (!manualLock || rawQ !== lastSeenRawQ) {
+                    if (qPrefix === '@' && lastSeenRawQ[0] !== '@') { currentCategory = 'source'; manualLock = false; }
+                    else if (qPrefix === '#' && lastSeenRawQ[0] !== '#') { currentCategory = 'field'; manualLock = false; }
+                    else if (qPrefix === '%' && lastSeenRawQ[0] !== '%') { currentCategory = rawQ.includes('>') ? 'page' : 'module'; manualLock = false; }
+                    else if (qPrefix === '%' && rawQ.includes('>') && !manualLock) { currentCategory = 'page'; }
+                }
+                lastSeenRawQ = rawQ || '';
+
+                const cleanQuery = (qPrefix ? rawQ.slice(1) : (rawQ || '')).replace('>', ' ').trim();
+                let items = collectItems(currentCategory, cleanQuery);
+                let autoSwitchedLabel = '';
+
+                // Smart category auto-switch: if user is searching in a specific tab with 0 results, jump automatically to the matching section
+                if (allowAutoSwitch && cleanQuery.length > 0 && currentCategory !== 'all' && items.length === 0) {
+                    const candidates = ['topic', 'source', 'field', 'module', 'page'].filter(c => c !== currentCategory);
+                    let bestCat = null;
+                    let bestScore = -1;
+                    let bestItems = [];
+                    candidates.forEach(cat => {
+                        const found = collectItems(cat, cleanQuery);
+                        if (found.length > 0) {
+                            const startsMatch = found.some(it => it.label.toLowerCase().startsWith(cleanQuery.toLowerCase())) ? 100 : 0;
+                            const score = startsMatch + found.length;
+                            if (score > bestScore) {
+                                bestScore = score;
+                                bestCat = cat;
+                                bestItems = found;
+                            }
+                        }
+                    });
+                    if (bestCat) {
+                        currentCategory = bestCat;
+                        manualLock = false;
+                        items = bestItems;
+                        autoSwitchedLabel = (TABS.find(([id]) => id === bestCat) || ['', bestCat])[1];
+                    }
                 }
 
-                const items = collectItems(effectiveCat, searchQuery);
-                const tabs = [
-                    ['all', 'All'],
-                    ['topic', 'Topic'],
-                    ['source', '@Source'],
-                    ['field', '#Field'],
-                    ['module', '%Module'],
-                    ['page', 'Page']
-                ];
                 selectedIdx = items.length > 0 ? 0 : -1;
 
                 dropdownEl.innerHTML = `
                     <div class="obsidian-dropdown-tabs">
-                        ${tabs.map(([id, lbl]) => `<button type="button" class="obsidian-tab-pill ${effectiveCat === id ? 'active' : ''}" data-oc-tab="${id}">${lbl}</button>`).join('')}
+                        ${TABS.map(([id, lbl]) => `<button type="button" class="obsidian-tab-pill ${currentCategory === id ? 'active' : ''}" data-oc-tab="${id}">${lbl}</button>`).join('')}
                     </div>
+                    ${autoSwitchedLabel ? `<div class="obsidian-autoswitch-note"><i data-lucide="sparkles" class="icon-xs"></i> Auto-switched to <strong>${escapeHtml(autoSwitchedLabel)}</strong> for "${escapeHtml(cleanQuery)}"</div>` : ''}
                     <div class="obsidian-dropdown-list">
                         ${items.length === 0
-                            ? `<div style="padding:0.85rem 1rem; font-size:0.82rem; color:var(--text-muted); text-align:center;">No matches found.</div>`
+                            ? `<div style="padding:0.85rem 1rem; font-size:0.82rem; color:var(--text-muted); text-align:center;">No matches in ${escapeHtml((TABS.find(([id]) => id === currentCategory) || ['', 'All'])[1])}. Press ← → to check other tabs.</div>`
                             : items.map((item, i) => `
                                 <div class="autocomplete-item ${i === 0 ? 'selected' : ''}" data-index="${i}" data-token="${escapeHtml(item.token)}">
                                     <span class="ac-type-badge t-${item.kind}">${item.badge}</span>
@@ -4244,24 +4360,26 @@
                                     <span style="font-size:0.71rem; color:var(--text-muted); margin-left:auto; flex-shrink:0;">${escapeHtml(item.hint)}</span>
                                 </div>`).join('')}
                     </div>
-                    <div class="obsidian-dropdown-hint">Prefixes: <code>@</code> Source • <code>#</code> Field • <code>%</code> Module &gt; Page • ↑↓ Enter</div>
+                    <div class="obsidian-dropdown-hint"><code>←</code> <code>→</code> Section • <code>↑</code> <code>↓</code> Item • <code>Enter</code> Insert • Prefixes: <code>@</code> <code>#</code> <code>%</code></div>
                 `;
                 dropdownEl.style.display = 'flex';
+                lucide.createIcons({ nodes: [dropdownEl] });
                 positionDropdownNearCaret();
 
                 dropdownEl.querySelectorAll('.obsidian-tab-pill').forEach(btn => {
                     btn.onmousedown = (e) => {
                         e.preventDefault();
-                        currentCategory = btn.getAttribute('data-oc-tab');
-                        let nextQ = activeTrigger ? activeTrigger.rawQ : '';
-                        if (nextQ.startsWith('@') || nextQ.startsWith('#') || nextQ.startsWith('%')) nextQ = nextQ.slice(1);
-                        renderDropdown(nextQ);
+                        e.stopPropagation();
+                        currentCategory = btn.getAttribute('data-oc-tab') || 'all';
+                        manualLock = true;
+                        renderDropdown(activeTrigger ? activeTrigger.rawQ : '', { allowAutoSwitch: false });
                     };
                 });
 
                 dropdownEl.querySelectorAll('.autocomplete-item').forEach(el => {
                     el.onmousedown = (e) => {
                         e.preventDefault();
+                        e.stopPropagation();
                         const tok = el.getAttribute('data-token');
                         if (activeTrigger) {
                             insertChipNodeAtRange(tok, activeTrigger.node, activeTrigger.startOffset, activeTrigger.endOffset);
@@ -4276,7 +4394,7 @@
                 });
             };
 
-            const checkTriggerAtCaret = () => {
+            const checkTriggerAtCaret = (allowAutoSwitch = true) => {
                 const sel = window.getSelection();
                 if (!sel || sel.rangeCount === 0) return false;
                 const range = sel.getRangeAt(0);
@@ -4286,7 +4404,6 @@
                     const txtNode = range.startContainer;
                     const before = txtNode.nodeValue.slice(0, range.startOffset);
 
-                    // Auto-convert completed [[token]] immediately on typing closing bracket
                     const closedMatch = before.match(/\[\[([^\]]+)\]\]$/);
                     if (closedMatch) {
                         const tok = closedMatch[1].trim();
@@ -4305,12 +4422,14 @@
                             endOffset: range.startOffset,
                             rawQ: openMatch[1]
                         };
-                        renderDropdown(openMatch[1]);
+                        renderDropdown(openMatch[1], { allowAutoSwitch });
                         return true;
                     }
                 }
                 dropdownEl.style.display = 'none';
                 activeTrigger = null;
+                manualLock = false;
+                lastSeenRawQ = '';
                 return false;
             };
 
@@ -4333,8 +4452,9 @@
                 nr.collapse(true);
                 sel.removeAllRanges();
                 sel.addRange(nr);
+                manualLock = prefix !== '';
                 currentCategory = prefix === '@' ? 'source' : (prefix === '#' ? 'field' : (prefix === '%' ? 'module' : 'all'));
-                checkTriggerAtCaret();
+                checkTriggerAtCaret(false);
             };
 
             editorEl._insertPlainOrChipText = (snippet) => {
@@ -4377,7 +4497,7 @@
             };
 
             editorEl.addEventListener('input', () => {
-                checkTriggerAtCaret();
+                checkTriggerAtCaret(true);
                 if (typeof opts.onInput === 'function') opts.onInput();
             });
 
@@ -4390,7 +4510,21 @@
             editorEl.addEventListener('keydown', (e) => {
                 if (dropdownEl.style.display === 'flex') {
                     const items = dropdownEl.querySelectorAll('.autocomplete-item');
-                    if (e.key === 'ArrowDown' && items.length > 0) {
+                    if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        const curIdx = TABS.findIndex(([id]) => id === currentCategory);
+                        currentCategory = TABS[(curIdx + 1) % TABS.length][0];
+                        manualLock = true;
+                        renderDropdown(activeTrigger ? activeTrigger.rawQ : '', { allowAutoSwitch: false });
+                        return;
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        const curIdx = TABS.findIndex(([id]) => id === currentCategory);
+                        currentCategory = TABS[(curIdx - 1 + TABS.length) % TABS.length][0];
+                        manualLock = true;
+                        renderDropdown(activeTrigger ? activeTrigger.rawQ : '', { allowAutoSwitch: false });
+                        return;
+                    } else if (e.key === 'ArrowDown' && items.length > 0) {
                         e.preventDefault();
                         selectedIdx = (selectedIdx + 1) % items.length;
                         items.forEach((row, idx) => row.classList.toggle('selected', idx === selectedIdx));
@@ -4415,6 +4549,7 @@
                         e.preventDefault();
                         dropdownEl.style.display = 'none';
                         activeTrigger = null;
+                        manualLock = false;
                         return;
                     }
                 }
@@ -4428,13 +4563,149 @@
             });
         }
 
+        function updateCitationsBarForText(barEl, rawText) {
+            if (!barEl) return;
+            const seen = new Set();
+            const chips = [];
+            const regex = /\[\[([^\]]+)\]\]/g;
+            let m;
+            while ((m = regex.exec(rawText || '')) !== null) {
+                const key = m[1].split('|')[0].trim().toLowerCase();
+                if (seen.has(key)) continue;
+                seen.add(key);
+                chips.push(renderObsidianTokenHtml(m[1]));
+            }
+            if (chips.length === 0) {
+                barEl.style.display = 'none';
+                barEl.innerHTML = '';
+                return;
+            }
+            barEl.style.display = 'flex';
+            barEl.innerHTML = `<span style="font-weight:700; color:var(--text-muted); margin-right:0.2rem;"><i data-lucide="quote" class="icon-xs" style="vertical-align:text-bottom;"></i> Citations:</span>${chips.join('')}`;
+            bindObsidianChipClicks(barEl, { allowCreateMissingTopic: true });
+            lucide.createIcons({ nodes: [barEl] });
+        }
+
+        function insertSmartMarkdownSnippet(editorEl, snippet, onRefresh) {
+            if (!editorEl) return;
+            editorEl.focus();
+            const sel = window.getSelection();
+            const hasSel = sel && sel.rangeCount > 0 && editorEl.contains(sel.anchorNode) && !sel.isCollapsed;
+            const selectedText = hasSel ? sel.toString() : '';
+
+            if (snippet === '**text**') {
+                const rep = selectedText ? `**${selectedText}**` : '**bold**';
+                editorEl._insertPlainOrChipText?.(rep);
+            } else if (snippet === '*text*') {
+                const rep = selectedText ? `*${selectedText}*` : '*italic*';
+                editorEl._insertPlainOrChipText?.(rep);
+            } else {
+                editorEl._insertPlainOrChipText?.(snippet);
+            }
+            if (typeof onRefresh === 'function') onRefresh();
+        }
+
+        function mountRichNotesStudio(cfg) {
+            const { editorEl, dropdownEl, toolbarEl, wordCountEl, citationsBarEl, studioEl, fullscreenBtn, citeIds, outlineBtnId, outlineBuilderFn, excludeTopicIdFn, onSaveFn } = cfg;
+            if (!editorEl) return null;
+
+            const refreshMeta = () => {
+                const raw = serializeObsidianEditor(editorEl);
+                const trimmed = raw.trim();
+                const words = trimmed ? trimmed.split(/\s+/).length : 0;
+                if (wordCountEl) wordCountEl.textContent = words === 1 ? '1 word' : `${words} words`;
+                updateCitationsBarForText(citationsBarEl, raw);
+            };
+
+            attachObsidianAutocomplete(editorEl, dropdownEl, {
+                excludeTopicIdFn,
+                onInput: refreshMeta,
+                onInsert: refreshMeta,
+                onKeydown: (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && typeof onSaveFn === 'function') {
+                        e.preventDefault();
+                        onSaveFn();
+                        return true;
+                    }
+                    return false;
+                }
+            });
+
+            if (toolbarEl) {
+                toolbarEl.querySelectorAll('.module-md-btn[data-md-snippet]').forEach(btn => {
+                    btn.addEventListener('click', () => insertSmartMarkdownSnippet(editorEl, btn.getAttribute('data-md-snippet'), refreshMeta));
+                });
+            }
+            if (citeIds) {
+                document.getElementById(citeIds.topic)?.addEventListener('click', () => editorEl._openCitePicker(''));
+                document.getElementById(citeIds.source)?.addEventListener('click', () => editorEl._openCitePicker('@'));
+                document.getElementById(citeIds.field)?.addEventListener('click', () => editorEl._openCitePicker('#'));
+                document.getElementById(citeIds.module)?.addEventListener('click', () => editorEl._openCitePicker('%'));
+            }
+            if (outlineBtnId && typeof outlineBuilderFn === 'function') {
+                document.getElementById(outlineBtnId)?.addEventListener('click', () => {
+                    const block = outlineBuilderFn();
+                    if (!block) return;
+                    const cur = serializeObsidianEditor(editorEl).trim();
+                    editorEl._insertPlainOrChipText?.((cur ? '\n\n' : '') + block);
+                    refreshMeta();
+                });
+            }
+            if (fullscreenBtn && studioEl) {
+                fullscreenBtn.addEventListener('click', () => {
+                    const isFs = studioEl.classList.toggle('is-fullscreen');
+                    fullscreenBtn.innerHTML = isFs
+                        ? '<i data-lucide="minimize-2" class="icon-xs"></i> Collapse'
+                        : '<i data-lucide="maximize-2" class="icon-xs"></i> Expand';
+                    lucide.createIcons({ nodes: [fullscreenBtn] });
+                });
+            }
+            return { refreshMeta };
+        }
+
         const topicNotesEditorEl = document.getElementById('detailTopicNotesEditor');
-        const topicAutocompleteEl = document.getElementById('topicAutocomplete');
-        attachObsidianAutocomplete(topicNotesEditorEl, topicAutocompleteEl, {
-            excludeTopicIdFn: () => activeTopicInDetail?.id
+        const topicNotesStudioCtrl = mountRichNotesStudio({
+            editorEl: topicNotesEditorEl,
+            dropdownEl: document.getElementById('topicAutocomplete'),
+            toolbarEl: document.getElementById('topicEditorToolbar'),
+            wordCountEl: document.getElementById('topicNotesWordCount'),
+            citationsBarEl: document.getElementById('topicPageCitationsBar'),
+            studioEl: document.getElementById('topicNotesStudio'),
+            fullscreenBtn: document.getElementById('topicNotesFullscreenBtn'),
+            citeIds: { topic: 'topicCiteTopicBtn', source: 'topicCiteSourceBtn', field: 'topicCiteFieldBtn', module: 'topicCiteModuleBtn' },
+            outlineBtnId: 'topicInsertOutlineBtn',
+            outlineBuilderFn: () => {
+                if (!activeTopicInDetail) return '';
+                const subs = getTopicChildren(activeTopicInDetail.id);
+                const linkedSrcs = sources.filter(s => (s.topicIds || []).includes(activeTopicInDetail.id));
+                const lines = ['## Summary\n'];
+                if (subs.length > 0) {
+                    lines.push('### Sub-topics');
+                    subs.forEach(st => lines.push(`- [[${st.title}]]: `));
+                    lines.push('');
+                }
+                if (linkedSrcs.length > 0) {
+                    lines.push('### Key Sources');
+                    linkedSrcs.forEach(s => lines.push(`- [[@${s.title}]]: `));
+                    lines.push('');
+                }
+                lines.push('### Core Thesis & Arguments\n- ');
+                return lines.join('\n');
+            },
+            excludeTopicIdFn: () => activeTopicInDetail?.id,
+            onSaveFn: () => document.getElementById('saveNotesBtn')?.click()
         });
-        document.getElementById('topicInsertCiteBtn')?.addEventListener('click', () => {
-            topicNotesEditorEl?._openCitePicker('');
+
+        const sourceNotesEditorEl = document.getElementById('formSourceNotesEditor');
+        const sourceNotesStudioCtrl = mountRichNotesStudio({
+            editorEl: sourceNotesEditorEl,
+            dropdownEl: document.getElementById('sourceAutocomplete'),
+            toolbarEl: document.getElementById('sourceEditorToolbar'),
+            wordCountEl: document.getElementById('sourceNotesWordCount'),
+            citationsBarEl: document.getElementById('sourcePageCitationsBar'),
+            studioEl: document.getElementById('sourceNotesStudio'),
+            fullscreenBtn: document.getElementById('sourceNotesFullscreenBtn'),
+            citeIds: { topic: 'sourceCiteTopicBtn', source: 'sourceCiteSourceBtn', field: 'sourceCiteFieldBtn', module: 'sourceCiteModuleBtn' }
         });
 
         // --- TOPIC DETAIL, SUB-TOPICS, LIVE NOTES & BACKLINKS ---
@@ -4455,6 +4726,7 @@
             };
 
             const referencingTopics = topics.filter(other => other.id !== topic.id && hasTopicRef(other.notes));
+            const referencingSources = sources.filter(src => hasTopicRef(src.notes));
             const referencingModuleRefs = [];
             modules.forEach(m => {
                 ensureModulePages(m).forEach(p => {
@@ -4464,7 +4736,7 @@
                 });
             });
 
-            if (referencingTopics.length === 0 && referencingModuleRefs.length === 0) {
+            if (referencingTopics.length === 0 && referencingSources.length === 0 && referencingModuleRefs.length === 0) {
                 box.style.display = 'none';
                 box.innerHTML = '';
                 return;
@@ -4472,8 +4744,9 @@
 
             box.style.display = 'flex';
             const topicChips = referencingTopics.map(r => `<span class="smart-chip-link chip-topic" data-topic-id="${escapeHtml(r.id)}">${r.parentId ? '<i data-lucide="corner-down-right" class="icon-xs"></i>' : ''}${escapeHtml(r.title)}</span>`).join('');
+            const srcChips = referencingSources.map(s => `<span class="smart-chip-link chip-source is-citation" data-source-id="${escapeHtml(s.id)}"><i data-lucide="bookmark" class="icon-xs"></i> ${escapeHtml(s.title)}</span>`).join('');
             const modChips = referencingModuleRefs.map(ref => `<span class="smart-chip-link chip-page" data-mod-id="${escapeHtml(ref.mod.id)}" data-page-id="${escapeHtml(ref.page.id)}"><i data-lucide="layers" class="icon-xs"></i> ${escapeHtml(ref.mod.title)} › ${escapeHtml(ref.page.title)}</span>`).join('');
-            box.innerHTML = `<span class="backlinks-label"><i data-lucide="arrow-left-circle" class="icon-xs"></i> Referenced in:</span>${topicChips}${modChips}`;
+            box.innerHTML = `<span class="backlinks-label"><i data-lucide="arrow-left-circle" class="icon-xs"></i> Referenced in:</span>${topicChips}${srcChips}${modChips}`;
 
             bindObsidianChipClicks(box);
             lucide.createIcons({ nodes: [box] });
@@ -4601,6 +4874,8 @@
             });
 
             hydrateObsidianEditor(topic.notes || '', topicNotesEditorEl, { allowCreateMissingTopic: true });
+            topicNotesStudioCtrl?.refreshMeta();
+            document.getElementById('topicNotesStudio')?.classList.remove('is-fullscreen');
             renderDetailBacklinks(topic);
             renderDetailSubtopics(topic);
 
@@ -4609,7 +4884,11 @@
             topicDetailModal.classList.add('active');
             lucide.createIcons();
         }
-        document.getElementById('closeTopicModalBtn').addEventListener('click', () => { topicDetailModal.classList.remove('active'); activeTopicInDetail = null; });
+        document.getElementById('closeTopicModalBtn').addEventListener('click', () => {
+            document.getElementById('topicNotesStudio')?.classList.remove('is-fullscreen');
+            topicDetailModal.classList.remove('active');
+            activeTopicInDetail = null;
+        });
 
         function renderDetailTopicSources(topicId) {
             const cont = document.getElementById('topicSpecificSourcesContainer');
@@ -4736,6 +5015,11 @@
             sourceCategoryUI.renderChips();
             sourceCategoryUI.updatePrimaryDropdowns(s.primaryField || null, s.primarySection || null);
             renderSourceTopicsSelector();
+            if (typeof sourceNotesEditorEl !== 'undefined' && sourceNotesEditorEl) {
+                hydrateObsidianEditor(s.notes || '', sourceNotesEditorEl, { allowCreateMissingTopic: true });
+                sourceNotesStudioCtrl?.refreshMeta();
+                document.getElementById('sourceNotesStudio')?.classList.remove('is-fullscreen');
+            }
             sourceFormModal.classList.add('active');
         };
 
@@ -4967,7 +5251,7 @@
             const yearTo = parseInt(document.getElementById('sourceYearTo')?.value || '', 10);
 
             let filtered = sources.filter(s => {
-                const matchTerm = !term || s.title.toLowerCase().includes(term) || (s.author && s.author.toLowerCase().includes(term)) || (s.url && s.url.toLowerCase().includes(term)) || (s.year && String(s.year).includes(term));
+                const matchTerm = !term || s.title.toLowerCase().includes(term) || (s.author && s.author.toLowerCase().includes(term)) || (s.url && s.url.toLowerCase().includes(term)) || (s.year && String(s.year).includes(term)) || (s.notes && s.notes.toLowerCase().includes(term));
                 const matchType = selectedFilterSourceTypes.size === 0 || selectedFilterSourceTypes.has(s.type);
                 const matchStatus = selectedFilterSourceStatuses.size === 0 || selectedFilterSourceStatuses.has(s.status || 'To Read');
                 const matchField = selectedFilterSourceFields.size === 0 || (s.fields || []).some(f => selectedFilterSourceFields.has(f));
@@ -5030,6 +5314,9 @@
                     const yearTag = s.year
                         ? `<span class="tag tag-year" data-year="${escapeHtml(yearNum || s.year)}" title="Filter by year ${escapeHtml(s.year)}"><i data-lucide="calendar" class="icon-xs"></i> ${escapeHtml(s.year)}</span>`
                         : '';
+                    const hasNotesTag = (s.notes || '').trim()
+                        ? `<span class="tag" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; cursor:pointer;" title="Has reading notes"><i data-lucide="file-text" class="icon-xs"></i> Notes</span>`
+                        : '';
                     const card = document.createElement('div');
                     card.className = 'source-card';
                     card.innerHTML = `
@@ -5048,7 +5335,7 @@
                             <div class="tags" style="pointer-events: auto;">
                                 <span class="tag tag-type" data-filter-type="type" data-filter-val="${escapeHtml(s.type)}">${escapeHtml(s.type)}</span>
                                 <span class="tag tag-status" data-filter-type="status" data-filter-val="${escapeHtml(s.status || 'To Read')}">${escapeHtml(s.status || 'To Read')}</span>
-                                ${yearTag}${scopeTagsHtml}
+                                ${yearTag}${hasNotesTag}${scopeTagsHtml}
                             </div>
                             ${linkedTopicsRow}
                             ${buildSourceProgressHtml(s, false)}
@@ -6771,8 +7058,8 @@
             }
         );
 
-        document.querySelectorAll('.module-md-btn[data-md-snippet]').forEach(btn => {
-            btn.addEventListener('click', () => insertTextIntoModuleEditor(btn.getAttribute('data-md-snippet')));
+        document.querySelectorAll('#moduleEditorToolbar .module-md-btn[data-md-snippet]').forEach(btn => {
+            btn.addEventListener('click', () => insertSmartMarkdownSnippet(modEditorEl, btn.getAttribute('data-md-snippet'), refreshModuleEditorLiveMetadata));
         });
         document.getElementById('moduleCiteTopicBtn')?.addEventListener('click', () => modEditorEl?._openCitePicker(''));
         document.getElementById('moduleCiteSourceBtn')?.addEventListener('click', () => modEditorEl?._openCitePicker('@'));
