@@ -6654,14 +6654,69 @@
 
         function ensureModulePages(m) {
             if (!m) return [];
-            if (Array.isArray(m.pages) && m.pages.length > 0) return m.pages;
-            m.pages = [{
-                id: 'p_' + (m.id || Date.now()),
-                title: 'Page 1 — Overview',
-                content: m.notes || '',
-                updatedAt: m.updatedAt || new Date().toISOString()
-            }];
+            const fallbackNow = m.updatedAt || new Date().toISOString();
+            if (!Array.isArray(m.pages) || m.pages.length === 0) {
+                m.pages = [{
+                    id: 'p_' + (m.id || Date.now()),
+                    title: 'Page 1 — Overview',
+                    content: typeof m.notes === 'string' ? m.notes : '',
+                    updatedAt: fallbackNow
+                }];
+                return m.pages;
+            }
+            let needsClean = false;
+            for (let i = 0; i < m.pages.length; i++) {
+                const p = m.pages[i];
+                if (!p || typeof p !== 'object' || !p.id || typeof p.id !== 'string' || typeof p.title !== 'string' || typeof p.content !== 'string') {
+                    needsClean = true;
+                    break;
+                }
+            }
+            if (needsClean) {
+                m.pages = m.pages
+                    .filter(p => p && typeof p === 'object')
+                    .map((p, idx) => {
+                        p.id = String(p.id || ('p_' + (m.id || 'mod') + '_' + idx + '_' + Date.now()));
+                        if (typeof p.title !== 'string') p.title = `Page ${idx + 1}`;
+                        if (typeof p.content !== 'string') p.content = '';
+                        if (!p.updatedAt) p.updatedAt = fallbackNow;
+                        return p;
+                    });
+                if (m.pages.length === 0) {
+                    m.pages = [{
+                        id: 'p_' + (m.id || Date.now()),
+                        title: 'Page 1 — Overview',
+                        content: typeof m.notes === 'string' ? m.notes : '',
+                        updatedAt: fallbackNow
+                    }];
+                }
+            }
             return m.pages;
+        }
+
+        function updateCitationsOnModuleOrPageRename(oldModTitle, newModTitle, oldPageTitle = null, newPageTitle = null) {
+            const rewriteText = (txt) => {
+                if (!txt || typeof txt !== 'string') return txt;
+                let next = txt;
+                if (oldPageTitle && newPageTitle && oldPageTitle !== newPageTitle && oldModTitle) {
+                    const pageRe = new RegExp(`\\[\\[%${escapeRegExp(oldModTitle)}\\s*>\\s*${escapeRegExp(oldPageTitle)}(\\|[^\\]]*)?\\]\\]`, 'gi');
+                    next = next.replace(pageRe, (_, pin) => `[[%${newModTitle || oldModTitle} > ${newPageTitle}${pin || ''}]]`);
+                }
+                if (oldModTitle && newModTitle && oldModTitle !== newModTitle) {
+                    const modPageRe = new RegExp(`\\[\\[%${escapeRegExp(oldModTitle)}\\s*>\\s*([^\\]|]+)(\\|[^\\]]*)?\\]\\]`, 'gi');
+                    next = next.replace(modPageRe, (_, pg, pin) => `[[%${newModTitle} > ${pg.trim()}${pin || ''}]]`);
+                    const modRe = new RegExp(`\\[\\[%${escapeRegExp(oldModTitle)}(\\|[^\\]]*)?\\]\\]`, 'gi');
+                    next = next.replace(modRe, (_, pin) => `[[%${newModTitle}${pin || ''}]]`);
+                }
+                return next;
+            };
+            topics.forEach(t => { if (t && t.notes) t.notes = rewriteText(t.notes); });
+            sources.forEach(s => { if (s && s.notes) s.notes = rewriteText(s.notes); });
+            modules.forEach(mod => {
+                ensureModulePages(mod).forEach(pg => {
+                    if (pg.content) pg.content = rewriteText(pg.content);
+                });
+            });
         }
 
         function getModuleAllNotesText(m) {
@@ -6671,6 +6726,10 @@
         document.getElementById('moduleForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const existing = currentEditingId ? modules.find(m => m.id === currentEditingId) : null;
+            if (existing && activeModuleInDetail && activeModuleInDetail.id === existing.id) {
+                syncActivePageBufferIntoModel();
+            }
+            const oldTitle = existing ? existing.title : null;
             const now = new Date().toISOString();
             const mData = {
                 id: existing ? existing.id : Date.now().toString(),
@@ -6690,6 +6749,10 @@
                 createdAt: existing?.createdAt || now,
                 updatedAt: now
             };
+
+            if (oldTitle && mData.title && oldTitle !== mData.title) {
+                updateCitationsOnModuleOrPageRename(oldTitle, mData.title);
+            }
 
             modules = existing ? modules.map(m => m.id === existing.id ? mData : m) : [mData, ...modules];
             await saveData(true, 'saveModuleBtn', `<i data-lucide="save" class="icon-sm"></i> Save Module`);
@@ -6880,10 +6943,15 @@
 
         function syncActivePageBufferIntoModel() {
             const page = getActiveModulePage();
-            if (!page) return;
+            if (!page || !activeModuleInDetail) return;
+            const pages = ensureModulePages(activeModuleInDetail);
+            const idx = Math.max(0, pages.indexOf(page));
             const titleEl = document.getElementById('moduleActivePageTitleInput');
             const editorEl = document.getElementById('detailModuleNotesEditor');
-            if (titleEl && titleEl.value.trim()) page.title = titleEl.value.trim();
+            if (titleEl) {
+                const rawTitle = titleEl.value.trim();
+                page.title = rawTitle || page.title || `Page ${idx + 1}`;
+            }
             if (editorEl) page.content = serializeObsidianEditor(editorEl);
         }
 
@@ -6932,9 +7000,10 @@
                 const words = (p.content || '').trim() ? p.content.trim().split(/\s+/).length : 0;
                 const row = document.createElement('div');
                 row.className = `module-page-tab ${p.id === activeModulePageId ? 'active' : ''}`;
+                row.setAttribute('data-page-id', p.id);
                 row.innerHTML = `
                     <div style="min-width:0; flex:1;">
-                        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.title || `Page ${idx + 1}`)}</div>
+                        <div class="module-page-tab-title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml((p.title || '').trim() || `Page ${idx + 1}`)}</div>
                         <div class="module-page-tab-meta">${words} ${words === 1 ? 'word' : 'words'}</div>
                     </div>
                     <div class="module-page-tab-actions">
@@ -6962,9 +7031,10 @@
                 });
                 row.querySelector('.pg-del')?.addEventListener('click', async (e) => {
                     e.stopPropagation();
-                    if ((p.content || '').trim() && !confirm(`Delete page "${p.title}"?`)) return;
+                    if ((p.content || '').trim() && !confirm(`Delete page "${p.title || `Page ${idx + 1}`}"?`)) return;
                     activeModuleInDetail.pages = pages.filter(x => x.id !== p.id);
-                    if (activeModulePageId === p.id) activeModulePageId = activeModuleInDetail.pages[0].id;
+                    const remaining = ensureModulePages(activeModuleInDetail);
+                    if (activeModulePageId === p.id) activeModulePageId = remaining[0].id;
                     activeModuleInDetail.updatedAt = new Date().toISOString();
                     loadActivePageIntoEditor();
                     await saveData(true);
@@ -6981,10 +7051,13 @@
             renderPageCitationsBar(raw);
         }
 
+        let pageTitleBeforeEdit = '';
+
         function loadActivePageIntoEditor() {
             const page = getActiveModulePage();
             const editorEl = document.getElementById('detailModuleNotesEditor');
             if (!page || !editorEl) return;
+            pageTitleBeforeEdit = page.title || '';
             document.getElementById('moduleActivePageTitleInput').value = page.title || '';
             hydrateObsidianEditor(page.content || '', editorEl, { allowCreateMissingTopic: true });
             updateModuleWordCount(page.content || '');
@@ -7017,15 +7090,54 @@
             activeModulePageId = newPage.id;
             activeModuleInDetail.updatedAt = new Date().toISOString();
             loadActivePageIntoEditor();
-            document.getElementById('moduleActivePageTitleInput').select();
+            document.getElementById('moduleActivePageTitleInput')?.select();
             await saveData(true);
         });
 
-        document.getElementById('moduleActivePageTitleInput').addEventListener('input', (e) => {
+        const pageTitleInputEl = document.getElementById('moduleActivePageTitleInput');
+        pageTitleInputEl.addEventListener('focus', () => {
             const page = getActiveModulePage();
-            if (!page) return;
+            if (page) pageTitleBeforeEdit = page.title || '';
+        });
+        pageTitleInputEl.addEventListener('input', (e) => {
+            const page = getActiveModulePage();
+            if (!page || !activeModuleInDetail) return;
+            const pages = ensureModulePages(activeModuleInDetail);
+            const idx = Math.max(0, pages.indexOf(page));
             page.title = e.target.value;
+            const activeTabTitle = document.querySelector('#modulePagesList .module-page-tab.active .module-page-tab-title');
+            if (activeTabTitle) {
+                activeTabTitle.textContent = e.target.value.trim() || `Page ${idx + 1}`;
+            } else {
+                renderModulePagesList();
+            }
+        });
+        pageTitleInputEl.addEventListener('change', (e) => {
+            const page = getActiveModulePage();
+            if (!page || !activeModuleInDetail) return;
+            const pages = ensureModulePages(activeModuleInDetail);
+            const idx = Math.max(0, pages.indexOf(page));
+            const cleaned = e.target.value.trim() || `Page ${idx + 1}`;
+            e.target.value = cleaned;
+            page.title = cleaned;
+            page.updatedAt = new Date().toISOString();
+            if (pageTitleBeforeEdit && pageTitleBeforeEdit !== cleaned) {
+                updateCitationsOnModuleOrPageRename(activeModuleInDetail.title, activeModuleInDetail.title, pageTitleBeforeEdit, cleaned);
+                const ed = document.getElementById('detailModuleNotesEditor');
+                if (ed) {
+                    hydrateObsidianEditor(page.content || '', ed, { allowCreateMissingTopic: true });
+                    renderPageCitationsBar(page.content || '');
+                }
+            }
+            pageTitleBeforeEdit = cleaned;
             renderModulePagesList();
+        });
+        pageTitleInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                pageTitleInputEl.blur();
+                document.getElementById('detailModuleNotesEditor')?.focus();
+            }
         });
 
         function insertTextIntoModuleEditor(text) {
@@ -7390,7 +7502,7 @@
                 const sid = `__src__:${s.id}`;
                 nodes.push({
                     id: sid,
-                    label: s.title.length > 22 ? s.title.slice(0, 20) + '…' : s.title,
+                    label: (s.title || '').length > 22 ? s.title.slice(0, 20) + '…' : (s.title || 'Untitled'),
                     shape: 'diamond',
                     size: 10,
                     color: { background: '#0ea5e9', border: '#ffffff' },
@@ -7648,7 +7760,10 @@
         document.getElementById('closeModuleModalBtn').addEventListener('click', closeModuleModal);
 
         document.getElementById('editModuleModeBtn').addEventListener('click', () => {
-            if (activeModuleInDetail) openModuleForm(activeModuleInDetail);
+            if (activeModuleInDetail) {
+                syncActivePageBufferIntoModel();
+                openModuleForm(activeModuleInDetail);
+            }
         });
 
         document.getElementById('deleteModuleBtn').addEventListener('click', async () => {
@@ -7746,14 +7861,23 @@
             };
         }
 
-        function buildCustomModuleMarkdown(m, cfg) {
-            if (activeModuleInDetail && activeModuleInDetail.id === m.id) syncActivePageBufferIntoModel();
-            const linkedTopics = (m.topicIds || []).map(id => topics.find(t => t.id === id)).filter(Boolean);
-            const linkedSources = (m.sourceIds || []).map(id => sources.find(s => s.id === id)).filter(Boolean);
-            const tasks = Array.isArray(m.checklist) ? m.checklist : [];
+        function formatExportTimestamp(isoStr) {
+            try {
+                const d = isoStr ? new Date(isoStr) : new Date();
+                if (isNaN(d.getTime())) return '';
+                return d.toISOString().slice(0, 16).replace('T', ' ');
+            } catch {
+                return '';
+            }
+        }
 
+        function getModuleExportMetadata(m, cfg) {
+            const allPages = ensureModulePages(m);
+            const selectedPages = cfg.selectedPages || [];
+            const isSinglePage = selectedPages.length === 1;
+            const singlePage = isSinglePage ? selectedPages[0] : null;
             const citedSourceIds = new Set();
-            cfg.selectedPages.forEach(p => {
+            selectedPages.forEach(p => {
                 const regex = /\[\[([^\]]+)\]\]/g;
                 let match;
                 while ((match = regex.exec(p.content || '')) !== null) {
@@ -7762,30 +7886,86 @@
                 }
             });
 
+            const linkedSources = (m.sourceIds || []).map(id => sources.find(s => s.id === id)).filter(Boolean);
+            const allBibSources = [...linkedSources];
+            citedSourceIds.forEach(sid => {
+                if (!allBibSources.some(x => x.id === sid)) {
+                    const s = sources.find(x => x.id === sid);
+                    if (s) allBibSources.push(s);
+                }
+            });
+
+            const singlePageNum = singlePage ? (allPages.findIndex(x => x.id === singlePage.id) + 1) : 0;
+            const singlePageWords = singlePage && (singlePage.content || '').trim()
+                ? singlePage.content.trim().split(/\s+/).length
+                : 0;
+
+            return {
+                allPages,
+                isSinglePage,
+                singlePage,
+                singlePageNum,
+                singlePageWords,
+                citedSourceIds,
+                allBibSources
+            };
+        }
+
+        function buildCustomModuleMarkdown(m, cfg) {
+            if (activeModuleInDetail && activeModuleInDetail.id === m.id) syncActivePageBufferIntoModel();
+            const linkedTopics = (m.topicIds || []).map(id => topics.find(t => t.id === id)).filter(Boolean);
+            const tasks = Array.isArray(m.checklist) ? m.checklist : [];
+            const meta = getModuleExportMetadata(m, cfg);
+
             const lines = [];
-            lines.push(`# ${m.title}`);
-            if (cfg.includeOverview) {
-                if (m.subtitle) lines.push(`\n> ${m.subtitle}`);
-                lines.push(`\n- **Status:** ${normalizeModuleStatus(m.status)}`);
-                if (m.fields?.length) lines.push(`- **Fields:** ${m.fields.join(', ')}`);
-                if (m.sections?.length) lines.push(`- **Subsections:** ${m.sections.join(', ')}`);
-                lines.push(`- **Exported Pages:** ${cfg.selectedPages.length}`);
-                lines.push(`- **Exported On:** ${new Date().toLocaleString('en-US')}`);
+            if (meta.isSinglePage) {
+                const p = meta.singlePage;
+                const pageTitle = (p.title || '').trim() || `Page ${meta.singlePageNum || 1}`;
+                lines.push(`# ${pageTitle}`);
+                if (cfg.includeOverview) {
+                    lines.push(`\n- **Module:** ${m.title}`);
+                    lines.push(`- **Page:** ${meta.singlePageNum} of ${meta.allPages.length}`);
+                    if (m.fields?.length) lines.push(`- **Fields:** ${m.fields.join(', ')}`);
+                    if (m.sections?.length) lines.push(`- **Subsections:** ${m.sections.join(', ')}`);
+                    lines.push(`- **Words:** ${meta.singlePageWords}`);
+                    const updatedFmt = formatExportTimestamp(p.updatedAt || m.updatedAt);
+                    if (updatedFmt) lines.push(`- **Last Updated:** ${updatedFmt}`);
+                    lines.push(`- **Exported:** ${formatExportTimestamp()}`);
+                    if (m.subtitle) lines.push(`\n> ${m.subtitle}`);
+                }
+                lines.push('');
+                if ((p.content || '').trim()) lines.push(p.content.trim());
+                else lines.push('*(Empty page)*');
+            } else {
+                if (cfg.includeOverview || cfg.selectedPages.length !== 1) {
+                    lines.push(`# ${m.title}`);
+                }
+                if (cfg.includeOverview) {
+                    if (m.subtitle) lines.push(`\n> ${m.subtitle}`);
+                    lines.push(`\n- **Status:** ${normalizeModuleStatus(m.status)}`);
+                    if (m.fields?.length) lines.push(`- **Fields:** ${m.fields.join(', ')}`);
+                    if (m.sections?.length) lines.push(`- **Subsections:** ${m.sections.join(', ')}`);
+                    lines.push(`- **Pages Included:** ${cfg.selectedPages.length} of ${meta.allPages.length}`);
+                    lines.push(`- **Exported:** ${formatExportTimestamp()}`);
+                }
             }
 
             if (cfg.includeTasks && tasks.length > 0) {
                 lines.push(`\n## Study Objectives (${tasks.filter(t => t.done).length}/${tasks.length} completed)`);
                 tasks.forEach(t => {
-                    const meta = [t.priority && t.priority !== 'medium' ? t.priority.toUpperCase() : '', t.dueDate ? `due ${t.dueDate}` : ''].filter(Boolean).join(', ');
-                    lines.push(`- [${t.done ? 'x' : ' '}] ${t.text}${meta ? ` *(${meta})*` : ''}`);
+                    const tMeta = [t.priority && t.priority !== 'medium' ? t.priority.toUpperCase() : '', t.dueDate ? `due ${t.dueDate}` : ''].filter(Boolean).join(', ');
+                    lines.push(`- [${t.done ? 'x' : ' '}] ${t.text}${tMeta ? ` *(${tMeta})*` : ''}`);
                 });
             }
 
-            cfg.selectedPages.forEach((p, idx) => {
-                lines.push(`\n## ${idx + 1}. ${p.title || `Page ${idx + 1}`}\n`);
-                if ((p.content || '').trim()) lines.push(p.content.trim());
-                else lines.push('*(Empty page)*');
-            });
+            if (!meta.isSinglePage) {
+                cfg.selectedPages.forEach((p) => {
+                    const realNum = meta.allPages.findIndex(x => x.id === p.id) + 1;
+                    lines.push(`\n## Page ${realNum}. ${p.title || `Page ${realNum}`}\n`);
+                    if ((p.content || '').trim()) lines.push(p.content.trim());
+                    else lines.push('*(Empty page)*');
+                });
+            }
 
             if (cfg.includeTopics && linkedTopics.length > 0) {
                 lines.push(`\n## Linked Topics (${linkedTopics.length})`);
@@ -7796,27 +7976,63 @@
                 });
             }
 
-            if (cfg.includeSources) {
-                const allBibSources = [...linkedSources];
-                citedSourceIds.forEach(sid => {
-                    if (!allBibSources.some(x => x.id === sid)) {
-                        const s = sources.find(x => x.id === sid);
-                        if (s) allBibSources.push(s);
-                    }
+            if (cfg.includeSources && meta.allBibSources.length > 0) {
+                lines.push(`\n## Bibliography & Sources (${meta.allBibSources.length})`);
+                meta.allBibSources.forEach(s => {
+                    const pm = computeProgressMetrics(s.progress);
+                    const citedTag = meta.citedSourceIds.has(s.id) ? ' `[Cited in notes]`' : '';
+                    const details = [s.author, s.year, s.type, s.status, pm.label ? `Progress: ${pm.label}${pm.hasBar ? ` (${pm.percent}%)` : ''}` : ''].filter(Boolean).join(' • ');
+                    lines.push(`- **${s.title}**${citedTag}${details ? ` — ${details}` : ''}${s.url ? ` ([Link](${s.url}))` : ''}`);
+                    if (pm.note) lines.push(`  - *Bookmark:* ${pm.note}`);
                 });
-                if (allBibSources.length > 0) {
-                    lines.push(`\n## Bibliography & Sources (${allBibSources.length})`);
-                    allBibSources.forEach(s => {
-                        const pm = computeProgressMetrics(s.progress);
-                        const citedTag = citedSourceIds.has(s.id) ? ' `[Cited in notes]`' : '';
-                        const details = [s.author, s.year, s.type, s.status, pm.label ? `Progress: ${pm.label}${pm.hasBar ? ` (${pm.percent}%)` : ''}` : ''].filter(Boolean).join(' • ');
-                        lines.push(`- **${s.title}**${citedTag}${details ? ` — ${details}` : ''}${s.url ? ` ([Link](${s.url}))` : ''}`);
-                        if (pm.note) lines.push(`  - *Bookmark:* ${pm.note}`);
-                    });
-                }
             }
 
             return lines.join('\n') + '\n';
+        }
+
+        function formatExportInlineHtml(escapedStr) {
+            return escapedStr
+                .replace(/\[\[([^\]]+)\]\]/g, (_, rawInner) => {
+                    const res = resolveObsidianToken(rawInner);
+                    const pin = res.pinNote ? ` (${escapeHtml(res.pinNote)})` : '';
+                    if (res.kind === 'source') {
+                        return `<span class="chip chip-source">@${escapeHtml(res.source ? res.source.title : res.rawName)}${pin}</span>`;
+                    }
+                    if (res.kind === 'field') {
+                        return `<span class="chip chip-field">#${escapeHtml(res.fieldObj ? res.fieldObj.name : (res.sectionObj ? res.sectionObj.name : res.rawName))}</span>`;
+                    }
+                    if (res.kind === 'page') {
+                        return `<span class="chip chip-page">${escapeHtml(res.module ? res.module.title : res.modName)} › ${escapeHtml(res.page ? res.page.title : res.pageName)}</span>`;
+                    }
+                    if (res.kind === 'module') {
+                        return `<span class="chip chip-module">${escapeHtml(res.module ? res.module.title : res.rawName)}</span>`;
+                    }
+                    return `<span class="chip chip-topic">${escapeHtml(res.topic ? res.topic.title : res.rawName)}</span>`;
+                })
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>');
+        }
+
+        function renderExportNotesHtml(rawText) {
+            const trimmed = (rawText || '').trim();
+            if (!trimmed) return '<em style="color:#64748b;">(Empty page)</em>';
+            const lines = rawText.split(/\r?\n/);
+            const out = [];
+            let inList = false;
+            const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+            lines.forEach(line => {
+                const esc = escapeHtml(line);
+                if (/^###\s+(.+)$/.test(esc)) { closeList(); out.push(`<h4>${formatExportInlineHtml(esc.replace(/^###\s+/, ''))}</h4>`); }
+                else if (/^##\s+(.+)$/.test(esc)) { closeList(); out.push(`<h3>${formatExportInlineHtml(esc.replace(/^##\s+/, ''))}</h3>`); }
+                else if (/^#\s+(.+)$/.test(esc)) { closeList(); out.push(`<h3>${formatExportInlineHtml(esc.replace(/^#\s+/, ''))}</h3>`); }
+                else if (/^[-*]\s+(.+)$/.test(esc)) { if (!inList) { out.push('<ul>'); inList = true; } out.push(`<li>${formatExportInlineHtml(esc.replace(/^[-*]\s+/, ''))}</li>`); }
+                else if (/^>\s?(.*)$/.test(esc)) { closeList(); out.push(`<blockquote>${formatExportInlineHtml(esc.replace(/^>\s?/, ''))}</blockquote>`); }
+                else if (!esc.trim()) { closeList(); out.push('<div style="height:0.45rem;"></div>'); }
+                else { closeList(); out.push(`<p style="margin:0.2rem 0;">${formatExportInlineHtml(esc)}</p>`); }
+            });
+            closeList();
+            return out.join('');
         }
 
         function downloadBlobFile(filename, content, mimeType) {
@@ -7832,7 +8048,14 @@
         }
 
         function slugifyModuleFilename(title) {
-            return (title || 'module').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'module';
+            return String(title || 'module').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'module';
+        }
+
+        function getExportBaseFilename(m, cfg) {
+            if (cfg.selectedPages && cfg.selectedPages.length === 1) {
+                return `${slugifyModuleFilename(m.title)}-${slugifyModuleFilename(cfg.selectedPages[0].title || 'page')}`;
+            }
+            return slugifyModuleFilename(m.title);
         }
 
         document.getElementById('moduleExportMenuBtn').addEventListener('click', openModuleExportModal);
@@ -7853,7 +8076,7 @@
             if (!activeModuleInDetail) return;
             const cfg = getSelectedExportConfig(activeModuleInDetail);
             const md = buildCustomModuleMarkdown(activeModuleInDetail, cfg);
-            downloadBlobFile(`${slugifyModuleFilename(activeModuleInDetail.title)}.md`, md, 'text/markdown;charset=utf-8');
+            downloadBlobFile(`${getExportBaseFilename(activeModuleInDetail, cfg)}.md`, md, 'text/markdown;charset=utf-8');
             moduleExportModal.classList.remove('active');
         });
 
@@ -7867,7 +8090,7 @@
                 linkedSources: cfg.includeSources ? (m.sourceIds || []).map(id => sources.find(s => s.id === id)).filter(Boolean) : [],
                 exportedAt: new Date().toISOString()
             };
-            downloadBlobFile(`${slugifyModuleFilename(m.title)}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+            downloadBlobFile(`${getExportBaseFilename(m, cfg)}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
             moduleExportModal.classList.remove('active');
         });
 
@@ -7885,39 +8108,96 @@
                     lucide.createIcons({ nodes: [btn] });
                 }, 1500);
             } catch {
-                downloadBlobFile(`${slugifyModuleFilename(activeModuleInDetail.title)}.md`, md, 'text/markdown;charset=utf-8');
+                downloadBlobFile(`${getExportBaseFilename(activeModuleInDetail, cfg)}.md`, md, 'text/markdown;charset=utf-8');
             }
         });
 
         document.getElementById('runExportPdfBtn').addEventListener('click', () => {
             if (!activeModuleInDetail) return;
+            syncActivePageBufferIntoModel();
             const m = activeModuleInDetail;
             const cfg = getSelectedExportConfig(m);
+            const meta = getModuleExportMetadata(m, cfg);
             const linkedTopics = cfg.includeTopics ? (m.topicIds || []).map(id => topics.find(t => t.id === id)).filter(Boolean) : [];
-            const linkedSources = cfg.includeSources ? (m.sourceIds || []).map(id => sources.find(s => s.id === id)).filter(Boolean) : [];
             const tasks = cfg.includeTasks && Array.isArray(m.checklist) ? m.checklist : [];
+
+            const docTitle = meta.isSinglePage
+                ? ((meta.singlePage.title || '').trim() || `Page ${meta.singlePageNum || 1}`)
+                : m.title;
+
+            let topMetaHtml = '';
+            if (cfg.includeOverview) {
+                if (meta.isSinglePage) {
+                    const p = meta.singlePage;
+                    const updatedFmt = formatExportTimestamp(p.updatedAt || m.updatedAt);
+                    const metaBits = [
+                        `<strong>Module:</strong> ${escapeHtml(m.title)}`,
+                        `<strong>Page:</strong> ${meta.singlePageNum} of ${meta.allPages.length}`,
+                        m.fields?.length ? `<strong>Fields:</strong> ${escapeHtml(m.fields.join(', '))}` : '',
+                        m.sections?.length ? `<strong>Subsections:</strong> ${escapeHtml(m.sections.join(', '))}` : '',
+                        `<strong>Words:</strong> ${meta.singlePageWords}`,
+                        updatedFmt ? `<strong>Last Updated:</strong> ${escapeHtml(updatedFmt)}` : ''
+                    ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+                    topMetaHtml = `${m.subtitle ? `<p style="font-size:0.95rem; color:#475569; font-style:italic; margin-top:0;">${escapeHtml(m.subtitle)}</p>` : ''}<div class="meta">${metaBits}</div>`;
+                } else {
+                    const metaBits = [
+                        `<strong>Status:</strong> ${escapeHtml(normalizeModuleStatus(m.status))}`,
+                        m.fields?.length ? `<strong>Fields:</strong> ${escapeHtml(m.fields.join(', '))}` : '',
+                        m.sections?.length ? `<strong>Subsections:</strong> ${escapeHtml(m.sections.join(', '))}` : '',
+                        `<strong>Pages:</strong> ${cfg.selectedPages.length} of ${meta.allPages.length}`,
+                        `<strong>Exported:</strong> ${escapeHtml(formatExportTimestamp())}`
+                    ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+                    topMetaHtml = `${m.subtitle ? `<p style="font-size:1rem; color:#334155;">${escapeHtml(m.subtitle)}</p>` : ''}<div class="meta">${metaBits}</div>`;
+                }
+            }
+
+            const pagesHtml = meta.isSinglePage
+                ? `<div class="box">${renderExportNotesHtml(meta.singlePage.content)}</div>`
+                : cfg.selectedPages.map(p => {
+                    const realNum = meta.allPages.findIndex(x => x.id === p.id) + 1;
+                    return `<h2>Page ${realNum}. ${escapeHtml(p.title || `Page ${realNum}`)}</h2><div class="box">${renderExportNotesHtml(p.content)}</div>`;
+                }).join('');
+
+            const topicsHtml = linkedTopics.length
+                ? (cfg.includeTopicNotes
+                    ? `<h2>Linked Topics (${linkedTopics.length})</h2>${linkedTopics.map(t => `<div class="box"><h3>${escapeHtml(getTopicPathLabel(t))}</h3>${(t.notes || '').trim() ? renderExportNotesHtml(t.notes.trim()) : '<em style="color:#64748b;">No topic notes.</em>'}</div>`).join('')}`
+                    : `<h2>Linked Topics (${linkedTopics.length})</h2><ul>${linkedTopics.map(t => `<li><strong>${escapeHtml(getTopicPathLabel(t))}</strong>${t.fields?.length ? ` — ${escapeHtml(t.fields.join(', '))}` : ''}</li>`).join('')}</ul>`)
+                : '';
+
+            const bibHtml = (cfg.includeSources && meta.allBibSources.length)
+                ? `<h2>Bibliography &amp; Sources (${meta.allBibSources.length})</h2><ul>${meta.allBibSources.map(s => {
+                    const cited = meta.citedSourceIds.has(s.id) ? ' <span class="chip chip-source">Cited</span>' : '';
+                    return `<li><strong>${escapeHtml(s.title)}</strong>${cited}${s.author ? ` — ${escapeHtml(s.author)}` : ''}${s.year ? ` (${escapeHtml(s.year)})` : ''}${s.url ? ` — ${escapeHtml(s.url)}` : ''}</li>`;
+                }).join('')}</ul>`
+                : '';
 
             const win = window.open('', '_blank');
             if (!win) { alert('Allow popups to open the Print / PDF view.'); return; }
-            const htmlDoc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(m.title)}</title>
+            const htmlDoc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(docTitle)}</title>
                 <style>
                     body { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; max-width: 820px; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.65; }
                     h1 { font-size: 1.85rem; border-bottom: 3px solid ${escapeHtml(m.color || '#2563eb')}; padding-bottom: 0.45rem; margin-bottom: 0.5rem; }
-                    .meta { font-size: 0.85rem; color: #475569; margin-bottom: 1.25rem; }
+                    .meta { font-size: 0.85rem; color: #475569; margin-bottom: 1.25rem; line-height: 1.6; }
                     h2 { font-size: 1.2rem; margin-top: 1.75rem; border-bottom: 1px solid #cbd5e1; padding-bottom: 0.25rem; color: #1e293b; }
-                    h3 { font-size: 1rem; margin: 1rem 0 0.25rem; color: #0f172a; }
-                    .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
-                    .notes { white-space: pre-wrap; font-family: inherit; }
+                    h3 { font-size: 1.04rem; margin: 0.9rem 0 0.3rem; color: #0f172a; }
+                    h4 { font-size: 0.95rem; margin: 0.7rem 0 0.2rem; color: #1e293b; }
+                    .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.95rem 1.1rem; margin-bottom: 0.85rem; }
+                    blockquote { border-left: 3px solid #2563eb; padding: 0.2rem 0.75rem; margin: 0.4rem 0; background: #fff; color: #475569; }
+                    .chip { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 5px; font-size: 0.84em; font-weight: 600; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+                    .chip-source { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+                    .chip-field { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+                    .chip-module { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+                    .chip-page { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
                     ul { padding-left: 1.25rem; }
                     @media print { body { margin: 0.75rem; } .no-print { display: none; } }
                 </style></head><body>
                 <button class="no-print" onclick="window.print()" style="float:right; padding:6px 12px; cursor:pointer;">Print / Save PDF</button>
-                <h1>${escapeHtml(m.title)}</h1>
-                ${cfg.includeOverview ? `${m.subtitle ? `<p style="font-size:1rem; color:#334155;">${escapeHtml(m.subtitle)}</p>` : ''}<div class="meta"><strong>Status:</strong> ${escapeHtml(normalizeModuleStatus(m.status))}${m.fields?.length ? ` &nbsp;|&nbsp; <strong>Fields:</strong> ${escapeHtml(m.fields.join(', '))}` : ''}</div>` : ''}
+                ${(cfg.includeOverview || meta.isSinglePage) ? `<h1>${escapeHtml(docTitle)}</h1>` : ''}
+                ${topMetaHtml}
                 ${tasks.length ? `<h2>Study Objectives</h2><ul>${tasks.map(t => `<li>${t.done ? '☑' : '☐'} ${escapeHtml(t.text)}${t.dueDate ? ` <em>(${escapeHtml(t.dueDate)})</em>` : ''}</li>`).join('')}</ul>` : ''}
-                ${cfg.selectedPages.map((p, i) => `<h2>${i + 1}. ${escapeHtml(p.title || `Page ${i + 1}`)}</h2><div class="box notes">${escapeHtml((p.content || '').trim() || '(Empty page)')}</div>`).join('')}
-                ${linkedTopics.length ? `<h2>Linked Topics (${linkedTopics.length})</h2>${linkedTopics.map(t => `<div class="box"><h3>${escapeHtml(getTopicPathLabel(t))}</h3>${cfg.includeTopicNotes ? ((t.notes || '').trim() ? `<div class="notes">${escapeHtml(t.notes.trim())}</div>` : '<em style="color:#64748b;">No topic notes.</em>') : ''}</div>`).join('')}` : ''}
-                ${linkedSources.length ? `<h2>Bibliography &amp; Sources (${linkedSources.length})</h2><ul>${linkedSources.map(s => `<li><strong>${escapeHtml(s.title)}</strong>${s.author ? ` — ${escapeHtml(s.author)}` : ''}${s.year ? ` (${escapeHtml(s.year)})` : ''}${s.url ? ` — ${escapeHtml(s.url)}` : ''}</li>`).join('')}</ul>` : ''}
+                ${pagesHtml}
+                ${topicsHtml}
+                ${bibHtml}
                 </body></html>`;
             win.document.open();
             win.document.write(htmlDoc);
