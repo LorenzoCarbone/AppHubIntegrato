@@ -26,77 +26,69 @@
 
     <!-- Top Header -->
     <header class="sticky top-0 z-40 surface-panel border-t-0 border-x-0 px-3 sm:px-5 py-2.5">
-        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                <a href="../../index.html" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-xs font-semibold text-muted-theme hover:text-emerald-400 transition-colors shrink-0" title="Torna all'Hub Personale">
-                    <i class="ph ph-arrow-left text-base"></i>
-                    <span class="hidden sm:inline">Hub</span>
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <a href="../../index.html" class="w-9 h-9 rounded-xl surface-card flex items-center justify-center text-muted-theme hover:text-emerald-400 transition-colors shrink-0" title="Torna all'Hub Personale">
+                    <i class="ph-bold ph-arrow-left text-base"></i>
                 </a>
 
                 <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="switchTab('workout')">
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg border border-white/20 shrink-0"
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-md border border-white/15 shrink-0"
                          style="background: linear-gradient(135deg, #10b981 0%, #064e3b 100%);">
                         <i class="ph-bold ph-barbell text-white text-lg"></i>
                     </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none truncate">GymHub</h1>
-                            <span id="liveSessionPill" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 animate-pulse">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                                LIVE
-                            </span>
-                        </div>
-                        <p class="text-[11px] text-faint-theme mt-0.5 hidden sm:block">Schede, carichi, timer riposo &amp; progressi</p>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h1 class="text-base font-extrabold tracking-tight leading-none truncate">GymHub</h1>
+                        <span id="liveSessionPill" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 animate-pulse">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            LIVE
+                        </span>
                     </div>
                 </div>
             </div>
 
             <!-- Desktop Tabs -->
-            <nav class="hidden lg:flex items-center gap-1.5 p-1 rounded-2xl surface-card">
-                <button type="button" data-tab="workout" onclick="switchTab('workout')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
-                    <i class="ph-bold ph-play-circle text-base"></i> Allena
+            <nav class="hidden lg:flex items-center gap-1 p-1 rounded-2xl surface-card">
+                <button type="button" data-tab="workout" onclick="switchTab('workout')" class="desktop-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-1.5">
+                    <i class="ph-bold ph-play-circle text-sm"></i> Allena
                 </button>
-                <button type="button" data-tab="routines" onclick="switchTab('routines')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
-                    <i class="ph-bold ph-clipboard-text text-base"></i> Schede
+                <button type="button" data-tab="routines" onclick="switchTab('routines')" class="desktop-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-1.5">
+                    <i class="ph-bold ph-clipboard-text text-sm"></i> Schede
                 </button>
-                <button type="button" data-tab="history" onclick="switchTab('history')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
-                    <i class="ph-bold ph-calendar-check text-base"></i> Storico
+                <button type="button" data-tab="history" onclick="switchTab('history')" class="desktop-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-1.5">
+                    <i class="ph-bold ph-calendar-check text-sm"></i> Storico
                 </button>
-                <button type="button" data-tab="stats" onclick="switchTab('stats')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
-                    <i class="ph-bold ph-chart-line-up text-base"></i> Stats &amp; Peso
+                <button type="button" data-tab="stats" onclick="switchTab('stats')" class="desktop-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-1.5">
+                    <i class="ph-bold ph-chart-line-up text-sm"></i> Stats
                 </button>
             </nav>
 
-            <!-- Right Controls -->
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button type="button" id="pwaInstallBtn" onclick="triggerPwaInstall()" class="hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/25 text-xs font-semibold transition-colors" title="Installa come App">
-                    <i class="ph-bold ph-download-simple text-sm"></i>
-                    <span class="hidden md:inline">Installa App</span>
+            <!-- Right Controls (Clean & Minimal) -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openSnippetModal()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-muted-theme hover:text-emerald-400 transition-colors text-xs font-semibold" title="Inserisci Snippet di Codice">
+                    <i class="ph-bold ph-code text-base"></i>
+                    <span class="hidden sm:inline">Snippet</span>
                 </button>
 
-                <button type="button" onclick="openTimerModal()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-muted-theme hover:text-emerald-400 transition-colors text-xs font-semibold" title="Timer Riposo &amp; Impostazioni Audio">
+                <button type="button" onclick="openTimerModal()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-muted-theme hover:text-emerald-400 transition-colors text-xs font-semibold" title="Timer Riposo">
                     <i class="ph-bold ph-timer text-base"></i>
                     <span id="headerTimerText" class="hidden sm:inline tabular-nums">Timer</span>
                 </button>
 
-                <button type="button" id="syncBtn" onclick="syncFromCloud(true)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-xs font-medium transition-colors" title="Sincronizza con Supabase">
+                <button type="button" id="syncBtn" onclick="syncFromCloud(true)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-xs font-medium transition-colors" title="Stato sincronizzazione cloud">
                     <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span id="syncText" class="hidden md:inline text-muted-theme">Locale</span>
                 </button>
 
-                <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl surface-card text-muted-theme hover:text-amber-400 transition-colors" title="Cambia tema Chiaro/Scuro">
-                    <i id="themeIcon" class="ph ph-sun text-base"></i>
-                </button>
-
-                <button type="button" onclick="openBackupModal()" class="p-2 rounded-xl surface-card text-muted-theme hover:text-indigo-400 transition-colors" title="Backup, App &amp; Impostazioni">
-                    <i class="ph ph-gear text-base"></i>
+                <button type="button" onclick="openBackupModal()" class="w-9 h-9 rounded-xl surface-card flex items-center justify-center text-muted-theme hover:text-white transition-colors" title="Impostazioni, Tema, App &amp; Backup">
+                    <i class="ph-bold ph-gear text-base"></i>
                 </button>
             </div>
         </div>
     </header>
 
     <!-- Main Container -->
-    <main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 pb-10">
+    <main class="max-w-5xl mx-auto px-3.5 sm:px-5 pt-5 pb-10">
         <!-- TAB 1: ALLENA (Dashboard rapida + Sessione Attiva) -->
         <section id="tab-workout" class="tab-view space-y-5"></section>
 
@@ -525,6 +517,84 @@
                             <i class="ph-bold ph-upload-simple"></i> Importa JSON
                             <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
                         </label>
+                    </div>
+                </div>
+
+                <!-- Theme & Snippet shortcuts -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="toggleTheme()" class="surface-card hover:bg-white/10 rounded-2xl p-3.5 text-left flex items-center gap-2.5">
+                        <i id="themeIcon" class="ph-bold ph-sun text-lg text-amber-400"></i>
+                        <div>
+                            <p class="font-bold text-xs">Tema</p>
+                            <p class="text-[11px] text-faint-theme">Chiaro / Scuro</p>
+                        </div>
+                    </button>
+                    <button type="button" onclick="closeModal('backupModal'); openSnippetModal()" class="surface-card hover:bg-white/10 rounded-2xl p-3.5 text-left flex items-center gap-2.5">
+                        <i class="ph-bold ph-code text-lg text-emerald-400"></i>
+                        <div>
+                            <p class="font-bold text-xs">Snippet Codice</p>
+                            <p class="text-[11px] text-faint-theme">Incolla o esporta</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Inserisci / Applica Snippet di Codice -->
+    <div id="snippetModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('snippetModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
+                        <i class="ph-bold ph-code text-lg"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold leading-tight">Inserisci Snippet Modifiche</h2>
+                        <p class="text-xs text-muted-theme">Incolla lo snippet JSON per aggiornare schede, carichi, peso o appunti</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('snippetModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="pasteSnippetFromClipboard()" class="px-2.5 py-1.5 rounded-xl surface-card hover:bg-white/10 text-xs font-semibold flex items-center gap-1">
+                            <i class="ph-bold ph-clipboard"></i> Incolla
+                        </button>
+                        <button type="button" onclick="loadCurrentRoutinesIntoSnippet()" class="px-2.5 py-1.5 rounded-xl surface-card hover:bg-white/10 text-xs font-semibold flex items-center gap-1" title="Carica le tue schede attuali nell'editor o copiale">
+                            <i class="ph-bold ph-copy"></i> Copia / Modifica Attuali
+                        </button>
+                        <button type="button" onclick="fillSnippetExample()" class="px-2.5 py-1.5 rounded-xl surface-card hover:bg-white/10 text-xs font-semibold flex items-center gap-1">
+                            <i class="ph-bold ph-sparkle"></i> Esempio
+                        </button>
+                    </div>
+                    <button type="button" onclick="clearSnippetInput()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-faint-theme hover:text-rose-400">
+                        Pulisci
+                    </button>
+                </div>
+
+                <textarea id="snippetCodeInput" rows="10" spellcheck="false"
+                          oninput="previewSnippetInput()"
+                          placeholder='{&#10;  "mode": "merge",&#10;  "routines": [&#10;    {&#10;      "name": "Scheda Petto &amp; Dorso",&#10;      "exercises": [&#10;        { "name": "Panca Piana", "sets": 4, "reps": "8", "weight": 65, "restSeconds": 120 }&#10;      ]&#10;    }&#10;  ]&#10;}'
+                          class="field-input w-full px-3.5 py-3 rounded-2xl text-xs font-mono leading-relaxed resize-y"></textarea>
+
+                <!-- Preview Box -->
+                <div id="snippetPreviewBox" class="rounded-2xl surface-card p-3 text-xs space-y-1">
+                    <span class="text-faint-theme">Incolla uno snippet qui sopra per vedere l'anteprima delle modifiche prima di applicarle.</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <span class="text-[11px] text-faint-theme">Lo storico delle sessioni viene sempre preservato (salvo <code>full_restore</code>).</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="closeModal('snippetModal')" class="px-4 py-2.5 rounded-xl surface-card text-xs font-bold">Annulla</button>
+                        <button type="button" id="applySnippetBtn" onclick="applyPastedSnippet()" disabled class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-extrabold shadow-lg shadow-emerald-500/25">
+                            Applica Modifiche
+                        </button>
                     </div>
                 </div>
             </div>

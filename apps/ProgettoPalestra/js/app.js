@@ -15,12 +15,16 @@
         calculateSessionVolume,
         getAllExerciseNames,
         parseNumericReps,
-        normalizeExercise
+        normalizeExercise,
+        parseSnippet,
+        applySnippet,
+        buildExportSnippet
     } = window.GymStorage;
 
     let appData = loadLocalData();
     let activeSession = loadActiveSession();
     let currentTab = 'workout';
+    let statsSubTab = 'progress'; // 'progress' | 'weight' | 'notes'
     let selectedStatsExercise = '';
     let selectedChartMetric = 'maxWeight'; // 'maxWeight' | 'est1RM' | 'volume'
     let historyFilterRoutine = 'all';
@@ -31,6 +35,7 @@
     let editingRoutineDraft = null;
     let exerciseModalContext = null; // { mode: 'routine' | 'live', index: number | null }
     let editingNoteId = null;
+    let parsedSnippetDraft = null;
     let liveDurationTimer = null;
     let deferredInstallPrompt = null;
 
@@ -124,7 +129,7 @@
         const isLight = appData.settings?.theme === 'light';
         document.body.classList.toggle('light-theme', isLight);
         const icon = document.getElementById('themeIcon');
-        if (icon) icon.className = isLight ? 'ph ph-moon text-base' : 'ph ph-sun text-base';
+        if (icon) icon.className = isLight ? 'ph-bold ph-moon text-lg text-indigo-400' : 'ph-bold ph-sun text-lg text-amber-400';
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f1f5f9' : '#0B0F19');
     }
@@ -500,52 +505,54 @@
         }).join('');
 
         container.innerHTML = `
-            <!-- Quick Hero KPIs -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                <div class="surface-panel rounded-2xl p-3.5">
-                    <p class="text-[11px] font-semibold text-faint-theme uppercase">Ultimi 7 giorni</p>
-                    <p class="text-2xl font-extrabold tabular-nums mt-0.5 text-emerald-400">${weekSessions} <span class="text-xs font-semibold text-muted-theme">sessioni</span></p>
+            <!-- Sleek Summary Strip -->
+            <div class="surface-panel rounded-2xl p-3 sm:p-4 grid grid-cols-3 divide-x divide-white/10 text-center">
+                <div class="px-2">
+                    <p class="text-[10px] font-semibold text-faint-theme uppercase tracking-wider">Settimana</p>
+                    <p class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-400 mt-0.5">${weekSessions}</p>
                 </div>
-                <div class="surface-panel rounded-2xl p-3.5">
-                    <p class="text-[11px] font-semibold text-faint-theme uppercase">Totale Sessioni</p>
-                    <p class="text-2xl font-extrabold tabular-nums mt-0.5">${totalSessions}</p>
+                <div class="px-2">
+                    <p class="text-[10px] font-semibold text-faint-theme uppercase tracking-wider">Sessioni</p>
+                    <p class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5">${totalSessions}</p>
                 </div>
-                <div class="surface-panel rounded-2xl p-3.5 cursor-pointer" onclick="openWeightModal()">
-                    <p class="text-[11px] font-semibold text-faint-theme uppercase flex items-center justify-between">Peso Attuale <i class="ph-bold ph-plus text-emerald-400"></i></p>
-                    <p class="text-2xl font-extrabold tabular-nums mt-0.5">${latestBW ? `${latestBW.weight} <span class="text-xs font-semibold text-muted-theme">kg</span>` : '—'}</p>
-                </div>
-                <div class="surface-panel rounded-2xl p-3.5">
-                    <p class="text-[11px] font-semibold text-faint-theme uppercase">Ultimo Workout</p>
-                    <p class="text-sm font-bold mt-1 truncate">${lastSession ? escapeHtml(lastSession.routineName) : 'Nessuno'}</p>
-                    <p class="text-[11px] text-faint-theme">${lastSession ? formatShortDate(lastSession.date) : 'Pronto a iniziare!'}</p>
-                </div>
+                <button type="button" onclick="openWeightModal()" class="px-2 hover:bg-white/5 rounded-r-xl transition-colors">
+                    <p class="text-[10px] font-semibold text-faint-theme uppercase tracking-wider">Peso <span class="text-emerald-400">+</span></p>
+                    <p class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5">${latestBW ? `${latestBW.weight}<span class="text-xs font-medium text-muted-theme ml-0.5">kg</span>` : '—'}</p>
+                </button>
             </div>
+
+            ${lastSession ? `
+                <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl surface-card text-xs">
+                    <span class="text-muted-theme truncate">Ultimo: <strong class="text-white">${escapeHtml(lastSession.routineName)}</strong></span>
+                    <span class="text-faint-theme shrink-0">${formatShortDate(lastSession.date)}</span>
+                </div>
+            ` : ''}
 
             <!-- Start Workout Section -->
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div>
-                    <h2 class="text-lg font-extrabold tracking-tight">Scegli una Scheda</h2>
-                    <p class="text-xs text-muted-theme">Avvia una scheda o inizia una sessione libera</p>
-                </div>
+                <h2 class="text-base sm:text-lg font-extrabold tracking-tight">Le tue schede</h2>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="openRoutineModal()" class="px-3.5 py-2 rounded-xl surface-card hover:bg-white/10 text-xs font-bold flex items-center gap-1.5">
-                        <i class="ph-bold ph-plus"></i> Nuova Scheda
+                    <button type="button" onclick="openRoutineModal()" class="px-3 py-2 rounded-xl surface-card hover:bg-white/10 text-xs font-bold flex items-center gap-1.5">
+                        <i class="ph-bold ph-plus"></i> Scheda
                     </button>
-                    <button type="button" onclick="startFreeWorkout()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-500/20">
-                        <i class="ph-bold ph-lightning"></i> Sessione Libera
+                    <button type="button" onclick="startFreeWorkout()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-500/20">
+                        <i class="ph-bold ph-lightning"></i> Libera
                     </button>
                 </div>
             </div>
 
             ${appData.routines.length > 0 ? `
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     ${routinesCards}
                 </div>
             ` : `
                 <div class="surface-panel rounded-2xl p-8 text-center space-y-3">
                     <i class="ph-bold ph-clipboard-text text-3xl text-emerald-400"></i>
                     <p class="font-bold">Nessuna scheda ancora creata</p>
-                    <button type="button" onclick="openRoutineModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Crea la tua prima scheda</button>
+                    <div class="flex justify-center gap-2">
+                        <button type="button" onclick="openRoutineModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Crea scheda</button>
+                        <button type="button" onclick="openSnippetModal()" class="px-4 py-2.5 rounded-xl surface-card text-xs font-bold">Incolla Snippet</button>
+                    </div>
                 </div>
             `}
         `;
@@ -576,60 +583,55 @@
                 const prevSet = lastPerf?.sets?.[sIdx] || lastPerf?.sets?.[0];
                 const prevHint = prevSet ? `${prevSet.weight}×${prevSet.reps || '-'}` : '—';
                 return `
-                    <div class="set-row ${st.done ? 'set-done' : ''} rounded-2xl border border-white/10 bg-black/20 p-2.5 space-y-2">
+                    <div class="set-row ${st.done ? 'set-done' : ''} py-2.5 px-1 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-lg bg-white/10 text-xs font-extrabold flex items-center justify-center tabular-nums">${sIdx + 1}</span>
-                                <span class="text-[11px] text-faint-theme">Prec: <strong class="text-amber-300/90 tabular-nums">${escapeHtml(prevHint)}</strong></span>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <span class="font-extrabold text-muted-theme tabular-nums">SERIE ${sIdx + 1}</span>
+                                <span class="text-faint-theme">· Prec: <strong class="text-amber-300/90 tabular-nums">${escapeHtml(prevHint)}</strong></span>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 ${sIdx === 0 && ex.sets.length > 1 ? `
-                                    <button type="button" onclick="propagateFirstSetWeight('${escapeHtml(ex.id)}')" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-muted-theme" title="Copia peso serie 1 alle altre">
+                                    <button type="button" onclick="propagateFirstSetWeight('${escapeHtml(ex.id)}')" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-muted-theme">
                                         Copia peso ↓
                                     </button>
                                 ` : ''}
                                 ${ex.sets.length > 1 ? `
                                     <button type="button" onclick="removeLiveSet('${escapeHtml(ex.id)}', ${sIdx})" class="p-1 text-faint-theme hover:text-rose-400" title="Elimina serie">
-                                        <i class="ph ph-trash text-sm"></i>
+                                        <i class="ph ph-trash text-xs"></i>
                                     </button>
                                 ` : ''}
                             </div>
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <!-- Weight input with quick steppers -->
-                            <div class="flex-1 min-w-0">
-                                <label class="block text-[10px] font-semibold text-faint-theme mb-0.5">Peso (kg)</label>
-                                <div class="flex items-center gap-1">
-                                    <button type="button" onclick="stepSetWeight('${escapeHtml(ex.id)}', ${sIdx}, -2.5)" class="stepper-btn bg-white/5 hover:bg-white/15 text-xs px-2">-2.5</button>
+                            <div class="flex-1 min-w-0 flex items-center gap-1">
+                                <button type="button" onclick="stepSetWeight('${escapeHtml(ex.id)}', ${sIdx}, -2.5)" class="stepper-btn bg-white/5 hover:bg-white/15 text-[11px] px-2">-2.5</button>
+                                <div class="relative flex-1 min-w-[56px]">
                                     <input type="number" step="0.5" min="0" inputmode="decimal"
                                            value="${st.weight}"
                                            oninput="updateLiveSetField('${escapeHtml(ex.id)}', ${sIdx}, 'weight', this.value, false)"
                                            onchange="updateLiveSetField('${escapeHtml(ex.id)}', ${sIdx}, 'weight', this.value, true)"
-                                           class="field-input w-full min-w-[54px] text-center py-2 px-1.5 rounded-xl text-sm font-bold tabular-nums">
-                                    <button type="button" onclick="stepSetWeight('${escapeHtml(ex.id)}', ${sIdx}, 2.5)" class="stepper-btn bg-white/5 hover:bg-white/15 text-xs px-2">+2.5</button>
+                                           class="field-input w-full text-center py-2 pr-6 pl-1.5 rounded-xl text-sm font-bold tabular-nums">
+                                    <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-faint-theme pointer-events-none">kg</span>
                                 </div>
+                                <button type="button" onclick="stepSetWeight('${escapeHtml(ex.id)}', ${sIdx}, 2.5)" class="stepper-btn bg-white/5 hover:bg-white/15 text-[11px] px-2">+2.5</button>
                             </div>
 
-                            <!-- Reps input -->
-                            <div class="w-24 sm:w-28 shrink-0">
-                                <label class="block text-[10px] font-semibold text-faint-theme mb-0.5">Ripetizioni</label>
+                            <div class="relative w-20 sm:w-24 shrink-0">
                                 <input type="text" inputmode="numeric"
                                        value="${escapeHtml(st.reps)}"
                                        oninput="updateLiveSetField('${escapeHtml(ex.id)}', ${sIdx}, 'reps', this.value, false)"
                                        onchange="updateLiveSetField('${escapeHtml(ex.id)}', ${sIdx}, 'reps', this.value, true)"
                                        placeholder="${escapeHtml(ex.targetReps)}"
-                                       class="field-input w-full text-center py-2 px-2 rounded-xl text-sm font-bold tabular-nums">
+                                       class="field-input w-full text-center py-2 pr-7 pl-2 rounded-xl text-sm font-bold tabular-nums">
+                                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-faint-theme pointer-events-none">rep</span>
                             </div>
 
-                            <!-- Check button -->
-                            <div class="pt-4 shrink-0">
-                                <button type="button" onclick="toggleLiveSetDone('${escapeHtml(ex.id)}', ${sIdx})"
-                                        class="set-check-btn ${st.done ? 'done' : 'bg-white/5 border border-white/15 text-muted-theme hover:border-emerald-400/60'} rounded-xl flex items-center justify-center"
-                                        title="Segna serie completata">
-                                    <i class="ph-bold ph-check text-xl"></i>
-                                </button>
-                            </div>
+                            <button type="button" onclick="toggleLiveSetDone('${escapeHtml(ex.id)}', ${sIdx})"
+                                    class="set-check-btn shrink-0 ${st.done ? 'done' : 'bg-white/5 border border-white/15 text-muted-theme hover:border-emerald-400/60'} rounded-xl flex items-center justify-center"
+                                    title="Segna serie completata">
+                                <i class="ph-bold ph-check text-lg"></i>
+                            </button>
                         </div>
                     </div>
                 `;
@@ -675,7 +677,7 @@
                     <!-- Expanded Body -->
                     ${isExpanded ? `
                         <div class="px-3.5 sm:px-4 pb-4 pt-1 border-t border-white/10 space-y-2.5">
-                            ${setsHtml}
+                            <div class="divide-y divide-white/5">${setsHtml}</div>
 
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                                 <div class="flex items-center gap-2">
@@ -1109,17 +1111,22 @@
         }).join('');
 
         container.innerHTML = `
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-xl font-extrabold tracking-tight">Le Tue Schede</h2>
-                    <p class="text-xs text-muted-theme">Gestisci esercizi, serie, ripetizioni, carichi e tempi di riposo</p>
+                    <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Le Tue Schede</h2>
+                    <p class="text-xs text-muted-theme">Gestisci esercizi o aggiorna al volo con uno snippet di codice</p>
                 </div>
-                <button type="button" onclick="openRoutineModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-500/25">
-                    <i class="ph-bold ph-plus"></i> Nuova Scheda
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openSnippetModal()" class="px-3.5 py-2.5 rounded-xl surface-card hover:bg-white/10 text-xs font-bold flex items-center gap-1.5">
+                        <i class="ph-bold ph-code text-emerald-400"></i> Snippet
+                    </button>
+                    <button type="button" onclick="openRoutineModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+                        <i class="ph-bold ph-plus"></i> Nuova Scheda
+                    </button>
+                </div>
             </div>
-            <div class="space-y-4">
-                ${listHtml || '<div class="surface-panel rounded-2xl p-8 text-center text-sm text-muted-theme">Crea la tua prima scheda di allenamento!</div>'}
+            <div class="space-y-3.5">
+                ${listHtml || '<div class="surface-panel rounded-2xl p-8 text-center text-sm text-muted-theme">Crea la tua prima scheda o incolla uno snippet!</div>'}
             </div>
         `;
     }
@@ -1654,71 +1661,61 @@
             </div>
         `).join('');
 
-        container.innerHTML = `
-            <!-- 1. Progressione Esercizi -->
-            <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
-                            <i class="ph-bold ph-chart-line-up text-emerald-400"></i> Progressione Carichi
-                        </h2>
-                        <p class="text-xs text-muted-theme">Analizza l'andamento del peso e del volume per esercizio</p>
-                    </div>
-                    <select onchange="setStatsExercise(this.value)" class="field-input px-3 py-2 rounded-xl text-xs font-bold max-w-full sm:max-w-xs">
-                        ${allExercises.map(n => `<option value="${escapeHtml(n)}" ${n === selectedStatsExercise ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 text-center">
-                    <div class="surface-card rounded-xl p-2.5">
-                        <div class="text-[10px] text-faint-theme uppercase font-semibold">Record Max</div>
-                        <div class="text-base font-extrabold tabular-nums text-emerald-400">${prMaxWeight > 0 ? `${prMaxWeight} kg` : '—'}</div>
-                    </div>
-                    <div class="surface-card rounded-xl p-2.5">
-                        <div class="text-[10px] text-faint-theme uppercase font-semibold">1RM Stimato</div>
-                        <div class="text-base font-extrabold tabular-nums text-indigo-300">${pr1RM > 0 ? `${pr1RM} kg` : '—'}</div>
-                    </div>
-                    <div class="surface-card rounded-xl p-2.5">
-                        <div class="text-[10px] text-faint-theme uppercase font-semibold">Best Volume</div>
-                        <div class="text-base font-extrabold tabular-nums text-amber-300">${prVol > 0 ? `${prVol} kg` : '—'}</div>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="setChartMetric('maxWeight')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${selectedChartMetric === 'maxWeight' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : 'surface-card text-muted-theme'}">Peso Max</button>
-                    <button type="button" onclick="setChartMetric('est1RM')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${selectedChartMetric === 'est1RM' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/35' : 'surface-card text-muted-theme'}">1RM Stimato</button>
-                    <button type="button" onclick="setChartMetric('volume')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${selectedChartMetric === 'volume' ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'surface-card text-muted-theme'}">Volume</button>
-                </div>
-
-                <div id="exerciseChartBox" class="pt-1"></div>
+        const subTabsNav = `
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-card max-w-md">
+                <button type="button" onclick="setStatsSubTab('progress')" class="sub-pill-btn ${statsSubTab === 'progress' ? 'active' : 'text-muted-theme'} py-2 px-3 rounded-xl border border-transparent text-xs font-bold transition-all">
+                    Progressi
+                </button>
+                <button type="button" onclick="setStatsSubTab('weight')" class="sub-pill-btn ${statsSubTab === 'weight' ? 'active' : 'text-muted-theme'} py-2 px-3 rounded-xl border border-transparent text-xs font-bold transition-all">
+                    Peso Corporeo
+                </button>
+                <button type="button" onclick="setStatsSubTab('notes')" class="sub-pill-btn ${statsSubTab === 'notes' ? 'active' : 'text-muted-theme'} py-2 px-3 rounded-xl border border-transparent text-xs font-bold transition-all">
+                    Appunti (${appData.gymNotes.length})
+                </button>
             </div>
+        `;
 
-            <!-- 2. Peso Corporeo & Frequenza -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <!-- Body Weight -->
-                <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
-                    <div class="flex items-center justify-between gap-2">
+        if (statsSubTab === 'progress') {
+            container.innerHTML = `
+                ${subTabsNav}
+                <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-base font-extrabold flex items-center gap-2">
-                                <i class="ph-bold ph-scales text-sky-400"></i> Peso Corporeo
+                            <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                                <i class="ph-bold ph-chart-line-up text-emerald-400"></i> Progressione Carichi
                             </h2>
-                            <p class="text-xs text-muted-theme">
-                                ${latestBw ? `Attuale: <strong class="text-white">${latestBw.weight} kg</strong>` : 'Nessun peso registrato'}
-                                ${bwDiff !== null ? ` · Totale: <strong class="${bwDiff >= 0 ? 'text-emerald-300' : 'text-sky-300'}">${bwDiff > 0 ? '+' : ''}${bwDiff} kg</strong>` : ''}
-                            </p>
+                            <p class="text-xs text-muted-theme">Peso massimo, 1RM stimato e volume per esercizio</p>
                         </div>
-                        <button type="button" onclick="openWeightModal()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1">
-                            <i class="ph-bold ph-plus"></i> Registra Peso
-                        </button>
+                        <select onchange="setStatsExercise(this.value)" class="field-input px-3 py-2 rounded-xl text-xs font-bold max-w-full sm:max-w-xs">
+                            ${allExercises.map(n => `<option value="${escapeHtml(n)}" ${n === selectedStatsExercise ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+                        </select>
                     </div>
 
-                    <div id="bodyWeightChartBox"></div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="surface-card rounded-xl p-2.5">
+                            <div class="text-[10px] text-faint-theme uppercase font-semibold">Record Max</div>
+                            <div class="text-base font-extrabold tabular-nums text-emerald-400">${prMaxWeight > 0 ? `${prMaxWeight} kg` : '—'}</div>
+                        </div>
+                        <div class="surface-card rounded-xl p-2.5">
+                            <div class="text-[10px] text-faint-theme uppercase font-semibold">1RM Stimato</div>
+                            <div class="text-base font-extrabold tabular-nums text-indigo-300">${pr1RM > 0 ? `${pr1RM} kg` : '—'}</div>
+                        </div>
+                        <div class="surface-card rounded-xl p-2.5">
+                            <div class="text-[10px] text-faint-theme uppercase font-semibold">Best Volume</div>
+                            <div class="text-base font-extrabold tabular-nums text-amber-300">${prVol > 0 ? `${prVol} kg` : '—'}</div>
+                        </div>
+                    </div>
 
-                    ${bws.length > 0 ? `<div class="max-h-44 overflow-y-auto pr-1">${bwRowsHtml}</div>` : ''}
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="setChartMetric('maxWeight')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${selectedChartMetric === 'maxWeight' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : 'surface-card text-muted-theme'}">Peso Max</button>
+                        <button type="button" onclick="setChartMetric('est1RM')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${selectedChartMetric === 'est1RM' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/35' : 'surface-card text-muted-theme'}">1RM Stimato</button>
+                        <button type="button" onclick="setChartMetric('volume')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${selectedChartMetric === 'volume' ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'surface-card text-muted-theme'}">Volume</button>
+                    </div>
+
+                    <div id="exerciseChartBox" class="pt-1"></div>
                 </div>
 
-                <!-- Weekly Frequency -->
-                <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
+                <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-3">
                     <div>
                         <h2 class="text-base font-extrabold flex items-center gap-2">
                             <i class="ph-bold ph-fire text-amber-400"></i> Frequenza Settimanale
@@ -1727,57 +1724,81 @@
                     </div>
                     <div id="weeklyFreqChartBox"></div>
                 </div>
-            </div>
+            `;
 
-            <!-- 3. Appunti & Diario Palestra -->
-            <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
-                <div class="flex items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-extrabold flex items-center gap-2">
-                            <i class="ph-bold ph-notebook text-indigo-400"></i> Appunti &amp; Diario Palestra
-                        </h2>
-                        <p class="text-xs text-muted-theme">Obiettivi, note tecniche, alimentazione o recupero</p>
+            const exChartPts = exPoints.map(p => ({
+                label: formatShortDate(p.date),
+                value: selectedChartMetric === 'est1RM' ? p.est1RM : (selectedChartMetric === 'volume' ? p.volume : p.maxWeight),
+                sub: `${p.setsCount} serie`
+            }));
+            const exColor = selectedChartMetric === 'est1RM' ? '#6366f1' : (selectedChartMetric === 'volume' ? '#f59e0b' : '#10b981');
+            window.GymCharts.renderLineChart(document.getElementById('exerciseChartBox'), exChartPts, {
+                unit: 'kg',
+                color: exColor,
+                emptyText: 'Completa almeno una sessione con questo esercizio per vedere il grafico.'
+            });
+            window.GymCharts.renderBarChart(document.getElementById('weeklyFreqChartBox'), weeklyBars, {
+                color: '#6366f1'
+            });
+        } else if (statsSubTab === 'weight') {
+            container.innerHTML = `
+                ${subTabsNav}
+                <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                                <i class="ph-bold ph-scales text-sky-400"></i> Peso Corporeo
+                            </h2>
+                            <p class="text-xs text-muted-theme">
+                                ${latestBw ? `Attuale: <strong class="text-white">${latestBw.weight} kg</strong>` : 'Nessun peso registrato'}
+                                ${bwDiff !== null ? ` · Variazione: <strong class="${bwDiff >= 0 ? 'text-emerald-300' : 'text-sky-300'}">${bwDiff > 0 ? '+' : ''}${bwDiff} kg</strong>` : ''}
+                            </p>
+                        </div>
+                        <button type="button" onclick="openWeightModal()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1">
+                            <i class="ph-bold ph-plus"></i> Registra Peso
+                        </button>
                     </div>
-                    <button type="button" onclick="openGymNoteModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1">
-                        <i class="ph-bold ph-plus"></i> Nuovo Appunto
-                    </button>
+
+                    <div id="bodyWeightChartBox"></div>
+
+                    ${bws.length > 0 ? `<div class="max-h-72 overflow-y-auto pr-1 divide-y divide-white/5">${bwRowsHtml}</div>` : ''}
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    ${notesHtml || '<div class="col-span-full text-xs text-faint-theme text-center py-6">Nessun appunto salvato.</div>'}
+            `;
+            const bwPts = bws.map(b => ({
+                label: formatShortDate(b.date),
+                value: b.weight,
+                sub: b.bodyFat ? `${b.bodyFat}% BF` : ''
+            }));
+            window.GymCharts.renderLineChart(document.getElementById('bodyWeightChartBox'), bwPts, {
+                unit: 'kg',
+                color: '#38bdf8',
+                goalValue: appData.bodyWeightGoal,
+                emptyText: 'Registra il tuo peso corporeo per visualizzare l\'andamento.'
+            });
+        } else {
+            container.innerHTML = `
+                ${subTabsNav}
+                <div class="surface-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                                <i class="ph-bold ph-notebook text-indigo-400"></i> Appunti &amp; Diario Palestra
+                            </h2>
+                            <p class="text-xs text-muted-theme">Obiettivi, note tecniche, alimentazione o recupero</p>
+                        </div>
+                        <button type="button" onclick="openGymNoteModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1">
+                            <i class="ph-bold ph-plus"></i> Nuovo Appunto
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${notesHtml || '<div class="col-span-full text-xs text-faint-theme text-center py-8">Nessun appunto salvato.</div>'}
+                    </div>
                 </div>
-            </div>
-        `;
-
-        // Render SVG Charts
-        const exChartPts = exPoints.map(p => ({
-            label: formatShortDate(p.date),
-            value: selectedChartMetric === 'est1RM' ? p.est1RM : (selectedChartMetric === 'volume' ? p.volume : p.maxWeight),
-            sub: `${p.setsCount} serie`
-        }));
-        const exColor = selectedChartMetric === 'est1RM' ? '#6366f1' : (selectedChartMetric === 'volume' ? '#f59e0b' : '#10b981');
-        window.GymCharts.renderLineChart(document.getElementById('exerciseChartBox'), exChartPts, {
-            unit: 'kg',
-            color: exColor,
-            emptyText: 'Completa almeno una sessione con questo esercizio per vedere il grafico.'
-        });
-
-        const bwPts = bws.map(b => ({
-            label: formatShortDate(b.date),
-            value: b.weight,
-            sub: b.bodyFat ? `${b.bodyFat}% BF` : ''
-        }));
-        window.GymCharts.renderLineChart(document.getElementById('bodyWeightChartBox'), bwPts, {
-            unit: 'kg',
-            color: '#38bdf8',
-            goalValue: appData.bodyWeightGoal,
-            emptyText: 'Registra il tuo peso corporeo per visualizzare l\'andamento.'
-        });
-
-        window.GymCharts.renderBarChart(document.getElementById('weeklyFreqChartBox'), weeklyBars, {
-            color: '#6366f1'
-        });
+            `;
+        }
     }
 
+    window.setStatsSubTab = (t) => { statsSubTab = t; renderStatsTab(); };
     window.setStatsExercise = (val) => { selectedStatsExercise = val; renderStatsTab(); };
     window.setChartMetric = (m) => { selectedChartMetric = m; renderStatsTab(); };
 
@@ -1914,10 +1935,133 @@
     }
     window.importBackupJson = importBackupJson;
 
+    // --- CODE SNIPPET MODAL ---
+    function openSnippetModal() {
+        parsedSnippetDraft = null;
+        const input = document.getElementById('snippetCodeInput');
+        if (input && !input.value.trim()) {
+            previewSnippetInput();
+        } else {
+            previewSnippetInput();
+        }
+        openModal('snippetModal');
+        setTimeout(() => input?.focus(), 80);
+    }
+    window.openSnippetModal = openSnippetModal;
+
+    function previewSnippetInput() {
+        const input = document.getElementById('snippetCodeInput');
+        const box = document.getElementById('snippetPreviewBox');
+        const btn = document.getElementById('applySnippetBtn');
+        if (!input || !box || !btn) return;
+
+        const raw = input.value.trim();
+        if (!raw) {
+            parsedSnippetDraft = null;
+            btn.disabled = true;
+            box.innerHTML = `<span class="text-faint-theme">Incolla uno snippet qui sopra per vedere l'anteprima delle modifiche prima di applicarle.</span>`;
+            return;
+        }
+
+        const res = parseSnippet(raw);
+        if (!res.ok) {
+            parsedSnippetDraft = null;
+            btn.disabled = true;
+            box.innerHTML = `<div class="text-rose-300 font-semibold flex items-start gap-2"><i class="ph-bold ph-warning-circle text-base shrink-0 mt-0.5"></i><span>${escapeHtml(res.error)}</span></div>`;
+            return;
+        }
+
+        parsedSnippetDraft = res.snippet;
+        btn.disabled = false;
+        box.innerHTML = `
+            <div class="text-emerald-300 font-bold flex items-center gap-1.5 mb-1">
+                <i class="ph-bold ph-check-circle text-base"></i> Snippet valido — pronto da applicare
+            </div>
+            <ul class="space-y-0.5 text-muted-theme list-disc list-inside">
+                ${res.summary.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+            </ul>
+        `;
+    }
+    window.previewSnippetInput = previewSnippetInput;
+
+    function applyPastedSnippet() {
+        if (!parsedSnippetDraft) return;
+        appData = applySnippet(appData, parsedSnippetDraft);
+        persistData(appData, true);
+        applyThemeFromData();
+        renderAll();
+        closeModal('snippetModal');
+        showToast('Snippet applicato e sincronizzato!', 'success');
+    }
+    window.applyPastedSnippet = applyPastedSnippet;
+
+    async function pasteSnippetFromClipboard() {
+        try {
+            const text = await navigator.clipboard.readText();
+            const input = document.getElementById('snippetCodeInput');
+            if (input) {
+                input.value = text;
+                previewSnippetInput();
+            }
+        } catch {
+            showToast('Usa Incolla (Ctrl+V / tocco lungo) nel campo di testo.', 'info');
+        }
+    }
+    window.pasteSnippetFromClipboard = pasteSnippetFromClipboard;
+
+    async function loadCurrentRoutinesIntoSnippet() {
+        const txt = buildExportSnippet(appData);
+        const input = document.getElementById('snippetCodeInput');
+        if (input) {
+            input.value = txt;
+            previewSnippetInput();
+        }
+        try {
+            await navigator.clipboard.writeText(txt);
+            showToast('Schede attuali caricate e copiate negli appunti!', 'success');
+        } catch {
+            showToast('Schede attuali caricate nell\'editor.', 'info');
+        }
+    }
+    window.loadCurrentRoutinesIntoSnippet = loadCurrentRoutinesIntoSnippet;
+
+    function fillSnippetExample() {
+        const example = {
+            mode: 'merge',
+            routines: [
+                {
+                    name: 'Scheda Petto & Tricipiti',
+                    color: 'emerald',
+                    scheduleNote: 'Lunedì',
+                    exercises: [
+                        { name: 'Panca Piana Bilanciere', muscle: 'Petto', type: 'Bilanciere', sets: 4, reps: '6-8', weight: 65, restSeconds: 120, notes: 'Fermo al petto' },
+                        { name: 'Pushdown Cavi Corda', muscle: 'Tricipiti', type: 'Cavi', sets: 3, reps: '12', weight: 22.5, restSeconds: 60 }
+                    ]
+                }
+            ]
+        };
+        const input = document.getElementById('snippetCodeInput');
+        if (input) {
+            input.value = JSON.stringify(example, null, 2);
+            previewSnippetInput();
+        }
+    }
+    window.fillSnippetExample = fillSnippetExample;
+
+    function clearSnippetInput() {
+        const input = document.getElementById('snippetCodeInput');
+        if (input) {
+            input.value = '';
+            previewSnippetInput();
+            input.focus();
+        }
+    }
+    window.clearSnippetInput = clearSnippetInput;
+
     // --- INIT ---
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            ['timerModal', 'routineModal', 'exerciseModal', 'finishWorkoutModal', 'sessionDetailModal', 'weightModal', 'gymNoteModal', 'backupModal']
+            ['timerModal', 'routineModal', 'exerciseModal', 'finishWorkoutModal', 'sessionDetailModal', 'weightModal', 'gymNoteModal', 'backupModal', 'snippetModal']
                 .forEach(closeModal);
         }
     });

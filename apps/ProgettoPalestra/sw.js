@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymhub-palestra-v1';
+const CACHE_NAME = 'gymhub-palestra-v2';
 const APP_SHELL = [
     './',
     './index.html',

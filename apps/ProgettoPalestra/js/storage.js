@@ -476,6 +476,236 @@
         return Array.from(set).sort((a, b) => a.localeCompare(b));
     }
 
+    // --- CODE SNIPPET PARSER & APPLIER ---
+    function cleanSnippetText(rawText) {
+        let txt = String(rawText || '').trim();
+        // Strip markdown code fences if pasted directly from chat
+        txt = txt.replace(/^```(?:json|javascript|js|ts)?\s*\r?\n?/i, '').replace(/\r?\n?```\s*$/i, '').trim();
+        // Strip optional variable assignment like "const schede = " or "let data = "
+        txt = txt.replace(/^(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=\s*/i, '').trim();
+        // Strip trailing semicolon
+        txt = txt.replace(/;\s*$/, '').trim();
+        // Remove trailing commas before } or ]
+        txt = txt.replace(/,\s*([}\]])/g, '$1');
+        return txt;
+    }
+
+    function normalizeSnippetExercise(raw) {
+        const ex = raw && typeof raw === 'object' ? raw : {};
+        return normalizeExercise({
+            id: ex.id || uid('ex'),
+            name: ex.name || ex.nome || 'Esercizio',
+            muscle: ex.muscle || ex.muscolo || ex.gruppo || 'Altro',
+            type: ex.type || ex.tipo || ex.attrezzo || 'Bilanciere',
+            sets: ex.sets ?? ex.serie ?? 3,
+            reps: ex.reps ?? ex.ripetizioni ?? '10',
+            weight: ex.weight ?? ex.kg ?? ex.carico ?? 0,
+            restSeconds: ex.restSeconds ?? ex.rest ?? ex.riposo ?? 90,
+            notes: ex.notes ?? ex.note ?? ''
+        });
+    }
+
+    function normalizeSnippetRoutine(raw) {
+        const r = raw && typeof raw === 'object' ? raw : {};
+        const exList = Array.isArray(r.exercises || r.esercizi) ? (r.exercises || r.esercizi) : [];
+        return {
+            id: r.id || uid('rt'),
+            name: String(r.name || r.nome || 'Nuova Scheda').trim(),
+            color: ROUTINE_COLORS[r.color] ? r.color : 'emerald',
+            scheduleNote: String(r.scheduleNote || r.schedule || r.giorno || '').trim(),
+            notes: String(r.notes || r.note || '').trim(),
+            exercises: exList.map(normalizeSnippetExercise)
+        };
+    }
+
+    function parseSnippet(rawText) {
+        const cleaned = cleanSnippetText(rawText);
+        if (!cleaned) {
+            return { ok: false, error: 'Incolla uno snippet JSON valido.' };
+        }
+
+        let parsed;
+        try {
+            parsed = JSON.parse(cleaned);
+        } catch (err) {
+            return { ok: false, error: `Sintassi JSON non valida: ${err.message}` };
+        }
+
+        let snippet;
+        if (Array.isArray(parsed)) {
+            snippet = { mode: 'merge', routines: parsed.map(normalizeSnippetRoutine) };
+        } else if (parsed && typeof parsed === 'object') {
+            if (!parsed.mode && !parsed.routines && !parsed.bodyWeights && !parsed.gymNotes && !parsed.sessions && !parsed.deleteRoutines && (parsed.name || parsed.nome) && Array.isArray(parsed.exercises || parsed.esercizi)) {
+                snippet = { mode: 'merge', routines: [normalizeSnippetRoutine(parsed)] };
+            } else {
+                snippet = {
+                    mode: ['merge', 'replace_routines', 'add_routines', 'patch_routine', 'full_restore'].includes(parsed.mode)
+                        ? parsed.mode
+                        : 'merge',
+                    targetName: parsed.targetName ? String(parsed.targetName).trim() : null,
+                    targetId: parsed.targetId ? String(parsed.targetId).trim() : null,
+                    routines: Array.isArray(parsed.routines) ? parsed.routines.map(normalizeSnippetRoutine) : null,
+                    deleteRoutines: Array.isArray(parsed.deleteRoutines) ? parsed.deleteRoutines.map(String) : null,
+                    bodyWeights: Array.isArray(parsed.bodyWeights) ? parsed.bodyWeights : null,
+                    bodyWeightGoal: parsed.bodyWeightGoal !== undefined ? parsed.bodyWeightGoal : undefined,
+                    gymNotes: Array.isArray(parsed.gymNotes) ? parsed.gymNotes : null,
+                    sessions: Array.isArray(parsed.sessions) ? parsed.sessions : null
+                };
+            }
+        } else {
+            return { ok: false, error: 'Lo snippet deve essere un oggetto JSON o una lista di schede.' };
+        }
+
+        const summary = [];
+        const modeLabels = {
+            merge: 'Aggiorna / Aggiungi senza cancellare lo storico',
+            replace_routines: 'Sostituisci tutte le schede (storico mantenuto)',
+            add_routines: 'Aggiungi nuove schede in coda',
+            patch_routine: 'Modifica scheda specifica',
+            full_restore: 'Ripristino completo dataset'
+        };
+        summary.push(`Modalità: ${modeLabels[snippet.mode]}`);
+
+        if (snippet.routines) {
+            const totalEx = snippet.routines.reduce((acc, r) => acc + r.exercises.length, 0);
+            summary.push(`Schede: ${snippet.routines.length} (${totalEx} esercizi totali) — ${snippet.routines.map(r => r.name).join(', ')}`);
+        }
+        if (snippet.deleteRoutines?.length) {
+            summary.push(`Rimozione schede: ${snippet.deleteRoutines.join(', ')}`);
+        }
+        if (snippet.bodyWeights?.length) {
+            summary.push(`Misure peso corporeo: +${snippet.bodyWeights.length}`);
+        }
+        if (snippet.bodyWeightGoal !== undefined) {
+            summary.push(`Obiettivo peso: ${snippet.bodyWeightGoal === null ? 'rimosso' : snippet.bodyWeightGoal + ' kg'}`);
+        }
+        if (snippet.gymNotes?.length) {
+            summary.push(`Appunti palestra: +${snippet.gymNotes.length}`);
+        }
+        if (snippet.sessions?.length) {
+            summary.push(`Sessioni storico: +${snippet.sessions.length}`);
+        }
+
+        return { ok: true, snippet, summary };
+    }
+
+    function applySnippet(currentData, snippet) {
+        const next = JSON.parse(JSON.stringify(currentData));
+
+        if (snippet.mode === 'full_restore') {
+            return normalizeData({ ...next, ...snippet });
+        }
+
+        if (snippet.routines) {
+            if (snippet.mode === 'replace_routines') {
+                next.routines = snippet.routines;
+            } else if (snippet.mode === 'add_routines') {
+                next.routines = [...(next.routines || []), ...snippet.routines];
+            } else if (snippet.mode === 'patch_routine') {
+                const incoming = snippet.routines[0];
+                if (incoming) {
+                    const targetKey = normExName(snippet.targetName || incoming.name);
+                    const idx = (next.routines || []).findIndex(r =>
+                        (snippet.targetId && r.id === snippet.targetId) || normExName(r.name) === targetKey
+                    );
+                    if (idx >= 0) {
+                        next.routines[idx] = { ...incoming, id: next.routines[idx].id };
+                    } else {
+                        next.routines.push(incoming);
+                    }
+                }
+            } else {
+                // merge by id or normalized name
+                next.routines = next.routines || [];
+                for (const inc of snippet.routines) {
+                    const idx = next.routines.findIndex(r =>
+                        (inc.id && r.id === inc.id) || normExName(r.name) === normExName(inc.name)
+                    );
+                    if (idx >= 0) {
+                        next.routines[idx] = { ...inc, id: next.routines[idx].id };
+                    } else {
+                        next.routines.push(inc);
+                    }
+                }
+            }
+        }
+
+        if (snippet.deleteRoutines?.length) {
+            const toDel = new Set(snippet.deleteRoutines.map(normExName));
+            next.routines = (next.routines || []).filter(r => !toDel.has(normExName(r.name)) && !snippet.deleteRoutines.includes(r.id));
+        }
+
+        if (snippet.bodyWeights?.length) {
+            next.bodyWeights = next.bodyWeights || [];
+            for (const bw of snippet.bodyWeights) {
+                if (!bw || !bw.date || isNaN(parseFloat(bw.weight))) continue;
+                const d = String(bw.date).slice(0, 10);
+                const idx = next.bodyWeights.findIndex(x => x.date === d);
+                const entry = {
+                    id: idx >= 0 ? next.bodyWeights[idx].id : uid('bw'),
+                    date: d,
+                    weight: Math.round(parseFloat(bw.weight) * 10) / 10,
+                    bodyFat: bw.bodyFat !== undefined && bw.bodyFat !== null && bw.bodyFat !== '' ? parseFloat(bw.bodyFat) : null,
+                    note: String(bw.note || '')
+                };
+                if (idx >= 0) next.bodyWeights[idx] = entry;
+                else next.bodyWeights.push(entry);
+            }
+            next.bodyWeights.sort((a, b) => a.date.localeCompare(b.date));
+        }
+
+        if (snippet.bodyWeightGoal !== undefined) {
+            next.bodyWeightGoal = snippet.bodyWeightGoal === null || snippet.bodyWeightGoal === ''
+                ? null
+                : parseFloat(snippet.bodyWeightGoal);
+        }
+
+        if (snippet.gymNotes?.length) {
+            next.gymNotes = next.gymNotes || [];
+            for (const n of snippet.gymNotes) {
+                if (!n || !n.title) continue;
+                const idx = next.gymNotes.findIndex(x => normExName(x.title) === normExName(n.title));
+                const entry = {
+                    id: idx >= 0 ? next.gymNotes[idx].id : uid('gn'),
+                    title: String(n.title).trim(),
+                    tag: String(n.tag || 'Generale'),
+                    content: String(n.content || ''),
+                    updatedAt: new Date().toISOString()
+                };
+                if (idx >= 0) next.gymNotes[idx] = entry;
+                else next.gymNotes.unshift(entry);
+            }
+        }
+
+        if (snippet.sessions?.length) {
+            const normalized = normalizeData({ sessions: snippet.sessions }).sessions;
+            next.sessions = [...normalized, ...(next.sessions || [])];
+        }
+
+        next.updatedAt = new Date().toISOString();
+        return normalizeData(next);
+    }
+
+    function buildExportSnippet(currentData) {
+        const cleanRoutines = (currentData.routines || []).map(r => ({
+            name: r.name,
+            color: r.color,
+            scheduleNote: r.scheduleNote,
+            notes: r.notes,
+            exercises: (r.exercises || []).map(e => ({
+                name: e.name,
+                muscle: e.muscle,
+                type: e.type,
+                sets: e.sets,
+                reps: e.reps,
+                weight: e.weight,
+                restSeconds: e.restSeconds,
+                notes: e.notes
+            }))
+        }));
+        return JSON.stringify({ mode: 'replace_routines', routines: cleanRoutines }, null, 2);
+    }
+
     window.GymStorage = {
         EXERCISE_CATALOG,
         ROUTINE_COLORS,
@@ -494,6 +724,9 @@
         calculateSessionVolume,
         getAllExerciseNames,
         parseNumericReps,
+        parseSnippet,
+        applySnippet,
+        buildExportSnippet,
         setSyncCallback(cb) { onSyncStatusChange = cb; }
     };
 })();
