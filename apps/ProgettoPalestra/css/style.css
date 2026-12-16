@@ -1,0 +1,276 @@
+:root {
+    --bg-main: #0b0f19;
+    --bg-elevated: rgba(15, 23, 42, 0.86);
+    --bg-card: rgba(255, 255, 255, 0.04);
+    --bg-card-hover: rgba(255, 255, 255, 0.07);
+    --bg-input: rgba(0, 0, 0, 0.36);
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent: #10b981;
+    --accent-soft: rgba(16, 185, 129, 0.16);
+    --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body.light-theme {
+    --bg-main: #f1f5f9;
+    --bg-elevated: rgba(255, 255, 255, 0.94);
+    --bg-card: #ffffff;
+    --bg-card-hover: #f8fafc;
+    --bg-input: #f8fafc;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --accent: #059669;
+    --accent-soft: rgba(5, 150, 105, 0.12);
+    --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: calc(92px + var(--safe-bottom));
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+@media (min-width: 1024px) {
+    body {
+        padding-bottom: 40px;
+    }
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Ambient Background */
+.ambient-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+body.light-theme .ambient-bg {
+    opacity: 0.22;
+}
+
+.orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(115px);
+    opacity: 0.45;
+}
+
+.orb-1 {
+    top: -12%;
+    left: -10%;
+    width: 48vw;
+    height: 48vw;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.35) 0%, rgba(0, 0, 0, 0) 70%);
+}
+
+.orb-2 {
+    bottom: -15%;
+    right: -10%;
+    width: 52vw;
+    height: 52vw;
+    background: radial-gradient(circle, rgba(79, 70, 229, 0.32) 0%, rgba(0, 0, 0, 0) 70%);
+}
+
+/* Surfaces */
+.surface-panel {
+    background: var(--bg-elevated);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+}
+
+.surface-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.surface-card-interactive:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-strong);
+}
+
+.text-muted-theme {
+    color: var(--text-secondary);
+}
+
+.text-faint-theme {
+    color: var(--text-muted);
+}
+
+.field-input {
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.field-input:focus {
+    outline: none;
+    border-color: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+}
+
+.field-input::placeholder {
+    color: var(--text-muted);
+}
+
+/* Bottom mobile nav */
+.mobile-bottom-nav {
+    padding-bottom: calc(8px + var(--safe-bottom));
+}
+
+.nav-tab-btn.active {
+    color: #34d399;
+}
+
+body.light-theme .nav-tab-btn.active {
+    color: #059669;
+}
+
+.desktop-tab-btn.active {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.38);
+}
+
+body.light-theme .desktop-tab-btn.active {
+    background: rgba(5, 150, 105, 0.12);
+    color: #059669;
+    border-color: rgba(5, 150, 105, 0.35);
+}
+
+/* Workout Set Rows */
+.set-row {
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.set-row.set-done {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+body.light-theme .set-row.set-done {
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.set-check-btn {
+    min-width: 44px;
+    min-height: 44px;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.set-check-btn.done {
+    background: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.38);
+}
+
+/* Stepper touch buttons */
+.stepper-btn {
+    min-width: 34px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    font-weight: 700;
+    user-select: none;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.stepper-btn:active {
+    transform: scale(0.92);
+}
+
+/* Floating Rest Timer Dock */
+.rest-timer-dock {
+    bottom: calc(74px + var(--safe-bottom));
+}
+
+@media (min-width: 1024px) {
+    .rest-timer-dock {
+        bottom: 24px;
+    }
+}
+
+.timer-pulse {
+    animation: timerPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes timerPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+    50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+}
+
+.timer-finished-flash {
+    animation: finishedFlash 0.65s ease-in-out 3;
+}
+
+@keyframes finishedFlash {
+    0%, 100% { border-color: rgba(16, 185, 129, 0.5); }
+    50% { border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.18); }
+}
+
+/* Modals */
+.modal-backdrop {
+    transition: opacity 0.22s ease;
+}
+
+.modal-sheet {
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+}
+
+/* Hide number spinners for clean mobile inputs */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type=number] {
+    -moz-appearance: textfield;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+/* Toast animation */
+@keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.toast-item {
+    animation: slideUpFade 0.25s ease forwards;
+}

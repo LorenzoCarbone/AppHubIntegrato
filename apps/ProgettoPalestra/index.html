@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0B0F19">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GymHub">
+    <title>GymHub — Palestra, Schede &amp; Progressi</title>
+
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%2310b981'/><stop offset='100%' stop-color='%23064e3b'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><rect x='9' y='14.6' width='14' height='2.8' rx='1' fill='%23ffffff'/><rect x='4.5' y='10.5' width='2.8' height='11' rx='1.2' fill='%23ffffff' fill-opacity='0.88'/><rect x='7.7' y='8.5' width='3.2' height='15' rx='1.2' fill='%23ffffff'/><rect x='21.1' y='8.5' width='3.2' height='15' rx='1.2' fill='%23ffffff'/><rect x='24.7' y='10.5' width='2.8' height='11' rx='1.2' fill='%23ffffff' fill-opacity='0.88'/></svg>">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="antialiased selection:bg-emerald-500/30">
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 surface-panel border-t-0 border-x-0 px-3 sm:px-5 py-2.5">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                <a href="../../index.html" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-xs font-semibold text-muted-theme hover:text-emerald-400 transition-colors shrink-0" title="Torna all'Hub Personale">
+                    <i class="ph ph-arrow-left text-base"></i>
+                    <span class="hidden sm:inline">Hub</span>
+                </a>
+
+                <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="switchTab('workout')">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg border border-white/20 shrink-0"
+                         style="background: linear-gradient(135deg, #10b981 0%, #064e3b 100%);">
+                        <i class="ph-bold ph-barbell text-white text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none truncate">GymHub</h1>
+                            <span id="liveSessionPill" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 animate-pulse">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                LIVE
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-faint-theme mt-0.5 hidden sm:block">Schede, carichi, timer riposo &amp; progressi</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Desktop Tabs -->
+            <nav class="hidden lg:flex items-center gap-1.5 p-1 rounded-2xl surface-card">
+                <button type="button" data-tab="workout" onclick="switchTab('workout')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
+                    <i class="ph-bold ph-play-circle text-base"></i> Allena
+                </button>
+                <button type="button" data-tab="routines" onclick="switchTab('routines')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
+                    <i class="ph-bold ph-clipboard-text text-base"></i> Schede
+                </button>
+                <button type="button" data-tab="history" onclick="switchTab('history')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
+                    <i class="ph-bold ph-calendar-check text-base"></i> Storico
+                </button>
+                <button type="button" data-tab="stats" onclick="switchTab('stats')" class="desktop-tab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-transparent text-muted-theme hover:text-white transition-all flex items-center gap-2">
+                    <i class="ph-bold ph-chart-line-up text-base"></i> Stats &amp; Peso
+                </button>
+            </nav>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" id="pwaInstallBtn" onclick="triggerPwaInstall()" class="hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/25 text-xs font-semibold transition-colors" title="Installa come App">
+                    <i class="ph-bold ph-download-simple text-sm"></i>
+                    <span class="hidden md:inline">Installa App</span>
+                </button>
+
+                <button type="button" onclick="openTimerModal()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-muted-theme hover:text-emerald-400 transition-colors text-xs font-semibold" title="Timer Riposo &amp; Impostazioni Audio">
+                    <i class="ph-bold ph-timer text-base"></i>
+                    <span id="headerTimerText" class="hidden sm:inline tabular-nums">Timer</span>
+                </button>
+
+                <button type="button" id="syncBtn" onclick="syncFromCloud(true)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl surface-card text-xs font-medium transition-colors" title="Sincronizza con Supabase">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="syncText" class="hidden md:inline text-muted-theme">Locale</span>
+                </button>
+
+                <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl surface-card text-muted-theme hover:text-amber-400 transition-colors" title="Cambia tema Chiaro/Scuro">
+                    <i id="themeIcon" class="ph ph-sun text-base"></i>
+                </button>
+
+                <button type="button" onclick="openBackupModal()" class="p-2 rounded-xl surface-card text-muted-theme hover:text-indigo-400 transition-colors" title="Backup, App &amp; Impostazioni">
+                    <i class="ph ph-gear text-base"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 pb-10">
+        <!-- TAB 1: ALLENA (Dashboard rapida + Sessione Attiva) -->
+        <section id="tab-workout" class="tab-view space-y-5"></section>
+
+        <!-- TAB 2: SCHEDE -->
+        <section id="tab-routines" class="tab-view hidden space-y-5"></section>
+
+        <!-- TAB 3: STORICO -->
+        <section id="tab-history" class="tab-view hidden space-y-5"></section>
+
+        <!-- TAB 4: STATS, PESO CORPOREO & APPUNTI -->
+        <section id="tab-stats" class="tab-view hidden space-y-5"></section>
+    </main>
+
+    <!-- Floating / Docked Rest Timer Bar (always reachable during workout or when active) -->
+    <div id="restTimerDock" class="rest-timer-dock fixed left-3 right-3 lg:left-auto lg:right-6 lg:w-[390px] z-40 hidden">
+        <div id="restTimerCard" class="surface-panel rounded-2xl p-3 border border-emerald-500/35 shadow-2xl">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="openTimerModal()" class="flex items-center gap-2.5 min-w-0 text-left flex-1">
+                    <div id="dockTimerIconBox" class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                        <i class="ph-bold ph-timer text-xl"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-baseline gap-2">
+                            <span id="dockTimerDisplay" class="text-2xl font-extrabold tabular-nums tracking-tight leading-none">01:30</span>
+                            <span id="dockTimerStatusBadge" class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Pronto</span>
+                        </div>
+                        <p id="dockTimerExercise" class="text-[11px] text-muted-theme truncate mt-0.5">Riposo esercizio</p>
+                    </div>
+                </button>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="GymTimer.adjust(-15)" class="px-2.5 py-2 rounded-xl surface-card hover:bg-white/10 text-xs font-bold tabular-nums" title="-15 secondi">-15</button>
+                    <button type="button" onclick="GymTimer.adjust(15)" class="px-2.5 py-2 rounded-xl surface-card hover:bg-white/10 text-xs font-bold tabular-nums" title="+15 secondi">+15</button>
+                    <button type="button" id="dockPlayPauseBtn" onclick="GymTimer.toggle()" class="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/25" title="Avvia / Pausa">
+                        <i class="ph-fill ph-play text-lg"></i>
+                    </button>
+                    <button type="button" onclick="GymTimer.stopAndReset()" class="w-10 h-10 rounded-xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-400/30 flex items-center justify-center transition-colors" title="Interrompi e azzera timer">
+                        <i class="ph-fill ph-stop text-base"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Progress bar -->
+            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-2.5">
+                <div id="dockTimerProgress" class="h-full bg-emerald-400 transition-all duration-200 rounded-full" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="lg:hidden mobile-bottom-nav fixed bottom-0 inset-x-0 z-40 surface-panel border-b-0 border-x-0 px-2 pt-1.5">
+        <div class="grid grid-cols-4 gap-1 max-w-lg mx-auto">
+            <button type="button" data-tab="workout" onclick="switchTab('workout')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-muted-theme transition-colors">
+                <i class="ph-bold ph-play-circle text-xl"></i>
+                <span class="text-[11px] font-semibold mt-0.5">Allena</span>
+            </button>
+            <button type="button" data-tab="routines" onclick="switchTab('routines')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-muted-theme transition-colors">
+                <i class="ph-bold ph-clipboard-text text-xl"></i>
+                <span class="text-[11px] font-semibold mt-0.5">Schede</span>
+            </button>
+            <button type="button" data-tab="history" onclick="switchTab('history')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-muted-theme transition-colors">
+                <i class="ph-bold ph-calendar-check text-xl"></i>
+                <span class="text-[11px] font-semibold mt-0.5">Storico</span>
+            </button>
+            <button type="button" data-tab="stats" onclick="switchTab('stats')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-muted-theme transition-colors">
+                <i class="ph-bold ph-chart-line-up text-xl"></i>
+                <span class="text-[11px] font-semibold mt-0.5">Stats</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODAL: Timer Riposo Completo & Impostazioni Audio/Background -->
+    <div id="timerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('timerModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-bold">Timer Riposo</h2>
+                    <p id="modalTimerExName" class="text-xs text-muted-theme">Riposo personalizzato</p>
+                </div>
+                <button type="button" onclick="closeModal('timerModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Circular Countdown -->
+            <div class="flex flex-col items-center py-3">
+                <div class="relative w-48 h-48 flex items-center justify-center">
+                    <svg class="w-48 h-48 -rotate-90" viewBox="0 0 180 180">
+                        <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"></circle>
+                        <circle id="modalTimerRing" cx="90" cy="90" r="80" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.2s linear;"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span id="modalTimerDisplay" class="text-4xl font-extrabold tabular-nums tracking-tight">01:30</span>
+                        <span id="modalTimerStateText" class="text-xs font-semibold text-emerald-300 mt-1">Pronto</span>
+                    </div>
+                </div>
+
+                <!-- Presets -->
+                <div class="flex flex-wrap items-center justify-center gap-1.5 mt-4">
+                    <button type="button" onclick="GymTimer.setDuration(45, true)" class="px-3 py-1.5 rounded-xl surface-card text-xs font-semibold hover:border-emerald-400/50">45s</button>
+                    <button type="button" onclick="GymTimer.setDuration(60, true)" class="px-3 py-1.5 rounded-xl surface-card text-xs font-semibold hover:border-emerald-400/50">1:00</button>
+                    <button type="button" onclick="GymTimer.setDuration(90, true)" class="px-3 py-1.5 rounded-xl surface-card text-xs font-semibold hover:border-emerald-400/50">1:30</button>
+                    <button type="button" onclick="GymTimer.setDuration(120, true)" class="px-3 py-1.5 rounded-xl surface-card text-xs font-semibold hover:border-emerald-400/50">2:00</button>
+                    <button type="button" onclick="GymTimer.setDuration(150, true)" class="px-3 py-1.5 rounded-xl surface-card text-xs font-semibold hover:border-emerald-400/50">2:30</button>
+                    <button type="button" onclick="GymTimer.setDuration(180, true)" class="px-3 py-1.5 rounded-xl surface-card text-xs font-semibold hover:border-emerald-400/50">3:00</button>
+                </div>
+
+                <!-- Big Controls -->
+                <div class="grid grid-cols-4 gap-2 w-full mt-5">
+                    <button type="button" onclick="GymTimer.adjust(-15)" class="py-3 rounded-2xl surface-card font-bold text-sm hover:bg-white/10">-15s</button>
+                    <button type="button" id="modalPlayPauseBtn" onclick="GymTimer.toggle()" class="col-span-2 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25">
+                        <i class="ph-fill ph-play text-lg"></i> Avvia
+                    </button>
+                    <button type="button" onclick="GymTimer.stopAndReset()" class="py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-400/30 font-bold text-sm flex items-center justify-center gap-1" title="Interrompi e azzera">
+                        <i class="ph-fill ph-stop text-base"></i> Stop
+                    </button>
+                </div>
+            </div>
+
+            <!-- Background & Sound Settings -->
+            <div class="mt-5 pt-4 border-t border-white/10 space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-semibold text-sm">Avvio automatico al check serie</p>
+                        <p class="text-faint-theme">Parte appena spunti una serie completata</p>
+                    </div>
+                    <input type="checkbox" id="cfgAutoStartTimer" onchange="updateTimerSetting('autoStartTimer', this.checked)" class="w-5 h-5 rounded accent-emerald-500 cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-semibold text-sm">Audio attivo in background</p>
+                        <p class="text-faint-theme">Mantiene il timer preciso a schermo spento/altra app</p>
+                    </div>
+                    <input type="checkbox" id="cfgBgKeepAlive" onchange="updateTimerSetting('backgroundKeepAlive', this.checked)" class="w-5 h-5 rounded accent-emerald-500 cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-semibold text-sm">Schermo sempre acceso (Wake Lock)</p>
+                        <p class="text-faint-theme">Evita lo spegnimento durante l'allenamento</p>
+                    </div>
+                    <input type="checkbox" id="cfgWakeLock" onchange="updateTimerSetting('wakeLock', this.checked)" class="w-5 h-5 rounded accent-emerald-500 cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-semibold text-sm">Vibrazione + Segnale sonoro</p>
+                        <p class="text-faint-theme">Doppio beep pulito, non suoneria continua</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="GymTimer.playAlertSound(true)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-semibold">
+                            <i class="ph-bold ph-speaker-high"></i> Testa
+                        </button>
+                        <input type="checkbox" id="cfgTimerSound" onchange="updateTimerSetting('soundEnabled', this.checked)" class="w-5 h-5 rounded accent-emerald-500 cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-between gap-3 surface-card rounded-xl p-3">
+                    <div class="min-w-0">
+                        <p class="font-semibold">Notifiche di sistema</p>
+                        <p id="notifPermStatus" class="text-faint-theme truncate">Stato: verifica...</p>
+                    </div>
+                    <button type="button" onclick="GymTimer.requestNotificationPermission()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shrink-0">
+                        Attiva
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Crea / Modifica Scheda -->
+    <div id="routineModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('routineModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="routineModalTitle" class="text-lg font-bold">Nuova Scheda</h2>
+                <button type="button" onclick="closeModal('routineModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div id="routineModalBody"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: Aggiungi / Modifica Esercizio (in scheda o in sessione live) -->
+    <div id="exerciseModal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('exerciseModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="exerciseModalTitle" class="text-lg font-bold">Esercizio</h2>
+                <button type="button" onclick="closeModal('exerciseModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <form id="exerciseForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Nome Esercizio *</label>
+                    <input type="text" id="exNameInput" list="exerciseCatalogList" required placeholder="es. Panca Piana Bilanciere, Squat, Lat Machine..."
+                           class="field-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <datalist id="exerciseCatalogList"></datalist>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Gruppo Muscolare</label>
+                        <select id="exMuscleInput" class="field-input w-full px-3 py-2.5 rounded-xl text-sm">
+                            <option value="Petto">Petto</option>
+                            <option value="Dorso">Dorso</option>
+                            <option value="Spalle">Spalle</option>
+                            <option value="Gambe">Gambe</option>
+                            <option value="Bicipiti">Bicipiti</option>
+                            <option value="Tricipiti">Tricipiti</option>
+                            <option value="Addome / Core">Addome / Core</option>
+                            <option value="Full Body / Cardio">Full Body / Cardio</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Tipo / Attrezzo</label>
+                        <select id="exTypeInput" class="field-input w-full px-3 py-2.5 rounded-xl text-sm">
+                            <option value="Bilanciere">Bilanciere</option>
+                            <option value="Manubri">Manubri</option>
+                            <option value="Macchina">Macchina</option>
+                            <option value="Cavi">Cavi</option>
+                            <option value="Corpo libero">Corpo libero</option>
+                            <option value="Kettlebell / Altro">Kettlebell / Altro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Serie</label>
+                        <input type="number" id="exSetsInput" min="1" max="20" value="4" inputmode="numeric" class="field-input w-full px-3 py-2.5 rounded-xl text-sm tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Ripetizioni</label>
+                        <input type="text" id="exRepsInput" value="8-10" placeholder="es. 10 o 8-12" class="field-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Carico (kg)</label>
+                        <input type="number" id="exWeightInput" step="0.5" min="0" value="0" inputmode="decimal" class="field-input w-full px-3 py-2.5 rounded-xl text-sm tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Riposo (sec)</label>
+                        <input type="number" id="exRestInput" step="5" min="0" max="600" value="90" inputmode="numeric" class="field-input w-full px-3 py-2.5 rounded-xl text-sm tabular-nums">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Note tecniche / Setup (es. altezza sella, fermo)</label>
+                    <textarea id="exNotesInput" rows="2" placeholder="Indicazioni di esecuzione o settaggio macchinario..." class="field-input w-full px-3.5 py-2 rounded-xl text-sm resize-y"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('exerciseModal')" class="px-4 py-2.5 rounded-xl surface-card text-sm font-semibold">Annulla</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-500/25">Salva Esercizio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Concludi Sessione -->
+    <div id="finishWorkoutModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('finishWorkoutModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold">Completa Allenamento</h2>
+                <button type="button" onclick="closeModal('finishWorkoutModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div id="finishWorkoutBody" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: Dettaglio Sessione Storico -->
+    <div id="sessionDetailModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('sessionDetailModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="sessionDetailTitle" class="text-lg font-bold">Dettaglio Sessione</h2>
+                <button type="button" onclick="closeModal('sessionDetailModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div id="sessionDetailBody"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: Registra Peso Corporeo -->
+    <div id="weightModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('weightModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold">Registra Peso Corporeo</h2>
+                <button type="button" onclick="closeModal('weightModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <form id="weightForm" class="space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Data</label>
+                        <input type="date" id="bwDateInput" required class="field-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Peso (kg) *</label>
+                        <input type="number" id="bwWeightInput" step="0.1" min="20" max="300" required inputmode="decimal" placeholder="es. 74.5" class="field-input w-full px-3 py-2.5 rounded-xl text-sm tabular-nums">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Massa grassa % (opz.)</label>
+                        <input type="number" id="bwBodyFatInput" step="0.1" min="3" max="60" inputmode="decimal" placeholder="es. 14.5" class="field-input w-full px-3 py-2.5 rounded-xl text-sm tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Obiettivo kg (opz.)</label>
+                        <input type="number" id="bwGoalInput" step="0.1" min="20" max="300" inputmode="decimal" placeholder="es. 76.0" class="field-input w-full px-3 py-2.5 rounded-xl text-sm tabular-nums">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Note</label>
+                    <input type="text" id="bwNoteInput" placeholder="es. A digiuno mattina, post scarico..." class="field-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('weightModal')" class="px-4 py-2.5 rounded-xl surface-card text-sm font-semibold">Annulla</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Salva Misura</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Appunti Palestra -->
+    <div id="gymNoteModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('gymNoteModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="gymNoteModalTitle" class="text-lg font-bold">Nuovo Appunto</h2>
+                <button type="button" onclick="closeModal('gymNoteModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <form id="gymNoteForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Titolo *</label>
+                    <input type="text" id="gnTitleInput" required placeholder="es. Obiettivi mesociclo, Dolore spalla, Alimentazione..." class="field-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Categoria</label>
+                    <select id="gnTagInput" class="field-input w-full px-3 py-2.5 rounded-xl text-sm">
+                        <option value="Generale">Generale</option>
+                        <option value="Obiettivi">Obiettivi</option>
+                        <option value="Tecnica">Tecnica</option>
+                        <option value="Alimentazione">Alimentazione</option>
+                        <option value="Recupero / Dolori">Recupero / Dolori</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Contenuto *</label>
+                    <textarea id="gnContentInput" rows="5" required placeholder="Scrivi qui i tuoi appunti..." class="field-input w-full px-3.5 py-2.5 rounded-xl text-sm resize-y"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('gymNoteModal')" class="px-4 py-2.5 rounded-xl surface-card text-sm font-semibold">Annulla</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Salva Appunto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Impostazioni, Backup & Installazione App -->
+    <div id="backupModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+        <div class="modal-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModal('backupModal')"></div>
+        <div class="modal-sheet surface-panel relative w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold">Impostazioni, Sync &amp; App</h2>
+                <button type="button" onclick="closeModal('backupModal')" class="p-2 rounded-xl surface-card text-muted-theme hover:text-white">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-4 text-sm">
+                <!-- PWA Install card -->
+                <div class="surface-card rounded-2xl p-4 space-y-2.5 border border-emerald-500/25">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+                                <i class="ph-bold ph-device-mobile text-lg"></i>
+                            </span>
+                            <div>
+                                <p class="font-bold">Installa come App sul Cellulare</p>
+                                <p class="text-xs text-muted-theme">Funziona a schermo intero, offline e migliora il timer</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">
+                            Installa
+                        </button>
+                    </div>
+                    <p class="text-xs text-faint-theme leading-relaxed">
+                        Su <strong>Android (Chrome)</strong>: tocca <em>Installa</em> o menu ⋮ → "Installa app".<br>
+                        Su <strong>iPhone (Safari)</strong>: tocca Condividi <i class="ph ph-export"></i> → "Aggiungi alla schermata Home".
+                    </p>
+                </div>
+
+                <!-- Cloud Sync -->
+                <div class="surface-card rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-bold">Sincronizzazione Cloud (Supabase)</p>
+                            <p class="text-xs text-muted-theme" id="cloudSyncDetails">Stato pronto</p>
+                        </div>
+                        <button type="button" onclick="syncFromCloud(true)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+                            Sincronizza ora
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Backup JSON -->
+                <div class="surface-card rounded-2xl p-4 space-y-3">
+                    <p class="font-bold">Backup Locale (JSON)</p>
+                    <p class="text-xs text-muted-theme">Esporta tutte le schede, sessioni, pesi corporei e appunti in un file JSON o ripristinali.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportBackupJson()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-400/30 text-xs font-bold flex items-center justify-center gap-1.5">
+                            <i class="ph-bold ph-download-simple"></i> Esporta JSON
+                        </button>
+                        <label class="flex-1 py-2.5 px-3 rounded-xl surface-card hover:bg-white/10 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="ph-bold ph-upload-simple"></i> Importa JSON
+                            <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-16 right-3 sm:right-5 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/timer.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
