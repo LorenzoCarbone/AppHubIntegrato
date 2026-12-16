@@ -38,11 +38,24 @@
     };
 
     const RESOURCE_STATUSES = {
-        todo:        { label: 'Da fare',     cls: 'bg-slate-500/15 text-slate-300 border-slate-400/25' },
-        in_progress: { label: 'In corso',    cls: 'bg-amber-500/15 text-amber-300 border-amber-400/25' },
-        done:        { label: 'Completata',  cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25' },
-        reference:   { label: 'Riferimento', cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/25' }
+        todo:        { label: 'Da iniziare',        emoji: '📌', cls: 'bg-slate-500/15 text-slate-300 border-slate-400/25' },
+        in_progress: { label: 'In corso',           emoji: '⏳', cls: 'bg-amber-500/15 text-amber-300 border-amber-400/25' },
+        paused:      { label: 'In pausa',           emoji: '⏸️', cls: 'bg-orange-500/15 text-orange-300 border-orange-400/30' },
+        done:        { label: 'Letta / Completata', emoji: '✅', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25' },
+        reference:   { label: 'Riferimento',        emoji: '⭐', cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/25' }
     };
+
+    function renderStatusSelectHtml(kind, skillId, itemId, currentStatus) {
+        const st = RESOURCE_STATUSES[currentStatus] || RESOURCE_STATUSES.todo;
+        const fn = kind === 'collection' ? 'setCollectionStatus' : 'setResourceStatus';
+        return `
+            <select onclick="event.stopPropagation()"
+                    onchange="event.stopPropagation(); ${fn}('${skillId}', '${itemId}', this.value)"
+                    class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls} bg-transparent cursor-pointer focus:outline-none">
+                ${Object.entries(RESOURCE_STATUSES).map(([k, v]) => `<option value="${k}" class="bg-slate-900 text-white" ${currentStatus === k ? 'selected' : ''}>${v.emoji} ${v.label}</option>`).join('')}
+            </select>
+        `;
+    }
 
     const TOOLKIT_STATUSES = {
         ready:  { label: 'Pronto',       cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25' },
@@ -433,6 +446,7 @@
             id: c.id || uid('col'),
             title: String(c.title || 'Raccolta'),
             description: String(c.description || ''),
+            status: RESOURCE_STATUSES[c.status] ? c.status : 'todo',
             sections: Array.isArray(c.sections) && c.sections.length > 0
                 ? c.sections.map(sec => ({
                     id: sec.id || uid('sec'),
@@ -1906,17 +1920,20 @@
                     ${skill.collections.length === 0
                         ? `<p class="text-xs text-faint-theme italic py-2">Nessuna raccolta creata ancora. Crea una raccolta per organizzare risorse in sezioni e ordine di studio.</p>`
                         : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                            ${skill.collections.map(c => {
-                                const totalInCol = c.sections.reduce((sum, sec) => sum + sec.resourceIds.length, 0);
+                            ${skill.collections.filter(c => resourceStatusFilter === 'all' || c.status === resourceStatusFilter).map(c => {
+                                const allRids = c.sections.flatMap(sec => sec.resourceIds);
+                                const totalInCol = allRids.length;
+                                const doneInCol = allRids.filter(rid => skill.resources.find(r => r.id === rid)?.status === 'done').length;
                                 return `
                                     <div onclick="openCollectionDetail('${c.id}')" class="surface-card rounded-2xl p-4 cursor-pointer flex items-start justify-between gap-3 group">
                                         <div class="min-w-0 flex-1">
-                                            <div class="flex items-center gap-2">
+                                            <div class="flex items-center gap-2 flex-wrap mb-1">
                                                 <i class="ph ph-folder-open text-purple-300 text-lg shrink-0"></i>
                                                 <h4 class="font-bold text-sm truncate group-hover:text-purple-200">${escapeHtml(c.title)}</h4>
+                                                ${renderStatusSelectHtml('collection', skill.id, c.id, c.status)}
                                             </div>
                                             ${c.description ? `<p class="text-xs text-muted-theme line-clamp-2 mt-1">${escapeHtml(c.description)}</p>` : ''}
-                                            <div class="text-[11px] text-faint-theme mt-2">${c.sections.length} sezion${c.sections.length === 1 ? 'e' : 'i'} · ${totalInCol} risors${totalInCol === 1 ? 'a' : 'e'}</div>
+                                            <div class="text-[11px] text-faint-theme mt-2">${c.sections.length} sezion${c.sections.length === 1 ? 'e' : 'i'} · ${totalInCol} risors${totalInCol === 1 ? 'a' : 'e'}${totalInCol > 0 ? ` · ${doneInCol}/${totalInCol} completate` : ''}</div>
                                         </div>
                                         <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
                                             <button type="button" onclick="openCollectionModal('${c.id}')" class="p-1.5 text-faint-theme hover:text-indigo-400" title="Modifica raccolta"><i class="ph ph-pencil-simple text-sm"></i></button>
@@ -1981,11 +1998,7 @@
                                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${fmt.badge}">
                                                         <i class="ph ${fmt.icon}"></i> ${fmt.label}
                                                     </span>
-                                                    <button type="button" onclick="cycleResourceStatus('${skill.id}', '${r.id}')"
-                                                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls} hover:brightness-110 transition-all"
-                                                            title="Clicca per cambiare stato">
-                                                        ${st.label}
-                                                    </button>
+                                                    ${renderStatusSelectHtml('resource', skill.id, r.id, r.status)}
                                                 </div>
                                                 <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
                                                     <button type="button" onclick="toggleResourcePin('${skill.id}', '${r.id}')" class="p-1 ${r.pinned ? 'text-amber-400' : 'text-faint-theme hover:text-amber-300'}" title="Fissa">
@@ -2038,6 +2051,9 @@
     }
 
     function renderCollectionDetailView(el, skill, col) {
+        const allRids = col.sections.flatMap(sec => sec.resourceIds);
+        const doneCount = allRids.filter(rid => skill.resources.find(r => r.id === rid)?.status === 'done').length;
+
         el.innerHTML = `
             <div class="surface-panel rounded-3xl p-5 sm:p-6 space-y-5">
                 <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/10">
@@ -2045,10 +2061,14 @@
                         <button type="button" onclick="closeCollectionDetail()" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 mb-2">
                             <i class="ph ph-arrow-left"></i> Torna a Risorse &amp; Raccolte
                         </button>
-                        <h3 class="text-xl font-bold flex items-center gap-2">
-                            <i class="ph ph-folder-open text-purple-400"></i>
-                            ${escapeHtml(col.title)}
-                        </h3>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 class="text-xl font-bold flex items-center gap-2">
+                                <i class="ph ph-folder-open text-purple-400"></i>
+                                ${escapeHtml(col.title)}
+                            </h3>
+                            ${renderStatusSelectHtml('collection', skill.id, col.id, col.status)}
+                            ${allRids.length > 0 ? `<span class="text-xs text-faint-theme">${doneCount}/${allRids.length} completate</span>` : ''}
+                        </div>
                         ${col.description ? `<p class="text-xs text-muted-theme mt-1">${escapeHtml(col.description)}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-2">
@@ -2091,9 +2111,10 @@
                                                     <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="openTaggedRef('${skill.id}', 'resource', '${r.id}')">
                                                         <span class="text-[11px] font-bold text-faint-theme">${rIdx + 1}.</span>
                                                         <i class="ph ${fmt.icon} text-indigo-300 shrink-0"></i>
-                                                        <span class="text-xs sm:text-sm font-medium truncate hover:text-indigo-300">${escapeHtml(r.title)}</span>
+                                                        <span class="text-xs sm:text-sm font-medium truncate hover:text-indigo-300 ${r.status === 'done' ? 'line-through opacity-65' : ''}">${escapeHtml(r.title)}</span>
                                                     </div>
-                                                    <div class="flex items-center gap-1 shrink-0">
+                                                    <div class="flex items-center gap-1.5 shrink-0">
+                                                        ${renderStatusSelectHtml('resource', skill.id, r.id, r.status)}
                                                         <button type="button" onclick="moveResourceInSection('${skill.id}', '${col.id}', '${sec.id}', ${rIdx}, -1)" ${rIdx === 0 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30"><i class="ph ph-arrow-up text-xs"></i></button>
                                                         <button type="button" onclick="moveResourceInSection('${skill.id}', '${col.id}', '${sec.id}', ${rIdx}, 1)" ${rIdx === sec.resourceIds.length - 1 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30"><i class="ph ph-arrow-down text-xs"></i></button>
                                                         <button type="button" onclick="removeResourceFromSection('${skill.id}', '${col.id}', '${sec.id}', '${r.id}')" class="p-1 text-faint-theme hover:text-rose-400" title="Rimuovi dalla sezione"><i class="ph ph-x text-xs"></i></button>
@@ -2145,10 +2166,12 @@
             if (c) {
                 document.getElementById('collectionModalTitle').textContent = 'Modifica Raccolta';
                 document.getElementById('colTitle').value = c.title;
+                document.getElementById('colStatus').value = c.status || 'todo';
                 document.getElementById('colDesc').value = c.description;
             }
         } else {
             document.getElementById('collectionModalTitle').textContent = 'Nuova Raccolta di Risorse';
+            document.getElementById('colStatus').value = 'todo';
         }
         openModal('collectionModal');
         setTimeout(() => document.getElementById('colTitle').focus(), 100);
@@ -2159,17 +2182,19 @@
         const skill = appData.skills.find(s => s.id === selectedSkillId);
         if (!skill) return;
         const title = document.getElementById('colTitle').value.trim();
+        const status = document.getElementById('colStatus').value || 'todo';
         const desc = document.getElementById('colDesc').value.trim();
         if (!title) return;
 
         if (editingCollectionId) {
             const col = skill.collections.find(c => c.id === editingCollectionId);
-            if (col) { col.title = title; col.description = desc; }
+            if (col) { col.title = title; col.status = status; col.description = desc; }
             showToast('Raccolta aggiornata!', 'success');
         } else {
             const newCol = {
                 id: uid('col'),
                 title,
+                status,
                 description: desc,
                 sections: [{ id: uid('sec'), title: 'Sezione 1', resourceIds: [] }]
             };
@@ -2181,6 +2206,15 @@
         closeModal('collectionModal');
         renderAll();
     });
+
+    window.setCollectionStatus = function (skillId, colId, status) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        if (!c || !RESOURCE_STATUSES[status]) return;
+        c.status = status;
+        saveData();
+        renderMainWorkspace();
+    };
 
     window.deleteCollection = function (skillId, colId) {
         const s = appData.skills.find(item => item.id === skillId);
@@ -2605,12 +2639,11 @@
     window.setResourceFormatFilter = function (fmt) { resourceFormatFilter = fmt; renderMainWorkspace(); };
     window.setResourceStatusFilter = function (st) { resourceStatusFilter = st; renderMainWorkspace(); };
 
-    window.cycleResourceStatus = function (skillId, resId) {
-        const order = ['todo', 'in_progress', 'done', 'reference'];
+    window.setResourceStatus = function (skillId, resId, status) {
         const s = appData.skills.find(item => item.id === skillId);
         const r = s?.resources.find(item => item.id === resId);
-        if (!r) return;
-        r.status = order[(order.indexOf(r.status) + 1) % order.length];
+        if (!r || !RESOURCE_STATUSES[status]) return;
+        r.status = status;
         saveData();
         renderMainWorkspace();
     };
@@ -2813,15 +2846,26 @@
         }
     };
 
+    let viewerActiveRef = null;
+
+    window.onViewerStatusChange = function (status) {
+        if (!viewerActiveRef) return;
+        setResourceStatus(viewerActiveRef.skillId, viewerActiveRef.resId, status);
+        showToast(`Stato aggiornato: ${RESOURCE_STATUSES[status]?.label || status}`, 'info');
+    };
+
     window.openResourceViewer = async function (skillId, resId) {
         const s = appData.skills.find(item => item.id === skillId);
         const r = s?.resources.find(item => item.id === resId);
         if (!r) return;
 
+        viewerActiveRef = { skillId, resId };
         if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
 
         const body = document.getElementById('viewerBody');
         const extBtn = document.getElementById('viewerExternalBtn');
+        const statusSel = document.getElementById('viewerStatusSelect');
+        if (statusSel) statusSel.value = r.status || 'todo';
         document.getElementById('viewerTitle').textContent = r.title;
         document.getElementById('viewerMeta').textContent = `${RESOURCE_FORMATS[r.format]?.label || r.format}${r.fileName ? ` · ${r.fileName}` : ''}`;
         extBtn.classList.add('hidden');
@@ -2886,6 +2930,7 @@
     };
 
     window.closeViewerModal = function () {
+        viewerActiveRef = null;
         document.getElementById('viewerBody').innerHTML = '';
         if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
         closeModal('viewerModal');
