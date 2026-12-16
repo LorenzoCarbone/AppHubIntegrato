@@ -342,6 +342,18 @@ body.light-theme .obsidian-editor a {
     border: 1px solid rgba(168, 85, 247, 0.38);
 }
 
+.obs-ref-chip[data-ref-type="note"] {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+body.light-theme .obs-ref-chip[data-ref-type="note"] {
+    background: #d1fae5;
+    color: #047857;
+    border-color: #6ee7b7;
+}
+
 body.light-theme .obs-ref-chip[data-ref-type="resource"] {
     background: #e0f2fe;
     color: #0369a1;

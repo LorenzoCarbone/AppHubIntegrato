@@ -1420,9 +1420,9 @@
                                     <button type="button" onmousedown="event.preventDefault(); obsInsertCode()" class="obs-toolbar-btn font-mono">&lt;/&gt;</button>
                                     <button type="button" onmousedown="event.preventDefault(); obsInsertLink()" class="obs-toolbar-btn">🔗 Link</button>
                                     <span class="w-px h-4 bg-white/10 mx-1"></span>
-                                    <button type="button" onmousedown="event.preventDefault(); openRefPickerFromToolbar()" class="obs-toolbar-btn text-indigo-300 border-indigo-400/25 bg-indigo-500/10">@ Tagga Risorsa/Raccolta</button>
+                                    <button type="button" onmousedown="event.preventDefault(); openRefPickerFromToolbar()" class="obs-toolbar-btn text-indigo-300 border-indigo-400/25 bg-indigo-500/10">@ Tagga Risorsa / Raccolta / Appunto</button>
                                 </div>
-                                <span class="text-[11px] text-faint-theme hidden md:inline">Digita <code>@</code> o <code>[[</code> per taggare risorse/raccolte</span>
+                                <span class="text-[11px] text-faint-theme hidden md:inline">Digita <code>@</code> o <code>[[</code> per taggare risorse, raccolte o appunti</span>
                             </div>
 
                             <!-- Unified Live ContentEditable Surface -->
@@ -1432,7 +1432,7 @@
                                      contenteditable="true"
                                      data-skill-id="${skill.id}"
                                      data-note-id="${activeNote.id}"
-                                     data-placeholder="Scrivi qui... Usa # per titoli, - per liste, [] per task, @ o [[ per taggare una risorsa o una raccolta.">${activeNote.contentHtml || ''}</div>
+                                     data-placeholder="Scrivi qui... Usa # per titoli, - per liste, [] per task, @ o [[ per taggare una risorsa, una raccolta o un appunto.">${activeNote.contentHtml || ''}</div>
                                 <div id="noteRefDropdown" class="obs-ref-dropdown hidden p-1.5"></div>
                             </div>
 
@@ -1469,6 +1469,9 @@
             } else if (type === 'collection') {
                 const c = skill.collections.find(item => item.id === id);
                 if (c) items.push({ type, id, label: c.title });
+            } else if (type === 'note') {
+                const n = skill.notes.find(item => item.id === id);
+                if (n) items.push({ type, id, label: n.title });
             }
         });
 
@@ -1481,7 +1484,7 @@
         bar.innerHTML = `<span class="text-[11px] font-semibold text-faint-theme mr-1">Collegati in questo appunto:</span>` + items.map(it => `
             <button type="button" onclick="openTaggedRef('${skill.id}', '${it.type}', '${it.id}')"
                     class="obs-ref-chip" data-ref-type="${it.type}">
-                <i class="ph ${it.type === 'collection' ? 'ph-folders' : 'ph-bookmark-simple'}"></i>
+                <i class="ph ${it.type === 'collection' ? 'ph-folders' : it.type === 'note' ? 'ph-notebook' : 'ph-bookmark-simple'}"></i>
                 ${escapeHtml(it.label)}
             </button>
         `).join('');
@@ -1508,6 +1511,12 @@
             if (!col) { showToast('Raccolta non più presente.', 'warning'); return; }
             activeTab = 'resources';
             selectedCollectionId = refId;
+            renderMainWorkspace();
+        } else if (refType === 'note') {
+            const note = skill.notes.find(n => n.id === refId);
+            if (!note) { showToast('Appunto non più presente.', 'warning'); return; }
+            activeTab = 'notes';
+            selectedNoteId = refId;
             renderMainWorkspace();
         }
     };
@@ -1602,7 +1611,7 @@
 
         const offset = sel.anchorOffset;
         const beforeCursor = (node.textContent || '').slice(0, offset);
-        const match = beforeCursor.match(/(?:^|\s)(@|\[\[)([^\s\[\]]*)$/);
+        const match = beforeCursor.match(/(?:^|[\s(])(@|\[\[)([^\s\[\]]*)$/);
         if (!match) {
             hideNoteRefDropdown();
             return;
@@ -1619,6 +1628,11 @@
     }
 
     window.openRefPickerFromToolbar = function () {
+        const dropdown = document.getElementById('noteRefDropdown');
+        if (dropdown && !dropdown.classList.contains('hidden')) {
+            hideNoteRefDropdown();
+            return;
+        }
         const editor = document.getElementById('obsidianNoteEditor');
         if (!editor) return;
         const skillId = editor.dataset.skillId;
@@ -1643,22 +1657,26 @@
         if (!dropdown || !editor || !skill) return;
 
         const q = query.toLowerCase();
+        const currentNoteId = editor.dataset.noteId;
         const cols = skill.collections.filter(c => c.title.toLowerCase().includes(q)).map(c => ({
             type: 'collection', id: c.id, title: c.title, meta: 'Raccolta strutturata'
         }));
         const ress = skill.resources.filter(r => r.title.toLowerCase().includes(q)).map(r => ({
             type: 'resource', id: r.id, title: r.title, meta: RESOURCE_FORMATS[r.format]?.label || 'Risorsa'
         }));
-        const items = [...cols, ...ress];
+        const notes = skill.notes.filter(n => n.id !== currentNoteId && n.title.toLowerCase().includes(q)).map(n => ({
+            type: 'note', id: n.id, title: n.title, meta: 'Appunto'
+        }));
+        const items = [...cols, ...ress, ...notes];
 
         dropdown.innerHTML = items.length === 0
-            ? `<div class="px-3 py-2 text-xs text-faint-theme">Nessuna risorsa o raccolta trovata${q ? ` per "${escapeHtml(q)}"` : ''}.</div>`
-            : items.slice(0, 12).map(it => `
+            ? `<div class="px-3 py-2 text-xs text-faint-theme">Nessun elemento trovato${q ? ` per "${escapeHtml(q)}"` : ''}.</div>`
+            : items.slice(0, 14).map(it => `
                 <button type="button" onmousedown="event.preventDefault(); insertTaggedRef('${skillId}', '${it.type}', '${it.id}')"
                         class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 flex items-center justify-between gap-2 text-xs">
                     <span class="flex items-center gap-2 min-w-0">
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${it.type === 'collection' ? 'bg-purple-500/20 text-purple-300' : 'bg-sky-500/20 text-sky-300'}">
-                            ${it.type === 'collection' ? 'Raccolta' : 'Risorsa'}
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${it.type === 'collection' ? 'bg-purple-500/20 text-purple-300' : it.type === 'note' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}">
+                            ${it.type === 'collection' ? 'Raccolta' : it.type === 'note' ? 'Appunto' : 'Risorsa'}
                         </span>
                         <span class="font-semibold truncate">${escapeHtml(it.title)}</span>
                     </span>
@@ -1694,6 +1712,11 @@
             if (!c) return;
             label = c.title;
             iconChar = '🗂️';
+        } else if (refType === 'note') {
+            const n = skill.notes.find(item => item.id === refId);
+            if (!n) return;
+            label = n.title;
+            iconChar = '📝';
         } else {
             const r = skill.resources.find(item => item.id === refId);
             if (!r) return;
@@ -2017,6 +2040,7 @@
                                             ${r.fileName ? `<div class="text-[11px] text-emerald-300 flex items-center gap-1 mb-1"><i class="ph ph-paperclip"></i> ${escapeHtml(r.fileName)} (${formatBytes(r.fileSize)})</div>` : ''}
                                             ${r.author || r.bookmark ? `<div class="text-[11px] text-indigo-300 mb-1">${escapeHtml(r.author)}${r.author && r.bookmark ? ' · ' : ''}${escapeHtml(r.bookmark)}</div>` : ''}
                                             ${r.notes ? `<p class="text-xs text-muted-theme line-clamp-2">${escapeHtml(r.notes)}</p>` : ''}
+                                            ${r.tags.length > 0 ? `<div class="flex flex-wrap gap-1 mt-1.5">${r.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-faint-theme">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
                                             ${inCols.length > 0 ? `<div class="flex flex-wrap gap-1 mt-2">${inCols.map(cn => `<span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-[10px] font-semibold">🗂️ ${escapeHtml(cn)}</span>`).join('')}</div>` : ''}
                                         </div>
 
