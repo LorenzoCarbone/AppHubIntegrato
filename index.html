@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hub Personale</title>
-    <!-- Favicon Elegante Hub Personale -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='hg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%236366f1'/><stop offset='50%' stop-color='%23a855f7'/><stop offset='100%' stop-color='%23ec4899'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='%230B0F19'/><rect x='1' y='1' width='30' height='30' rx='7' fill='none' stroke='url(%23hg)' stroke-width='1.2' stroke-opacity='0.5'/><circle cx='16' cy='16' r='9' fill='none' stroke='url(%23hg)' stroke-width='2' stroke-dasharray='4 2'/><circle cx='16' cy='16' r='4' fill='url(%23hg)'/><circle cx='16' cy='7' r='2.2' fill='%236366f1'/><circle cx='25' cy='16' r='2.2' fill='%23ec4899'/><circle cx='16' cy='25' r='2.2' fill='%23a855f7'/><circle cx='7' cy='16' r='2.2' fill='%236366f1'/></svg>">
+    <!-- Favicon Squircle Minimal Hub Personale -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%234f46e5'/><stop offset='100%' stop-color='%231e1b4b'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><rect x='0.75' y='0.75' width='30.5' height='30.5' rx='7.25' fill='none' stroke='%23ffffff' stroke-opacity='0.18' stroke-width='1'/><rect x='7.5' y='7.5' width='7.2' height='7.2' rx='2' fill='%23ffffff'/><rect x='17.3' y='7.5' width='7.2' height='7.2' rx='2' fill='%23ffffff' fill-opacity='0.85'/><rect x='7.5' y='17.3' width='7.2' height='7.2' rx='2' fill='%23ffffff' fill-opacity='0.85'/><rect x='17.3' y='17.3' width='7.2' height='7.2' rx='2' fill='%23ffffff'/></svg>">
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
@@ -175,7 +175,7 @@
             </div>
         </header>
 
-        <div id="appsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div id="appsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             <div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400">
                 <i class="ph ph-spinner-gap animate-spin text-4xl text-indigo-400 mb-4"></i>
                 <p>Sincronizzazione in corso...</p>
@@ -831,26 +831,91 @@
                 return;
             }
 
-            apps.forEach((rawApp, index) => {
-                const app = normalizeApp(rawApp);
-                const delay = Math.min(index * 50, 400); 
-                
+            const BUILTIN_APP_ICONS = {
+                task: {
+                    gradient: 'linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%)',
+                    svg: `<svg viewBox="0 0 32 32" class="w-8 h-8 card-icon transition-transform duration-300"><path d="M10 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1h1.5A2.5 2.5 0 0 1 26 11.5v12A2.5 2.5 0 0 1 23.5 26h-15A2.5 2.5 0 0 1 6 23.5v-12A2.5 2.5 0 0 1 8.5 9H10V8zm2.5 1h7v-1h-7v1zm1.8 10.6l6.1-6.1 1.6 1.6-7.7 7.7-4.3-4.3 1.6-1.6 2.7 2.7z" fill="#ffffff"/></svg>`
+                },
+                recipe: {
+                    gradient: 'linear-gradient(135deg, #ea580c 0%, #9a3412 100%)',
+                    svg: `<svg viewBox="0 0 32 32" class="w-8 h-8 card-icon transition-transform duration-300"><path d="M16 7.5a2 2 0 0 1 1.7 3.05A8.5 8.5 0 0 1 24.5 19H7.5a8.5 8.5 0 0 1 6.8-8.45A2 2 0 0 1 16 7.5zM6.5 21h19a1.25 1.25 0 0 1 0 2.5h-19a1.25 1.25 0 0 1 0-2.5z" fill="#ffffff"/></svg>`
+                },
+                knowledge: {
+                    gradient: 'linear-gradient(135deg, #0891b2 0%, #155e75 100%)',
+                    svg: `<svg viewBox="0 0 32 32" class="w-8 h-8 card-icon transition-transform duration-300"><path d="M6.5 9.5C9.5 8.5 13 9 15.2 10.6v13.2C13 22.3 9.5 21.8 6.5 22.8V9.5zm19 0C22.5 8.5 19 9 16.8 10.6v13.2c2.2-1.5 5.7-2 8.7-1V9.5z" fill="#ffffff"/></svg>`
+                },
+                valige: {
+                    gradient: 'linear-gradient(135deg, #e11d48 0%, #881337 100%)',
+                    svg: `<svg viewBox="0 0 32 32" class="w-8 h-8 card-icon transition-transform duration-300"><path d="M12 7.5A1.5 1.5 0 0 1 13.5 6h5A1.5 1.5 0 0 1 20 7.5V10h3.5A2.5 2.5 0 0 1 26 12.5v10A2.5 2.5 0 0 1 23.5 25h-15A2.5 2.5 0 0 1 6 22.5v-10A2.5 2.5 0 0 1 8.5 10H12V7.5zm2 .5v2h4V8h-4zm-2 4.5v10h1.6v-10H12zm6.4 0v10H20v-10h-1.6z" fill="#ffffff"/></svg>`
+                },
+                skill: {
+                    gradient: 'linear-gradient(135deg, #9333ea 0%, #4c1d95 100%)',
+                    svg: `<svg viewBox="0 0 32 32" class="w-8 h-8 card-icon transition-transform duration-300"><path d="M16 5.5l2.6 6.9 6.9 2.6-6.9 2.6L16 24.5l-2.6-6.9L6.5 15l6.9-2.6L16 5.5zm7.8 14.5l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1 1.1-2.7z" fill="#ffffff"/></svg>`
+                }
+            };
+
+            const CUSTOM_GRADIENTS = [
+                'linear-gradient(135deg, #15803d 0%, #064e3b 100%)',
+                'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)',
+                'linear-gradient(135deg, #0284c7 0%, #0c4a6e 100%)',
+                'linear-gradient(135deg, #d97706 0%, #78350f 100%)',
+                'linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%)'
+            ];
+
+            function renderSquircleBadge(app, sizeClass = 'w-14 h-14') {
+                const urlLower = (app.url || '').toLowerCase();
+                const titleLower = (app.title || '').toLowerCase();
+                let preset = null;
+                if (urlLower.includes('taskmanager') || titleLower.includes('task')) preset = BUILTIN_APP_ICONS.task;
+                else if (urlLower.includes('ricettario') || titleLower.includes('ricett')) preset = BUILTIN_APP_ICONS.recipe;
+                else if (urlLower.includes('knowledge') || titleLower.includes('knowledge')) preset = BUILTIN_APP_ICONS.knowledge;
+                else if (urlLower.includes('valige') || titleLower.includes('packsync') || titleLower.includes('valig')) preset = BUILTIN_APP_ICONS.valige;
+                else if (urlLower.includes('skillcenter') || titleLower.includes('skill center')) preset = BUILTIN_APP_ICONS.skill;
+
+                if (preset) {
+                    return `
+                        <div class="${sizeClass} rounded-2xl flex items-center justify-center shrink-0 shadow-lg border border-white/20"
+                             style="background: ${preset.gradient};">
+                            ${preset.svg}
+                        </div>
+                    `;
+                }
+
                 let iconName = (app.icon || '').trim();
                 if (!iconName || iconName === 'globe' || iconName === 'ph-globe' || iconName === 'www' || iconName === 'world' || iconName === 'web') {
                     iconName = 'link-simple-horizontal';
                 }
-                const isUrl = iconName.startsWith('http');
-                const iconRender = isUrl 
-                    ? `<img src="${escapeHtml(iconName)}" class="w-8 h-8 object-contain transition-transform duration-300 card-icon" alt="icona" onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'ph ph-link-simple-horizontal text-2xl text-indigo-300 card-icon transition-transform duration-300\'></i>';">`
-                    : `<i class="ph ph-${escapeHtml(iconName)} text-2xl text-indigo-300 card-icon transition-transform duration-300"></i>`;
+                const seed = [...(app.id || app.title || 'x')].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+                const grad = CUSTOM_GRADIENTS[seed % CUSTOM_GRADIENTS.length];
+
+                if (iconName.startsWith('http')) {
+                    return `
+                        <div class="${sizeClass} rounded-2xl flex items-center justify-center shrink-0 shadow-lg border border-white/20 overflow-hidden"
+                             style="background: ${grad};">
+                            <img src="${escapeHtml(iconName)}" class="w-8 h-8 object-contain transition-transform duration-300 card-icon" alt="icona" onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'ph-fill ph-link-simple-horizontal text-2xl text-white card-icon\'></i>';">
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="${sizeClass} rounded-2xl flex items-center justify-center shrink-0 shadow-lg border border-white/20"
+                         style="background: ${grad};">
+                        <i class="ph-fill ph-${escapeHtml(iconName)} text-2xl text-white card-icon transition-transform duration-300"></i>
+                    </div>
+                `;
+            }
+
+            apps.forEach((rawApp, index) => {
+                const app = normalizeApp(rawApp);
+                const delay = Math.min(index * 50, 400); 
                 
                 const repoLinkHtml = app.repoUrl && app.repoUrl.trim() !== '' ? `
                     <a href="${escapeHtml(app.repoUrl)}" target="_blank" rel="noopener noreferrer" 
-                       class="action-btn flex items-center justify-center w-9 h-9 rounded-full bg-white/5 border border-white/10 text-slate-300 hover:bg-white hover:text-black hover:scale-110 transition-all duration-300 shadow-lg" 
+                       class="action-btn flex items-center justify-center w-8 h-8 rounded-full bg-white/5 border border-white/10 text-slate-300 hover:bg-white hover:text-black hover:scale-110 transition-all duration-300 shadow-lg" 
                        title="Vedi Codice Sorgente">
-                        <i class="ph ph-github-logo text-xl"></i>
+                        <i class="ph ph-github-logo text-base"></i>
                     </a>
-                ` : `<div class="w-9 h-9"></div>`; 
+                ` : ''; 
 
                 const isExternal = app.url.startsWith('http://') || app.url.startsWith('https://');
                 const targetAttr = isExternal ? 'target="_blank" rel="noopener noreferrer"' : '';
@@ -869,48 +934,46 @@
 
                 let notesBodyHtml = '';
                 if (pendingTodos.length > 0) {
-                    const previewTodos = pendingTodos.slice(0, 2).map(todo => `
-                        <label class="flex items-start gap-2 text-xs text-slate-300 hover:text-white cursor-pointer select-none group/chk" onclick="event.stopPropagation()">
-                            <input type="checkbox" ${todo.done ? 'checked' : ''}
-                                   onchange="toggleAppTodoInline('${escapeHtml(app.id)}', '${escapeHtml(todo.id)}')"
-                                   class="mt-0.5 rounded border-white/20 bg-black/40 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer">
-                            <span class="line-clamp-2 leading-snug">${escapeHtml(todo.text)}</span>
-                        </label>
-                    `).join('');
-                    const extraCount = pendingTodos.length - 2;
-                    notesBodyHtml += `<div class="space-y-1.5">${previewTodos}${extraCount > 0 ? `<div class="text-[11px] text-indigo-300/80 pl-5">+${extraCount} altr${extraCount === 1 ? 'a' : 'e'} da fare...</div>` : ''}</div>`;
+                    const firstTodo = pendingTodos[0];
+                    notesBodyHtml = `
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 text-xs text-slate-300 hover:text-white cursor-pointer select-none min-w-0 flex-1" onclick="event.stopPropagation()">
+                                <input type="checkbox" ${firstTodo.done ? 'checked' : ''}
+                                       onchange="toggleAppTodoInline('${escapeHtml(app.id)}', '${escapeHtml(firstTodo.id)}')"
+                                       class="rounded border-white/20 bg-black/40 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer shrink-0">
+                                <span class="truncate">${escapeHtml(firstTodo.text)}</span>
+                            </label>
+                            ${pendingTodos.length > 1 ? `<span class="text-[11px] text-indigo-300/80 shrink-0">+${pendingTodos.length - 1}</span>` : ''}
+                        </div>
+                    `;
                 } else if (totalItems > 0 && doneTodos.length === totalItems) {
-                    notesBodyHtml += `<div class="text-[11px] text-emerald-300/80 flex items-center gap-1.5"><i class="ph ph-check-circle"></i> Tutte le ${totalItems} modifiche completate</div>`;
-                }
-
-                if (hasNotesText) {
-                    notesBodyHtml += `<p class="text-[11px] text-slate-400 line-clamp-2 leading-relaxed ${pendingTodos.length > 0 || totalItems > 0 ? 'mt-2 pt-1.5 border-t border-white/5' : ''}">${escapeHtml(app.notes.trim())}</p>`;
-                }
-
-                if (!notesBodyHtml) {
-                    notesBodyHtml = `<p class="text-[11px] text-slate-500 italic">Aggiungi appunti o modifiche da fare...</p>`;
+                    notesBodyHtml = `<div class="text-[11px] text-emerald-300/80 flex items-center gap-1.5 truncate"><i class="ph ph-check-circle"></i> Tutte le ${totalItems} modifiche completate</div>`;
+                } else if (hasNotesText) {
+                    notesBodyHtml = `<p class="text-[11px] text-slate-400 truncate">${escapeHtml(app.notes.trim())}</p>`;
+                } else {
+                    notesBodyHtml = `<p class="text-[11px] text-slate-500 italic truncate">Aggiungi appunti o modifiche da fare...</p>`;
                 }
 
                 const cardHtml = `
-                    <div class="animate-fade-in-up flex flex-col h-full" style="animation-delay: ${delay}ms">
-                        <div class="glass-card group relative flex flex-col flex-1 p-6 rounded-2xl overflow-hidden outline-none">
+                    <div class="animate-fade-in-up flex flex-col" style="animation-delay: ${delay}ms">
+                        <div class="glass-card group relative flex flex-col justify-between p-5 rounded-2xl overflow-hidden outline-none min-h-[218px]">
                             
                             <!-- Action Buttons Note/Edit/Delete -->
-                            <div class="absolute top-4 right-4 z-30 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                            <div class="absolute top-3.5 right-3.5 z-30 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <button onclick="openNotesModal('${escapeHtml(app.id)}')" 
-                                    class="action-btn w-8 h-8 flex items-center justify-center rounded-full bg-amber-500/10 text-amber-300 hover:bg-amber-500 hover:text-white transition-colors"
+                                    class="action-btn w-7 h-7 flex items-center justify-center rounded-full bg-amber-500/15 text-amber-300 hover:bg-amber-500 hover:text-white transition-colors"
                                     title="Note & Modifiche">
-                                    <i class="ph ph-note-pencil text-lg"></i>
+                                    <i class="ph ph-note-pencil text-sm"></i>
                                 </button>
                                 <button onclick="openAppModal('${escapeHtml(app.id)}')" 
-                                    class="action-btn w-8 h-8 flex items-center justify-center rounded-full bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition-colors"
+                                    class="action-btn w-7 h-7 flex items-center justify-center rounded-full bg-blue-500/15 text-blue-400 hover:bg-blue-500 hover:text-white transition-colors"
                                     title="Modifica">
-                                    <i class="ph ph-pencil-simple text-lg"></i>
+                                    <i class="ph ph-pencil-simple text-sm"></i>
                                 </button>
                                 <button onclick="requestDelete('${escapeHtml(app.id)}')" 
-                                    class="action-btn w-8 h-8 flex items-center justify-center rounded-full bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-colors"
+                                    class="action-btn w-7 h-7 flex items-center justify-center rounded-full bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white transition-colors"
                                     title="Elimina">
-                                    <i class="ph ph-trash text-lg"></i>
+                                    <i class="ph ph-trash text-sm"></i>
                                 </button>
                             </div>
 
@@ -919,33 +982,35 @@
                             
                             <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/0 via-transparent to-purple-500/0 group-hover:from-indigo-500/10 group-hover:to-purple-500/10 transition-colors duration-500 z-0"></div>
 
-                            <div class="relative z-20 flex flex-col flex-1 pointer-events-none">
-                                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-4 group-hover:bg-indigo-500/20 group-hover:border-indigo-500/30 transition-colors duration-300">
-                                    ${iconRender}
+                            <div class="relative z-20 flex flex-col flex-1 justify-between gap-3.5 pointer-events-none">
+                                <!-- Top Row: Icon + Title/Desc side by side (horizontal/square proportion) -->
+                                <div class="flex items-start gap-4">
+                                    ${renderSquircleBadge(app, 'w-14 h-14')}
+                                    <div class="min-w-0 flex-1">
+                                        <h3 class="text-lg font-semibold text-white mb-1 group-hover:text-indigo-100 transition-colors pr-16 truncate">${escapeHtml(app.title)}</h3>
+                                        <p class="text-xs sm:text-[13px] text-slate-400 line-clamp-2 leading-relaxed">${escapeHtml(app.desc)}</p>
+                                    </div>
                                 </div>
-                                
-                                <h3 class="text-xl font-semibold text-white mb-2 group-hover:text-indigo-100 transition-colors pr-20">${escapeHtml(app.title)}</h3>
-                                <p class="text-sm text-slate-400 mb-4 leading-relaxed">${escapeHtml(app.desc)}</p>
 
                                 <!-- Sezione Note & Modifiche nel quadratino -->
                                 <div onclick="event.stopPropagation(); openNotesModal('${escapeHtml(app.id)}')"
-                                     class="action-btn mt-auto mb-4 rounded-xl bg-black/30 hover:bg-black/45 border border-white/10 hover:border-indigo-400/40 p-3 cursor-pointer transition-all pointer-events-auto"
+                                     class="action-btn rounded-xl bg-black/30 hover:bg-black/45 border border-white/10 hover:border-indigo-400/40 px-3 py-2.5 cursor-pointer transition-all pointer-events-auto"
                                      title="Clicca per gestire note e modifiche di questa app">
-                                    <div class="flex items-center justify-between gap-2 mb-1.5">
-                                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                                            <i class="ph ph-note-pencil text-indigo-300 text-sm"></i>
-                                            Note & Modifiche
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                            <i class="ph ph-note-pencil text-indigo-300 text-xs"></i>
+                                            Note &amp; Modifiche
                                         </span>
                                         <div class="flex items-center gap-1.5">
                                             ${notesBadge}
-                                            <i class="ph ph-plus-circle text-slate-400 hover:text-indigo-300 text-sm"></i>
+                                            <i class="ph ph-plus-circle text-slate-400 hover:text-indigo-300 text-xs"></i>
                                         </div>
                                     </div>
                                     ${notesBodyHtml}
                                 </div>
                                 
                                 <!-- Card Footer -->
-                                <div class="flex items-center justify-between opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 pointer-events-auto">
+                                <div class="flex items-center justify-between opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-auto">
                                     <div class="flex items-center text-xs font-medium text-indigo-300 pointer-events-none">
                                         Apri Applicazione <i class="ph ph-arrow-right ml-1"></i>
                                     </div>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Skill Center — Gestione Skill Personali</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='sg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%236366f1'/><stop offset='50%' stop-color='%23ec4899'/><stop offset='100%' stop-color='%23f59e0b'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='%23090d16'/><path d='M16 5l2.8 6.7L26 14l-7.2 2.3L16 23l-2.8-6.7L6 14l7.2-2.3L16 5z' fill='url(%23sg)'/></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%239333ea'/><stop offset='100%' stop-color='%234c1d95'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><rect x='0.75' y='0.75' width='30.5' height='30.5' rx='7.25' fill='none' stroke='%23ffffff' stroke-opacity='0.18' stroke-width='1'/><path d='M16 5.5l2.6 6.9 6.9 2.6-6.9 2.6L16 24.5l-2.6-6.9L6.5 15l6.9-2.6L16 5.5zm7.8 14.5l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1 1.1-2.7z' fill='%23ffffff'/></svg>">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -29,12 +29,12 @@
                     <span class="hidden sm:inline">Hub</span>
                 </a>
                 <div class="flex items-center gap-2.5 cursor-pointer" onclick="selectDashboard()">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
-                        <i class="ph ph-sparkle-fill text-xl"></i>
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg border border-white/20 shrink-0" style="background: linear-gradient(135deg, #9333ea 0%, #4c1d95 100%);">
+                        <svg viewBox="0 0 32 32" class="w-5 h-5"><path d="M16 5.5l2.6 6.9 6.9 2.6-6.9 2.6L16 24.5l-2.6-6.9L6.5 15l6.9-2.6L16 5.5zm7.8 14.5l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1 1.1-2.7z" fill="#ffffff"/></svg>
                     </div>
                     <div>
                         <h1 class="text-base md:text-lg font-bold tracking-tight leading-none">Skill Center</h1>
-                        <p class="text-[11px] text-faint-theme mt-0.5 hidden sm:block">Pannello di apprendimento &amp; maestria personale</p>
+                        <p class="text-[11px] text-faint-theme mt-0.5 hidden sm:block">Appunti, risorse &amp; percorso personale</p>
                     </div>
                 </div>
             </div>
