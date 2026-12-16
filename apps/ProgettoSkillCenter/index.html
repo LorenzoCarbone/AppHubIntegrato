@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Center — Gestione Skill Personali</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='sg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%236366f1'/><stop offset='50%' stop-color='%23ec4899'/><stop offset='100%' stop-color='%23f59e0b'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='%23090d16'/><path d='M16 5l2.8 6.7L26 14l-7.2 2.3L16 23l-2.8-6.7L6 14l7.2-2.3L16 5z' fill='url(%23sg)'/></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="antialiased selection:bg-indigo-500/30">
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 surface-panel border-t-0 border-x-0 px-4 md:px-6 py-3">
+        <div class="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl surface-card text-muted-theme hover:text-indigo-400" title="Menu Skill">
+                    <i class="ph ph-list text-xl"></i>
+                </button>
+                <a href="../../index.html" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-card text-xs font-semibold text-muted-theme hover:text-indigo-400 transition-colors" title="Torna all'Hub Personale">
+                    <i class="ph ph-arrow-left text-base"></i>
+                    <span class="hidden sm:inline">Hub</span>
+                </a>
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="selectDashboard()">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+                        <i class="ph ph-sparkle-fill text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base md:text-lg font-bold tracking-tight leading-none">Skill Center</h1>
+                        <p class="text-[11px] text-faint-theme mt-0.5 hidden sm:block">Pannello di apprendimento &amp; maestria personale</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Search -->
+            <div class="flex-1 max-w-md min-w-[200px] order-3 md:order-2 w-full md:w-auto">
+                <div class="relative">
+                    <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-faint-theme text-base"></i>
+                    <input type="text" id="globalSearchInput" placeholder="Cerca skill, appunti, risorse, strumenti..."
+                           class="field-input w-full pl-10 pr-8 py-2 rounded-xl text-sm">
+                    <button type="button" id="clearSearchBtn" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-faint-theme hover:text-indigo-400">
+                        <i class="ph ph-x-circle text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2 order-2 md:order-3">
+                <div id="syncIndicator" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl surface-card text-xs font-medium cursor-pointer" onclick="syncFromCloud(true)" title="Clicca per sincronizzare con Supabase">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="syncText" class="text-muted-theme">Locale</span>
+                </div>
+
+                <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl surface-card text-muted-theme hover:text-amber-400 transition-colors" title="Cambia tema Chiaro/Scuro">
+                    <i id="themeIcon" class="ph ph-sun text-lg"></i>
+                </button>
+
+                <button type="button" onclick="openBackupModal()" class="p-2 rounded-xl surface-card text-muted-theme hover:text-indigo-400 transition-colors" title="Backup / Esporta / Importa">
+                    <i class="ph ph-floppy-disk text-lg"></i>
+                </button>
+
+                <button type="button" onclick="openSkillModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-colors">
+                    <i class="ph ph-plus-bold text-base"></i>
+                    <span>Nuova Skill</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="max-w-[1520px] mx-auto px-4 md:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+        <!-- Left Sidebar: Skill Navigator -->
+        <aside id="skillSidebar" class="fixed lg:sticky top-0 lg:top-20 left-0 h-full lg:h-auto lg:max-h-[calc(100vh-6.5rem)] w-80 lg:w-auto lg:col-span-3 z-50 lg:z-10 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 surface-panel lg:rounded-2xl p-4 flex flex-col gap-4 overflow-y-auto">
+            <div class="flex items-center justify-between lg:hidden pb-2 border-b border-white/10">
+                <span class="font-bold text-sm">Le Tue Skill</span>
+                <button type="button" onclick="toggleMobileSidebar(false)" class="p-1 text-faint-theme hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+
+            <button type="button" id="navDashboardBtn" onclick="selectDashboard()"
+                    class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+                <span class="flex items-center gap-2.5">
+                    <i class="ph ph-squares-four text-lg"></i>
+                    Panoramica
+                </span>
+                <span id="sidebarTotalCount" class="text-xs px-2 py-0.5 rounded-full bg-white/10">0</span>
+            </button>
+
+            <!-- Category Filter -->
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-faint-theme px-1 mb-2">Categorie</div>
+                <div id="sidebarCategories" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Skills List -->
+            <div class="flex-1 min-h-0">
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-faint-theme">Le tue Skill</span>
+                    <button type="button" onclick="openSkillModal()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold">+ Aggiungi</button>
+                </div>
+                <div id="sidebarSkillsList" class="space-y-1.5"></div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main id="mainWorkspace" class="lg:col-span-9 min-w-0">
+            <!-- Rendered dynamically by app.js -->
+        </main>
+    </div>
+
+    <!-- Modal: Aggiungi / Modifica Skill -->
+    <div id="skillModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('skillModal')"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-lg rounded-3xl p-6 sm:p-7 mx-4 max-h-[90vh] overflow-y-auto">
+            <button type="button" onclick="closeModal('skillModal')" class="absolute top-5 right-5 text-faint-theme hover:text-indigo-400">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+            <h2 id="skillModalTitle" class="text-xl font-bold mb-5">Nuova Skill</h2>
+            <form id="skillForm" class="space-y-4">
+                <div class="grid grid-cols-4 gap-3">
+                    <div class="col-span-1">
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Emoji</label>
+                        <input type="text" id="skillEmoji" maxlength="4" value="🎯" class="field-input w-full rounded-xl px-3 py-2.5 text-center text-xl">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Nome Skill *</label>
+                        <input type="text" id="skillTitle" required placeholder="Es. Suonare il Sax, Scrivere Progetti, Python..."
+                               class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Categoria</label>
+                        <input type="text" id="skillCategory" list="categorySuggestions" placeholder="Es. Musica, Scrittura &amp; Progetti"
+                               class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <datalist id="categorySuggestions">
+                            <option value="Musica">
+                            <option value="Scrittura &amp; Progetti">
+                            <option value="Tech &amp; Coding">
+                            <option value="Lingue">
+                            <option value="Design &amp; Creatività">
+                            <option value="Sport &amp; Benessere">
+                            <option value="Altro">
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Livello Attuale</label>
+                        <select id="skillLevel" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                            <option value="Principiante">🌱 Principiante</option>
+                            <option value="Base">📘 Base</option>
+                            <option value="Intermedio">⚡ Intermedio</option>
+                            <option value="Avanzato">🔥 Avanzato</option>
+                            <option value="Mastery">👑 Mastery</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Colore Accento</label>
+                        <select id="skillColor" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                            <option value="indigo">Indigo</option>
+                            <option value="amber">Ambra / Oro</option>
+                            <option value="emerald">Smeraldo</option>
+                            <option value="rose">Rosa / Corallo</option>
+                            <option value="sky">Azzurro Cielo</option>
+                            <option value="violet">Viola</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Progresso Iniziale (%)</label>
+                        <input type="number" id="skillProgress" min="0" max="100" value="15" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Obiettivo Principale</label>
+                    <textarea id="skillGoal" rows="2" placeholder="Cosa vuoi saper fare concretamente con questa skill?"
+                              class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-y"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Focus Attuale (Prossimo Passo)</label>
+                    <input type="text" id="skillFocus" placeholder="Es. Padroneggiare l'imboccatura e la scala di Do"
+                           class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('skillModal')" class="px-4 py-2.5 rounded-xl surface-card text-sm font-medium">Annulla</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25">Salva Skill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Aggiungi / Modifica Risorsa (Multi-formato + File Upload) -->
+    <div id="resourceModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('resourceModal')"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-xl rounded-3xl p-6 sm:p-7 mx-4 max-h-[92vh] overflow-y-auto">
+            <button type="button" onclick="closeModal('resourceModal')" class="absolute top-5 right-5 text-faint-theme hover:text-indigo-400">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+            <h2 id="resourceModalTitle" class="text-xl font-bold mb-1">Nuova Risorsa di Apprendimento</h2>
+            <p class="text-xs text-faint-theme mb-5">Supporta link, YouTube, PDF, spartiti, audio, immagini, libri, snippet di testo o qualsiasi file.</p>
+
+            <form id="resourceForm" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Titolo Risorsa *</label>
+                        <input type="text" id="resTitle" required placeholder="Es. Metodo Klosé PDF, Tutorial Overtones, Guida Bando..."
+                               class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Formato</label>
+                        <select id="resFormat" onchange="onResourceFormatChange()" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                            <option value="link">🔗 Link / Articolo</option>
+                            <option value="video">🎬 Video / YouTube</option>
+                            <option value="pdf">📄 PDF / Spartito / Doc</option>
+                            <option value="audio">🎵 Audio / Backing Track</option>
+                            <option value="image">🖼️ Immagine / Diagramma</option>
+                            <option value="book">📚 Libro / Manuale</option>
+                            <option value="snippet">💻 Snippet / Testo / Esercizio</option>
+                            <option value="other">📦 Altro File / Risorsa</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Stato</label>
+                        <select id="resStatus" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                            <option value="todo">📌 Da vedere / fare</option>
+                            <option value="in_progress">⏳ In corso</option>
+                            <option value="done">✅ Completata</option>
+                            <option value="reference">⭐ Riferimento fisso</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Tag (separati da virgola)</label>
+                        <input type="text" id="resTags" placeholder="Es. tecnica, teoria, jazz, template"
+                               class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+
+                <!-- URL Input -->
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">URL / Percorso Cloud (Drive, YouTube, Sito...)</label>
+                    <input type="text" id="resUrl" placeholder="https://..."
+                           class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono">
+                </div>
+
+                <!-- File Upload Dropzone (Any format!) -->
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Oppure Allega File Locale (PDF, Audio, Immagine, Video, Documento...)</label>
+                    <div id="resDropzone" class="rounded-2xl border-2 border-dashed border-white/15 p-4 text-center cursor-pointer hover:border-indigo-400/60 transition-colors"
+                         onclick="document.getElementById('resFileInput').click()">
+                        <input type="file" id="resFileInput" class="hidden" onchange="handleResourceFileSelect(event)">
+                        <div id="resDropzoneLabel" class="text-xs text-muted-theme flex flex-col items-center gap-1.5">
+                            <i class="ph ph-upload-simple text-2xl text-indigo-400"></i>
+                            <span>Trascina un file qui o <strong>clicca per scegliere</strong></span>
+                            <span class="text-[11px] text-faint-theme">Salvato nel browser via IndexedDB con anteprima integrata</span>
+                        </div>
+                    </div>
+                    <div id="resAttachedFileBadge" class="hidden mt-2 flex items-center justify-between px-3 py-2 rounded-xl surface-card text-xs">
+                        <span class="flex items-center gap-2 truncate">
+                            <i class="ph ph-paperclip text-indigo-400"></i>
+                            <span id="resAttachedFileName" class="font-medium truncate"></span>
+                            <span id="resAttachedFileSize" class="text-faint-theme"></span>
+                        </span>
+                        <button type="button" onclick="clearPendingFile()" class="text-rose-400 hover:text-rose-300 ml-2">Rimuovi</button>
+                    </div>
+                </div>
+
+                <!-- Book Extra Fields -->
+                <div id="resBookFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Autore</label>
+                        <input type="text" id="resAuthor" placeholder="Es. Marcel Mule" class="field-input w-full rounded-xl px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Segnalibro / Capitolo</label>
+                        <input type="text" id="resBookmark" placeholder="Es. Pag. 42 / 180" class="field-input w-full rounded-xl px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+
+                <!-- Snippet / Content Field -->
+                <div id="resSnippetField" class="hidden">
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Contenuto / Snippet / Esercizio / Prompt</label>
+                    <textarea id="resContent" rows="5" placeholder="Incolla qui testo, codice, schema accordi, prompt o checklist..."
+                              class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono resize-y"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Note personali sulla risorsa</label>
+                    <textarea id="resNotes" rows="2" placeholder="Perché è utile, minuto chiave del video, commenti..."
+                              class="field-input w-full rounded-xl px-3.5 py-2 text-sm resize-y"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('resourceModal')" class="px-4 py-2.5 rounded-xl surface-card text-sm font-medium">Annulla</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25">Salva Risorsa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Visualizzatore Risorsa Integrato (PDF / Audio / Video / YouTube / Immagine / Snippet) -->
+    <div id="viewerModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeViewerModal()"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-4xl rounded-3xl p-5 sm:p-6 mx-4 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-white/10">
+                <div class="min-w-0">
+                    <h3 id="viewerTitle" class="text-lg font-bold truncate">Anteprima Risorsa</h3>
+                    <p id="viewerMeta" class="text-xs text-faint-theme truncate"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="viewerExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-xl surface-card text-xs font-semibold hover:text-indigo-400 flex items-center gap-1.5">
+                        <i class="ph ph-arrow-square-out"></i> Apri / Scarica
+                    </a>
+                    <button type="button" onclick="closeViewerModal()" class="p-1.5 rounded-xl surface-card text-faint-theme hover:text-white">
+                        <i class="ph ph-x text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="viewerBody" class="flex-1 min-h-0 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Registra Sessione di Pratica -->
+    <div id="practiceModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('practiceModal')"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-md rounded-3xl p-6 mx-4">
+            <button type="button" onclick="closeModal('practiceModal')" class="absolute top-5 right-5 text-faint-theme hover:text-indigo-400">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+            <h2 class="text-xl font-bold mb-4">Registra Sessione di Pratica</h2>
+            <form id="practiceForm" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Durata (minuti) *</label>
+                        <input type="number" id="pracMinutes" min="1" max="600" value="30" required class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted-theme mb-1">Data</label>
+                        <input type="date" id="pracDate" required class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Cosa hai praticato / studiato? *</label>
+                    <input type="text" id="pracTopic" required placeholder="Es. Note lunghe + scala di Sol, Bozza sezione budget..."
+                           class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Valutazione sessione (1-5)</label>
+                    <select id="pracRating" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <option value="5">⭐⭐⭐⭐⭐ Ottima</option>
+                        <option value="4" selected>⭐⭐⭐⭐ Buona</option>
+                        <option value="3">⭐⭐⭐ Normale</option>
+                        <option value="2">⭐⭐ Faticosa</option>
+                        <option value="1">⭐ Da riprendere</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Riflessioni / Prossima volta</label>
+                    <textarea id="pracNotes" rows="3" placeholder="Cosa ha funzionato? Cosa migliorare domani?"
+                              class="field-input w-full rounded-xl px-3.5 py-2 text-sm resize-y"></textarea>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('practiceModal')" class="px-4 py-2 rounded-xl surface-card text-sm">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">Salva Sessione</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Backup & Sync -->
+    <div id="backupModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('backupModal')"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-md rounded-3xl p-6 mx-4">
+            <button type="button" onclick="closeModal('backupModal')" class="absolute top-5 right-5 text-faint-theme hover:text-indigo-400">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+            <h2 class="text-xl font-bold mb-2">Backup &amp; Sincronizzazione</h2>
+            <p class="text-xs text-faint-theme mb-5">I dati strutturati si sincronizzano automaticamente con Supabase (tabella <code class="text-indigo-300">app_states</code>, chiave <code class="text-indigo-300">skill_center_data</code>). I file binari allegati restano nel browser locale (IndexedDB).</p>
+
+            <div class="space-y-3">
+                <button type="button" onclick="syncFromCloud(true)" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2">
+                    <i class="ph ph-arrows-clockwise text-lg"></i>
+                    Sincronizza ora con Supabase
+                </button>
+                <button type="button" onclick="exportBackupJson()" class="w-full py-2.5 px-4 rounded-xl surface-card text-sm font-semibold flex items-center justify-center gap-2 hover:text-indigo-400">
+                    <i class="ph ph-download-simple text-lg"></i>
+                    Esporta Backup (.json)
+                </button>
+                <button type="button" onclick="document.getElementById('importJsonInput').click()" class="w-full py-2.5 px-4 rounded-xl surface-card text-sm font-semibold flex items-center justify-center gap-2 hover:text-emerald-400">
+                    <i class="ph ph-upload-simple text-lg"></i>
+                    Importa Backup (.json)
+                </button>
+                <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importBackupJson(event)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Conferma Eliminazione -->
+    <div id="confirmModal" class="fixed inset-0 z-[60] flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('confirmModal')"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-sm rounded-2xl p-6 mx-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 mx-auto flex items-center justify-center mb-3">
+                <i class="ph ph-warning text-2xl"></i>
+            </div>
+            <h3 id="confirmTitle" class="text-lg font-bold mb-1">Conferma eliminazione</h3>
+            <p id="confirmMessage" class="text-xs text-muted-theme mb-5">Questa azione non può essere annullata.</p>
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeModal('confirmModal')" class="flex-1 py-2 rounded-xl surface-card text-sm font-medium">Annulla</button>
+                <button type="button" id="confirmActionBtn" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Elimina</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

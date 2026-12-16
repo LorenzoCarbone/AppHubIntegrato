@@ -123,6 +123,14 @@
             position: relative;
             z-index: 30;
         }
+
+        /* Line clamp utility for card note preview */
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
     </style>
 </head>
 <body class="relative min-h-screen text-slate-200 antialiased selection:bg-indigo-500/30">
@@ -141,6 +149,12 @@
             </div>
             
             <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+                <button onclick="scrollToGlobalNotes()" class="glass-panel action-btn group relative flex items-center gap-2 px-4 py-2.5 rounded-full font-medium text-sm text-amber-200 hover:text-white hover:bg-amber-500/15 transition-all duration-300 border border-amber-400/20" title="Vai alle Idee e Note Globali">
+                    <i class="ph ph-lightbulb text-xl text-amber-300 transition-transform group-hover:scale-110 duration-300"></i>
+                    <span class="hidden sm:inline">Idee & Note</span>
+                    <span id="headerIdeasBadge" class="hidden px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/30">0</span>
+                </button>
+
                 <a href="https://github.com/LorenzoCarbone/apphub" target="_blank" rel="noopener noreferrer" class="glass-panel action-btn group relative flex items-center gap-2 px-4 py-2.5 rounded-full font-medium text-sm text-slate-300 hover:text-black hover:bg-white transition-all duration-300 hover:shadow-[0_0_20px_rgba(255,255,255,0.3)] border border-white/5" title="Codice Sorgente dell'Hub">
                     <i class="ph ph-github-logo text-xl transition-transform group-hover:-rotate-12 duration-300"></i>
                     <span class="hidden sm:inline">Codice Hub</span>
@@ -167,6 +181,89 @@
                 <p>Sincronizzazione in corso...</p>
             </div>
         </div>
+
+        <!-- Sezione Note Globali & Idee per Nuovi Programmi -->
+        <section id="globalNotesSection" class="mt-16 animate-fade-in-up" style="animation-delay: 150ms">
+            <div class="glass-panel rounded-3xl p-6 md:p-8 border border-white/10">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-white/10">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-300">
+                            <i class="ph ph-lightbulb-filament text-2xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl md:text-2xl font-bold text-white tracking-tight">Note Globali & Idee Nuovi Programmi</h2>
+                            <p class="text-sm text-slate-400">Spazio condiviso per raccogliere idee di nuove app, miglioramenti trasversali e appunti rapidi.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-medium" id="globalSaveStatus">
+                        <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                        <span class="text-slate-400">Pronto</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Colonna Sinistra: Idee per Nuovi Programmi -->
+                    <div class="lg:col-span-7 flex flex-col gap-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i class="ph ph-sparkle text-indigo-400"></i>
+                                Idee per Nuovi Programmi
+                            </h3>
+                            <div class="flex items-center gap-1.5 flex-wrap" id="ideaFilterPills">
+                                <button type="button" onclick="setIdeaFilter('all')" data-filter="all" class="idea-filter-btn px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 transition-colors">Tutte</button>
+                                <button type="button" onclick="setIdeaFilter('idea')" data-filter="idea" class="idea-filter-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-400 border border-white/10 hover:text-white transition-colors">Idea</button>
+                                <button type="button" onclick="setIdeaFilter('design')" data-filter="design" class="idea-filter-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-400 border border-white/10 hover:text-white transition-colors">In progettazione</button>
+                                <button type="button" onclick="setIdeaFilter('ready')" data-filter="ready" class="idea-filter-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-400 border border-white/10 hover:text-white transition-colors">Pronta</button>
+                            </div>
+                        </div>
+
+                        <!-- Form Aggiungi Nuova Idea -->
+                        <form id="ideaForm" class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-3">
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <input type="text" id="ideaTitleInput" required placeholder="Titolo idea nuovo programma (es. Tracker Finanze, Diario Sogni...)"
+                                       class="flex-1 bg-black/30 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                <select id="ideaStatusInput" class="bg-black/30 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                                    <option value="idea" class="bg-slate-900">💡 Idea</option>
+                                    <option value="design" class="bg-slate-900">🛠️ In progettazione</option>
+                                    <option value="ready" class="bg-slate-900">🚀 Pronta / Priorità</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+                                <textarea id="ideaDescInput" rows="2" placeholder="Funzionalità principali, note tecniche, ispirazione..."
+                                          class="flex-1 bg-black/30 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-y"></textarea>
+                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors flex items-center justify-center gap-1.5 shrink-0 shadow-lg shadow-indigo-500/20">
+                                    <i class="ph ph-plus-bold"></i>
+                                    Aggiungi Idea
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Lista Idee -->
+                        <div id="ideasList" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Colonna Destra: Blocco Appunti Globale -->
+                    <div class="lg:col-span-5 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i class="ph ph-notepad text-emerald-400"></i>
+                                Appunti Generali dell'Hub
+                            </h3>
+                            <button type="button" onclick="saveGlobalNotesNow()" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-300 hover:text-white transition-colors flex items-center gap-1.5">
+                                <i class="ph ph-floppy-disk"></i>
+                                Salva ora
+                            </button>
+                        </div>
+                        <textarea id="globalScratchpad" rows="13" placeholder="Scrivi qui appunti generali, idee sparse, collegamenti da ricordare, cose da sistemare nell'Hub..."
+                                  class="w-full flex-1 min-h-[260px] bg-black/25 border border-white/10 rounded-2xl p-4 text-sm text-slate-200 placeholder-slate-500 leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-y"></textarea>
+                        <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                            <i class="ph ph-cloud-check text-slate-400"></i>
+                            Salvataggio automatico su Supabase (tabella <code class="text-slate-400">app_states</code>) e copia locale offline.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Modal Aggiungi/Modifica App -->
@@ -292,6 +389,99 @@
         </div>
     </div>
 
+    <!-- Modal Note & Modifiche Singola App -->
+    <div id="notesModal" class="fixed inset-0 z-[55] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('notesModal')"></div>
+        <div class="glass-panel relative w-full max-w-xl p-6 sm:p-8 rounded-3xl shadow-2xl transform scale-95 transition-transform duration-300 mx-4 max-h-[90vh] overflow-y-auto" id="notesModalContent">
+            <button onclick="closeModal('notesModal')" class="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-6 pr-8">
+                <div class="w-11 h-11 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300" id="notesModalIcon">
+                    <i class="ph ph-note-pencil text-2xl"></i>
+                </div>
+                <div>
+                    <h2 id="notesModalTitle" class="text-xl font-bold text-white">Note & Modifiche</h2>
+                    <p class="text-xs text-slate-400">Appunti, bug da risolvere e modifiche da implementare</p>
+                </div>
+            </div>
+
+            <!-- Sezione Checklist Modifiche da fare -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2.5">
+                    <label class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                        <i class="ph ph-list-checks text-indigo-400"></i>
+                        Modifiche da fare
+                    </label>
+                    <button type="button" onclick="clearDoneAppTodos()" id="clearDoneTodosBtn" class="hidden text-xs text-slate-400 hover:text-amber-300 transition-colors">
+                        Rimuovi completate
+                    </button>
+                </div>
+                <form id="appTodoForm" class="flex gap-2 mb-3">
+                    <input type="text" id="appTodoInput" placeholder="Es. Aggiungere export PDF, sistemare layout mobile..."
+                           class="flex-1 bg-black/30 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors shrink-0">
+                        Aggiungi
+                    </button>
+                </form>
+                <div id="appTodosList" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- Sezione Appunti Liberi -->
+            <div>
+                <label for="appNotesTextarea" class="text-sm font-semibold text-slate-200 flex items-center gap-2 mb-2">
+                    <i class="ph ph-notepad text-emerald-400"></i>
+                    Appunti & Dettagli
+                </label>
+                <textarea id="appNotesTextarea" rows="5" placeholder="Scrivi qui appunti liberi, idee di refactoring, note tecniche per questo programma..."
+                          class="w-full bg-black/30 border border-white/10 rounded-2xl p-3.5 text-sm text-slate-200 placeholder-slate-500 leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-y"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <button type="button" onclick="closeModal('notesModal')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm font-medium transition-colors border border-white/10">
+                    Chiudi
+                </button>
+                <button type="button" onclick="saveAppNotesModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
+                    Salva Note
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Modifica Idea Globale -->
+    <div id="editIdeaModal" class="fixed inset-0 z-[55] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('editIdeaModal')"></div>
+        <div class="glass-panel relative w-full max-w-md p-6 sm:p-8 rounded-3xl shadow-2xl transform scale-95 transition-transform duration-300 mx-4" id="editIdeaModalContent">
+            <button onclick="closeModal('editIdeaModal')" class="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+            <h2 class="text-xl font-bold text-white mb-5">Modifica Idea Programma</h2>
+            <form id="editIdeaForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Titolo</label>
+                    <input type="text" id="editIdeaTitle" required class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Stato</label>
+                    <select id="editIdeaStatus" class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <option value="idea" class="bg-slate-900">💡 Idea</option>
+                        <option value="design" class="bg-slate-900">🛠️ In progettazione</option>
+                        <option value="ready" class="bg-slate-900">🚀 Pronta / Priorità</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Dettagli & Appunti</label>
+                    <textarea id="editIdeaDesc" rows="4" class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('editIdeaModal')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm">Annulla</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">Salva Idea</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="toastContainer" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-3"></div>
 
     <script>
@@ -308,7 +498,9 @@
                 url: './apps/Progettotaskmanagerintegrato/index.html', 
                 desc: 'Dashboard integrata per task, priorità, calendario e contatti.', 
                 icon: 'check-square-offset', 
-                repoUrl: '' 
+                repoUrl: '',
+                todos: [],
+                notes: ''
             },
             { 
                 id: '2', 
@@ -316,7 +508,9 @@
                 url: './apps/Progettoricettario/index.html', 
                 desc: 'Raccolta di ricette, ingredienti e pianificazione cucina.', 
                 icon: 'carrot', 
-                repoUrl: '' 
+                repoUrl: '',
+                todos: [],
+                notes: ''
             },
             { 
                 id: '3', 
@@ -324,7 +518,9 @@
                 url: './apps/ProgettoKnowledgeBase/index.html', 
                 desc: 'Wiki personale, note, approfondimenti e fonti di ricerca.', 
                 icon: 'brain', 
-                repoUrl: '' 
+                repoUrl: '',
+                todos: [],
+                notes: ''
             },
             { 
                 id: '4', 
@@ -332,18 +528,80 @@
                 url: './apps/ProgettoValige/index.html', 
                 desc: 'Organizzatore di viaggio, checklist e preparazione bagagli.', 
                 icon: 'suitcase', 
-                repoUrl: '' 
+                repoUrl: '',
+                todos: [],
+                notes: ''
+            },
+            {
+                id: '5',
+                title: 'Skill Center',
+                url: './apps/ProgettoSkillCenter/index.html',
+                desc: 'Pannello personale per gestire skill, appunti, risorse multimediali e percorsi di apprendimento.',
+                icon: 'sparkle',
+                repoUrl: '',
+                todos: [],
+                notes: ''
             }
         ];
 
         let apps = [];
         let itemToDelete = null;
-        let editingId = null; 
+        let editingId = null;
+        let activeNotesAppId = null;
+        let editingTodosDraft = [];
+        let globalNotesData = { ideas: [], scratchpad: '' };
+        let currentIdeaFilter = 'all';
+        let editingIdeaId = null;
+        let globalSaveTimer = null;
 
         const appsGrid = document.getElementById('appsGrid');
         const appForm = document.getElementById('appForm');
         const settingsForm = document.getElementById('settingsForm');
         const syncBtnIcon = document.querySelector('#syncBtn i');
+        const globalScratchpad = document.getElementById('globalScratchpad');
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeApp(app) {
+            return {
+                ...app,
+                todos: Array.isArray(app.todos) ? app.todos.map(t => ({
+                    id: t.id || (Date.now().toString() + Math.random().toString(36).slice(2, 6)),
+                    text: String(t.text || ''),
+                    done: Boolean(t.done)
+                })) : [],
+                notes: typeof app.notes === 'string' ? app.notes : ''
+            };
+        }
+
+        function normalizeGlobalNotes(data) {
+            const safe = (data && typeof data === 'object') ? data : {};
+            return {
+                ideas: Array.isArray(safe.ideas) ? safe.ideas.map(item => ({
+                    id: item.id || (Date.now().toString() + Math.random().toString(36).slice(2, 6)),
+                    title: String(item.title || ''),
+                    desc: String(item.desc || ''),
+                    status: ['idea', 'design', 'ready'].includes(item.status) ? item.status : 'idea',
+                    createdAt: item.createdAt || new Date().toISOString()
+                })) : [],
+                scratchpad: typeof safe.scratchpad === 'string' ? safe.scratchpad : ''
+            };
+        }
+
+        function scrollToGlobalNotes() {
+            const sec = document.getElementById('globalNotesSection');
+            if (sec) {
+                sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setTimeout(() => document.getElementById('ideaTitleInput')?.focus(), 450);
+            }
+        }
 
         async function init() {
             await loadFromCloud();
@@ -355,46 +613,106 @@
             setTimeout(() => syncBtnIcon.classList.remove('animate-spin'), 600);
         }
 
+        function loadLocalFallback() {
+            try {
+                const cachedLinks = JSON.parse(localStorage.getItem('hub_links_cache') || 'null');
+                if (Array.isArray(cachedLinks) && cachedLinks.length > 0) {
+                    apps = cachedLinks.map(normalizeApp);
+                } else {
+                    apps = defaultApps.map(normalizeApp);
+                }
+            } catch {
+                apps = defaultApps.map(normalizeApp);
+            }
+            if (!apps.some(a => (a.url || '').includes('ProgettoSkillCenter')) && localStorage.getItem('hub_skill_center_seeded') !== '1') {
+                apps.push(normalizeApp(defaultApps[4]));
+                localStorage.setItem('hub_skill_center_seeded', '1');
+            }
+            try {
+                const cachedGlobal = JSON.parse(localStorage.getItem('hub_global_notes_cache') || 'null');
+                globalNotesData = normalizeGlobalNotes(cachedGlobal);
+            } catch {
+                globalNotesData = { ideas: [], scratchpad: '' };
+            }
+            renderApps();
+            renderGlobalNotes();
+        }
+
         async function loadFromCloud() {
             if (!supabaseUrl || !anonKey) {
-                apps = [...defaultApps];
-                renderApps();
+                loadLocalFallback();
                 showToast('Configura Supabase nelle impostazioni.', 'warning');
                 return;
             }
 
             try {
-                const res = await fetch(`${supabaseUrl}/rest/v1/app_states?app_name=eq.hub_links&select=data`, {
-                    headers: {
-                        'apikey': anonKey,
-                        'Authorization': `Bearer ${anonKey}`
-                    },
-                    cache: 'no-store'
-                });
+                const [linksRes, globalRes] = await Promise.all([
+                    fetch(`${supabaseUrl}/rest/v1/app_states?app_name=eq.hub_links&select=data`, {
+                        headers: { 'apikey': anonKey, 'Authorization': `Bearer ${anonKey}` },
+                        cache: 'no-store'
+                    }),
+                    fetch(`${supabaseUrl}/rest/v1/app_states?app_name=eq.hub_global_notes&select=data`, {
+                        headers: { 'apikey': anonKey, 'Authorization': `Bearer ${anonKey}` },
+                        cache: 'no-store'
+                    })
+                ]);
 
-                if (!res.ok) throw new Error(`Errore Supabase HTTP ${res.status}`);
+                if (!linksRes.ok) throw new Error(`Errore Supabase HTTP ${linksRes.status}`);
 
-                const rows = await res.json();
+                const rows = await linksRes.json();
                 if (rows && rows.length > 0 && Array.isArray(rows[0].data)) {
-                    apps = rows[0].data;
+                    apps = rows[0].data.map(normalizeApp);
+                    let needsSave = false;
+                    if (!apps.some(a => (a.url || '').includes('ProgettoSkillCenter')) && localStorage.getItem('hub_skill_center_seeded') !== '1') {
+                        apps.push(normalizeApp(defaultApps[4]));
+                        localStorage.setItem('hub_skill_center_seeded', '1');
+                        needsSave = true;
+                    }
+                    localStorage.setItem('hub_links_cache', JSON.stringify(apps));
                     renderApps();
+                    if (needsSave) {
+                        await saveToCloud(apps, false);
+                    }
                     showToast('Collegamenti sincronizzati con Supabase.', 'success');
                 } else {
-                    // Se non esiste ancora la riga su Supabase, salviamo quella di default
-                    apps = [...defaultApps];
+                    apps = defaultApps.map(normalizeApp);
+                    localStorage.setItem('hub_skill_center_seeded', '1');
+                    localStorage.setItem('hub_links_cache', JSON.stringify(apps));
                     renderApps();
                     await saveToCloud(apps, false);
                     showToast('Inizializzati collegamenti su Supabase.', 'info');
                 }
+
+                if (globalRes.ok) {
+                    const gRows = await globalRes.json();
+                    if (gRows && gRows.length > 0 && gRows[0].data) {
+                        globalNotesData = normalizeGlobalNotes(gRows[0].data);
+                        localStorage.setItem('hub_global_notes_cache', JSON.stringify(globalNotesData));
+                        setGlobalSaveStatus('saved', 'Sincronizzato con Supabase');
+                    } else {
+                        const cached = JSON.parse(localStorage.getItem('hub_global_notes_cache') || 'null');
+                        globalNotesData = normalizeGlobalNotes(cached);
+                        setGlobalSaveStatus('saved', 'Pronto');
+                    }
+                } else {
+                    const cached = JSON.parse(localStorage.getItem('hub_global_notes_cache') || 'null');
+                    globalNotesData = normalizeGlobalNotes(cached);
+                }
+                renderGlobalNotes();
             } catch (error) {
                 console.error("Supabase load error:", error);
-                apps = [...defaultApps];
-                renderApps();
-                showToast('Connessione cloud non riuscita. Caricati collegamenti locali.', 'warning');
+                loadLocalFallback();
+                setGlobalSaveStatus('offline', 'Modalità locale (offline)');
+                showToast('Connessione cloud non riuscita. Caricati dati locali.', 'warning');
             }
         }
 
         async function saveToCloud(newApps, showNotification = true) {
+            const normalized = newApps.map(normalizeApp);
+            apps = normalized;
+            localStorage.setItem('hub_links_cache', JSON.stringify(normalized));
+            renderApps();
+
             try {
                 const res = await fetch(`${supabaseUrl}/rest/v1/app_states`, {
                     method: 'POST',
@@ -406,19 +724,71 @@
                     },
                     body: JSON.stringify({ 
                         app_name: 'hub_links', 
-                        data: newApps 
+                        data: normalized 
                     })
                 });
 
                 if (!res.ok) throw new Error(`Errore salvataggio Supabase HTTP ${res.status}`);
-
-                apps = newApps;
-                renderApps();
                 if (showNotification) showToast('Modifiche salvate su Supabase!', 'success');
             } catch (error) {
                 console.error("Supabase Save Error:", error);
-                showToast('Errore durante il salvataggio su Supabase.', 'error');
+                showToast('Salvato in locale. Errore sincronizzazione Supabase.', 'warning');
             }
+        }
+
+        function setGlobalSaveStatus(state, text) {
+            const el = document.getElementById('globalSaveStatus');
+            if (!el) return;
+            let dotClass = 'bg-slate-500';
+            let textClass = 'text-slate-400';
+            if (state === 'saving') { dotClass = 'bg-indigo-400 animate-pulse'; textClass = 'text-indigo-300'; }
+            if (state === 'saved') { dotClass = 'bg-emerald-400'; textClass = 'text-emerald-300'; }
+            if (state === 'offline') { dotClass = 'bg-amber-400'; textClass = 'text-amber-300'; }
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass}"></span><span class="${textClass}">${escapeHtml(text)}</span>`;
+        }
+
+        async function persistGlobalNotes(showNotification = false) {
+            localStorage.setItem('hub_global_notes_cache', JSON.stringify(globalNotesData));
+            if (!supabaseUrl || !anonKey) {
+                setGlobalSaveStatus('offline', 'Salvato in locale');
+                return;
+            }
+            setGlobalSaveStatus('saving', 'Salvataggio su Supabase...');
+            try {
+                const res = await fetch(`${supabaseUrl}/rest/v1/app_states`, {
+                    method: 'POST',
+                    headers: {
+                        'apikey': anonKey,
+                        'Authorization': `Bearer ${anonKey}`,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'resolution=merge-duplicates'
+                    },
+                    body: JSON.stringify({
+                        app_name: 'hub_global_notes',
+                        data: globalNotesData
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                setGlobalSaveStatus('saved', 'Salvato su Supabase');
+                if (showNotification) showToast('Note globali salvate su Supabase!', 'success');
+            } catch (e) {
+                console.error('Global notes save error:', e);
+                setGlobalSaveStatus('offline', 'Salvato solo in locale');
+                if (showNotification) showToast('Salvato in locale (cloud non raggiungibile).', 'warning');
+            }
+        }
+
+        function scheduleGlobalNotesSave() {
+            localStorage.setItem('hub_global_notes_cache', JSON.stringify(globalNotesData));
+            setGlobalSaveStatus('saving', 'Modifiche in attesa...');
+            clearTimeout(globalSaveTimer);
+            globalSaveTimer = setTimeout(() => persistGlobalNotes(false), 650);
+        }
+
+        function saveGlobalNotesNow() {
+            clearTimeout(globalSaveTimer);
+            globalNotesData.scratchpad = globalScratchpad.value;
+            persistGlobalNotes(true);
         }
 
         async function importFromGist() {
@@ -461,7 +831,8 @@
                 return;
             }
 
-            apps.forEach((app, index) => {
+            apps.forEach((rawApp, index) => {
+                const app = normalizeApp(rawApp);
                 const delay = Math.min(index * 50, 400); 
                 
                 let iconName = (app.icon || '').trim();
@@ -470,11 +841,11 @@
                 }
                 const isUrl = iconName.startsWith('http');
                 const iconRender = isUrl 
-                    ? `<img src="${iconName}" class="w-8 h-8 object-contain transition-transform duration-300 card-icon" alt="icona" onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'ph ph-link-simple-horizontal text-2xl text-indigo-300 card-icon transition-transform duration-300\'></i>';">`
-                    : `<i class="ph ph-${iconName} text-2xl text-indigo-300 card-icon transition-transform duration-300"></i>`;
+                    ? `<img src="${escapeHtml(iconName)}" class="w-8 h-8 object-contain transition-transform duration-300 card-icon" alt="icona" onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'ph ph-link-simple-horizontal text-2xl text-indigo-300 card-icon transition-transform duration-300\'></i>';">`
+                    : `<i class="ph ph-${escapeHtml(iconName)} text-2xl text-indigo-300 card-icon transition-transform duration-300"></i>`;
                 
                 const repoLinkHtml = app.repoUrl && app.repoUrl.trim() !== '' ? `
-                    <a href="${app.repoUrl}" target="_blank" rel="noopener noreferrer" 
+                    <a href="${escapeHtml(app.repoUrl)}" target="_blank" rel="noopener noreferrer" 
                        class="action-btn flex items-center justify-center w-9 h-9 rounded-full bg-white/5 border border-white/10 text-slate-300 hover:bg-white hover:text-black hover:scale-110 transition-all duration-300 shadow-lg" 
                        title="Vedi Codice Sorgente">
                         <i class="ph ph-github-logo text-xl"></i>
@@ -484,18 +855,59 @@
                 const isExternal = app.url.startsWith('http://') || app.url.startsWith('https://');
                 const targetAttr = isExternal ? 'target="_blank" rel="noopener noreferrer"' : '';
 
+                const pendingTodos = app.todos.filter(t => !t.done);
+                const doneTodos = app.todos.filter(t => t.done);
+                const hasNotesText = app.notes.trim().length > 0;
+                const totalItems = app.todos.length;
+
+                let notesBadge = '';
+                if (pendingTodos.length > 0) {
+                    notesBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/25">${pendingTodos.length} da fare</span>`;
+                } else if (doneTodos.length > 0 || hasNotesText) {
+                    notesBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/20">Note</span>`;
+                }
+
+                let notesBodyHtml = '';
+                if (pendingTodos.length > 0) {
+                    const previewTodos = pendingTodos.slice(0, 2).map(todo => `
+                        <label class="flex items-start gap-2 text-xs text-slate-300 hover:text-white cursor-pointer select-none group/chk" onclick="event.stopPropagation()">
+                            <input type="checkbox" ${todo.done ? 'checked' : ''}
+                                   onchange="toggleAppTodoInline('${escapeHtml(app.id)}', '${escapeHtml(todo.id)}')"
+                                   class="mt-0.5 rounded border-white/20 bg-black/40 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer">
+                            <span class="line-clamp-2 leading-snug">${escapeHtml(todo.text)}</span>
+                        </label>
+                    `).join('');
+                    const extraCount = pendingTodos.length - 2;
+                    notesBodyHtml += `<div class="space-y-1.5">${previewTodos}${extraCount > 0 ? `<div class="text-[11px] text-indigo-300/80 pl-5">+${extraCount} altr${extraCount === 1 ? 'a' : 'e'} da fare...</div>` : ''}</div>`;
+                } else if (totalItems > 0 && doneTodos.length === totalItems) {
+                    notesBodyHtml += `<div class="text-[11px] text-emerald-300/80 flex items-center gap-1.5"><i class="ph ph-check-circle"></i> Tutte le ${totalItems} modifiche completate</div>`;
+                }
+
+                if (hasNotesText) {
+                    notesBodyHtml += `<p class="text-[11px] text-slate-400 line-clamp-2 leading-relaxed ${pendingTodos.length > 0 || totalItems > 0 ? 'mt-2 pt-1.5 border-t border-white/5' : ''}">${escapeHtml(app.notes.trim())}</p>`;
+                }
+
+                if (!notesBodyHtml) {
+                    notesBodyHtml = `<p class="text-[11px] text-slate-500 italic">Aggiungi appunti o modifiche da fare...</p>`;
+                }
+
                 const cardHtml = `
                     <div class="animate-fade-in-up flex flex-col h-full" style="animation-delay: ${delay}ms">
                         <div class="glass-card group relative flex flex-col flex-1 p-6 rounded-2xl overflow-hidden outline-none">
                             
-                            <!-- Action Buttons Edit/Delete -->
-                            <div class="absolute top-4 right-4 z-30 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                                <button onclick="openAppModal('${app.id}')" 
+                            <!-- Action Buttons Note/Edit/Delete -->
+                            <div class="absolute top-4 right-4 z-30 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                                <button onclick="openNotesModal('${escapeHtml(app.id)}')" 
+                                    class="action-btn w-8 h-8 flex items-center justify-center rounded-full bg-amber-500/10 text-amber-300 hover:bg-amber-500 hover:text-white transition-colors"
+                                    title="Note & Modifiche">
+                                    <i class="ph ph-note-pencil text-lg"></i>
+                                </button>
+                                <button onclick="openAppModal('${escapeHtml(app.id)}')" 
                                     class="action-btn w-8 h-8 flex items-center justify-center rounded-full bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition-colors"
                                     title="Modifica">
                                     <i class="ph ph-pencil-simple text-lg"></i>
                                 </button>
-                                <button onclick="requestDelete('${app.id}')" 
+                                <button onclick="requestDelete('${escapeHtml(app.id)}')" 
                                     class="action-btn w-8 h-8 flex items-center justify-center rounded-full bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-colors"
                                     title="Elimina">
                                     <i class="ph ph-trash text-lg"></i>
@@ -503,20 +915,37 @@
                             </div>
 
                             <!-- Main Card Link Overlay -->
-                            <a href="${app.url}" ${targetAttr} class="absolute inset-0 z-10 block"></a>
+                            <a href="${escapeHtml(app.url)}" ${targetAttr} class="absolute inset-0 z-10 block"></a>
                             
                             <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/0 via-transparent to-purple-500/0 group-hover:from-indigo-500/10 group-hover:to-purple-500/10 transition-colors duration-500 z-0"></div>
 
                             <div class="relative z-20 flex flex-col flex-1 pointer-events-none">
-                                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-5 group-hover:bg-indigo-500/20 group-hover:border-indigo-500/30 transition-colors duration-300">
+                                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-4 group-hover:bg-indigo-500/20 group-hover:border-indigo-500/30 transition-colors duration-300">
                                     ${iconRender}
                                 </div>
                                 
-                                <h3 class="text-xl font-semibold text-white mb-2 group-hover:text-indigo-100 transition-colors pr-16">${app.title}</h3>
-                                <p class="text-sm text-slate-400 mb-6 leading-relaxed flex-1">${app.desc}</p>
+                                <h3 class="text-xl font-semibold text-white mb-2 group-hover:text-indigo-100 transition-colors pr-20">${escapeHtml(app.title)}</h3>
+                                <p class="text-sm text-slate-400 mb-4 leading-relaxed">${escapeHtml(app.desc)}</p>
+
+                                <!-- Sezione Note & Modifiche nel quadratino -->
+                                <div onclick="event.stopPropagation(); openNotesModal('${escapeHtml(app.id)}')"
+                                     class="action-btn mt-auto mb-4 rounded-xl bg-black/30 hover:bg-black/45 border border-white/10 hover:border-indigo-400/40 p-3 cursor-pointer transition-all pointer-events-auto"
+                                     title="Clicca per gestire note e modifiche di questa app">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                            <i class="ph ph-note-pencil text-indigo-300 text-sm"></i>
+                                            Note & Modifiche
+                                        </span>
+                                        <div class="flex items-center gap-1.5">
+                                            ${notesBadge}
+                                            <i class="ph ph-plus-circle text-slate-400 hover:text-indigo-300 text-sm"></i>
+                                        </div>
+                                    </div>
+                                    ${notesBodyHtml}
+                                </div>
                                 
                                 <!-- Card Footer -->
-                                <div class="mt-auto flex items-center justify-between opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 pointer-events-auto">
+                                <div class="flex items-center justify-between opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 pointer-events-auto">
                                     <div class="flex items-center text-xs font-medium text-indigo-300 pointer-events-none">
                                         Apri Applicazione <i class="ph ph-arrow-right ml-1"></i>
                                     </div>
@@ -529,6 +958,273 @@
                 appsGrid.insertAdjacentHTML('beforeend', cardHtml);
             });
         }
+
+        // --- NOTE & MODIFICHE PER SINGOLA APP ---
+        function toggleAppTodoInline(appId, todoId) {
+            const updated = apps.map(raw => {
+                const app = normalizeApp(raw);
+                if (app.id !== appId) return app;
+                return {
+                    ...app,
+                    todos: app.todos.map(t => t.id === todoId ? { ...t, done: !t.done } : t)
+                };
+            });
+            saveToCloud(updated, false);
+        }
+
+        function openNotesModal(appId) {
+            const found = apps.find(a => a.id === appId);
+            if (!found) return;
+            const app = normalizeApp(found);
+            activeNotesAppId = appId;
+            editingTodosDraft = app.todos.map(t => ({ ...t }));
+
+            document.getElementById('notesModalTitle').textContent = `Note: ${app.title}`;
+            const iconBox = document.getElementById('notesModalIcon');
+            let iconName = (app.icon || 'note-pencil').trim();
+            if (iconName.startsWith('http')) {
+                iconBox.innerHTML = `<img src="${escapeHtml(iconName)}" class="w-6 h-6 object-contain" alt="icona">`;
+            } else {
+                iconBox.innerHTML = `<i class="ph ph-${escapeHtml(iconName)} text-2xl"></i>`;
+            }
+
+            document.getElementById('appNotesTextarea').value = app.notes || '';
+            document.getElementById('appTodoInput').value = '';
+            renderAppTodosDraft();
+            openModal('notesModal');
+            setTimeout(() => document.getElementById('appTodoInput').focus(), 120);
+        }
+
+        function renderAppTodosDraft() {
+            const listEl = document.getElementById('appTodosList');
+            const clearBtn = document.getElementById('clearDoneTodosBtn');
+            const hasDone = editingTodosDraft.some(t => t.done);
+            clearBtn.classList.toggle('hidden', !hasDone);
+
+            if (editingTodosDraft.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-500 italic py-3 text-center bg-black/20 rounded-xl border border-white/5">Nessuna modifica in lista. Aggiungine una qui sopra!</div>`;
+                return;
+            }
+
+            listEl.innerHTML = editingTodosDraft.map(todo => `
+                <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-black/25 border border-white/10 group/item">
+                    <input type="checkbox" ${todo.done ? 'checked' : ''}
+                           onchange="toggleDraftTodo('${escapeHtml(todo.id)}')"
+                           class="rounded border-white/20 bg-black/40 text-indigo-500 focus:ring-indigo-500 cursor-pointer">
+                    <span class="flex-1 text-sm ${todo.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(todo.text)}</span>
+                    <button type="button" onclick="deleteDraftTodo('${escapeHtml(todo.id)}')"
+                            class="text-slate-500 hover:text-red-400 transition-colors p-1" title="Elimina voce">
+                        <i class="ph ph-trash text-base"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('appTodoForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('appTodoInput');
+            const text = input.value.trim();
+            if (!text) return;
+            editingTodosDraft.unshift({
+                id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+                text,
+                done: false
+            });
+            input.value = '';
+            renderAppTodosDraft();
+        });
+
+        function toggleDraftTodo(todoId) {
+            editingTodosDraft = editingTodosDraft.map(t => t.id === todoId ? { ...t, done: !t.done } : t);
+            renderAppTodosDraft();
+        }
+
+        function deleteDraftTodo(todoId) {
+            editingTodosDraft = editingTodosDraft.filter(t => t.id !== todoId);
+            renderAppTodosDraft();
+        }
+
+        function clearDoneAppTodos() {
+            editingTodosDraft = editingTodosDraft.filter(t => !t.done);
+            renderAppTodosDraft();
+        }
+
+        function saveAppNotesModal() {
+            if (!activeNotesAppId) return;
+            const notesText = document.getElementById('appNotesTextarea').value;
+            const updated = apps.map(raw => {
+                const app = normalizeApp(raw);
+                if (app.id !== activeNotesAppId) return app;
+                return {
+                    ...app,
+                    todos: editingTodosDraft.map(t => ({ ...t })),
+                    notes: notesText
+                };
+            });
+            saveToCloud(updated);
+            closeModal('notesModal');
+        }
+
+        // --- NOTE GLOBALI & IDEE NUOVI PROGRAMMI ---
+        const IDEA_STATUS_META = {
+            idea: { label: 'Idea', icon: 'ph-lightbulb', cls: 'bg-amber-500/15 text-amber-300 border-amber-400/25' },
+            design: { label: 'In progettazione', icon: 'ph-wrench', cls: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30' },
+            ready: { label: 'Pronta', icon: 'ph-rocket-launch', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25' }
+        };
+
+        function setIdeaFilter(filter) {
+            currentIdeaFilter = filter;
+            document.querySelectorAll('.idea-filter-btn').forEach(btn => {
+                const isActive = btn.dataset.filter === filter;
+                btn.className = isActive
+                    ? 'idea-filter-btn px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 transition-colors'
+                    : 'idea-filter-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-400 border border-white/10 hover:text-white transition-colors';
+            });
+            renderIdeasList();
+        }
+
+        function renderGlobalNotes() {
+            globalScratchpad.value = globalNotesData.scratchpad || '';
+            const badge = document.getElementById('headerIdeasBadge');
+            if (badge) {
+                const count = globalNotesData.ideas.length;
+                badge.textContent = count;
+                badge.classList.toggle('hidden', count === 0);
+            }
+            renderIdeasList();
+        }
+
+        function renderIdeasList() {
+            const container = document.getElementById('ideasList');
+            const filtered = currentIdeaFilter === 'all'
+                ? globalNotesData.ideas
+                : globalNotesData.ideas.filter(i => i.status === currentIdeaFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 rounded-2xl bg-black/20 border border-white/5 text-slate-400 text-sm">
+                        <i class="ph ph-lightbulb text-2xl text-amber-300/60 mb-2 block"></i>
+                        ${globalNotesData.ideas.length === 0 ? 'Nessuna idea salvata ancora. Annota qui la tua prossima app!' : 'Nessuna idea in questa categoria.'}
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(idea => {
+                const meta = IDEA_STATUS_META[idea.status] || IDEA_STATUS_META.idea;
+                return `
+                    <div class="rounded-2xl bg-black/25 border border-white/10 hover:border-white/20 p-4 transition-all group/idea">
+                        <div class="flex items-start justify-between gap-3 mb-1.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="text-sm font-semibold text-white">${escapeHtml(idea.title)}</h4>
+                                <button type="button" onclick="cycleIdeaStatus('${escapeHtml(idea.id)}')"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${meta.cls} hover:brightness-110 transition-all"
+                                        title="Clicca per cambiare stato">
+                                    <i class="ph ${meta.icon}"></i>
+                                    ${meta.label}
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="promoteIdeaToApp('${escapeHtml(idea.id)}')"
+                                        class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500 hover:text-white transition-colors"
+                                        title="Trasforma in App nell'Hub">
+                                    <i class="ph ph-app-window text-base"></i>
+                                </button>
+                                <button type="button" onclick="openEditIdeaModal('${escapeHtml(idea.id)}')"
+                                        class="p-1.5 rounded-lg bg-blue-500/10 text-blue-300 hover:bg-blue-500 hover:text-white transition-colors"
+                                        title="Modifica idea">
+                                    <i class="ph ph-pencil-simple text-base"></i>
+                                </button>
+                                <button type="button" onclick="deleteIdea('${escapeHtml(idea.id)}')"
+                                        class="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-colors"
+                                        title="Elimina idea">
+                                    <i class="ph ph-trash text-base"></i>
+                                </button>
+                            </div>
+                        </div>
+                        ${idea.desc ? `<p class="text-xs text-slate-400 leading-relaxed whitespace-pre-line">${escapeHtml(idea.desc)}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('ideaForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const titleEl = document.getElementById('ideaTitleInput');
+            const descEl = document.getElementById('ideaDescInput');
+            const statusEl = document.getElementById('ideaStatusInput');
+            const title = titleEl.value.trim();
+            if (!title) return;
+
+            globalNotesData.ideas.unshift({
+                id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+                title,
+                desc: descEl.value.trim(),
+                status: statusEl.value || 'idea',
+                createdAt: new Date().toISOString()
+            });
+
+            titleEl.value = '';
+            descEl.value = '';
+            statusEl.value = 'idea';
+            renderGlobalNotes();
+            persistGlobalNotes(true);
+        });
+
+        function cycleIdeaStatus(ideaId) {
+            const order = ['idea', 'design', 'ready'];
+            globalNotesData.ideas = globalNotesData.ideas.map(item => {
+                if (item.id !== ideaId) return item;
+                const next = order[(order.indexOf(item.status) + 1) % order.length];
+                return { ...item, status: next };
+            });
+            renderIdeasList();
+            persistGlobalNotes(false);
+        }
+
+        function deleteIdea(ideaId) {
+            globalNotesData.ideas = globalNotesData.ideas.filter(i => i.id !== ideaId);
+            renderGlobalNotes();
+            persistGlobalNotes(true);
+        }
+
+        function openEditIdeaModal(ideaId) {
+            const idea = globalNotesData.ideas.find(i => i.id === ideaId);
+            if (!idea) return;
+            editingIdeaId = ideaId;
+            document.getElementById('editIdeaTitle').value = idea.title;
+            document.getElementById('editIdeaStatus').value = idea.status;
+            document.getElementById('editIdeaDesc').value = idea.desc || '';
+            openModal('editIdeaModal');
+        }
+
+        document.getElementById('editIdeaForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!editingIdeaId) return;
+            globalNotesData.ideas = globalNotesData.ideas.map(item => item.id === editingIdeaId ? {
+                ...item,
+                title: document.getElementById('editIdeaTitle').value.trim(),
+                status: document.getElementById('editIdeaStatus').value,
+                desc: document.getElementById('editIdeaDesc').value.trim()
+            } : item);
+            closeModal('editIdeaModal');
+            renderGlobalNotes();
+            persistGlobalNotes(true);
+        });
+
+        function promoteIdeaToApp(ideaId) {
+            const idea = globalNotesData.ideas.find(i => i.id === ideaId);
+            if (!idea) return;
+            openAppModal();
+            document.getElementById('appTitle').value = idea.title;
+            document.getElementById('appDesc').value = idea.desc || 'Nuova web app personale';
+            document.getElementById('appUrl').value = './apps/';
+            showToast('Campi precompilati dall\'idea! Completa l\'URL e salva.', 'info');
+        }
+
+        globalScratchpad.addEventListener('input', () => {
+            globalNotesData.scratchpad = globalScratchpad.value;
+            scheduleGlobalNotesSave();
+        });
 
         function openModal(modalId) {
             const modal = document.getElementById(modalId);
@@ -685,7 +1381,7 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                ['appModal', 'settingsModal'].forEach(id => {
+                ['appModal', 'settingsModal', 'notesModal', 'editIdeaModal'].forEach(id => {
                     if (!document.getElementById(id).classList.contains('opacity-0')) closeModal(id);
                 });
                 if (!document.getElementById('confirmModal').classList.contains('opacity-0')) closeConfirmModal();
