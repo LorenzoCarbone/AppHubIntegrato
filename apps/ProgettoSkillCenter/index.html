@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Skill Center — Gestione Skill Personali</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%239333ea'/><stop offset='100%' stop-color='%234c1d95'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><rect x='0.75' y='0.75' width='30.5' height='30.5' rx='7.25' fill='none' stroke='%23ffffff' stroke-opacity='0.18' stroke-width='1'/><path d='M16 5.5l2.6 6.9 6.9 2.6-6.9 2.6L16 24.5l-2.6-6.9L6.5 15l6.9-2.6L16 5.5zm7.8 14.5l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1 1.1-2.7z' fill='%23ffffff'/></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%237c3aed'/><stop offset='100%' stop-color='%233b0764'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><rect x='0.75' y='0.75' width='30.5' height='30.5' rx='7.25' fill='none' stroke='%23ffffff' stroke-opacity='0.18' stroke-width='1'/><circle cx='16' cy='16' r='9.5' fill='none' stroke='%23ffffff' stroke-width='2.6'/><circle cx='16' cy='16' r='5' fill='none' stroke='%23ffffff' stroke-width='2.2'/><circle cx='16' cy='16' r='2' fill='%23ffffff'/></svg>">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -29,8 +29,8 @@
                     <span class="hidden sm:inline">Hub</span>
                 </a>
                 <div class="flex items-center gap-2.5 cursor-pointer" onclick="selectDashboard()">
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg border border-white/20 shrink-0" style="background: linear-gradient(135deg, #9333ea 0%, #4c1d95 100%);">
-                        <svg viewBox="0 0 32 32" class="w-5 h-5"><path d="M16 5.5l2.6 6.9 6.9 2.6-6.9 2.6L16 24.5l-2.6-6.9L6.5 15l6.9-2.6L16 5.5zm7.8 14.5l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1 1.1-2.7z" fill="#ffffff"/></svg>
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg border border-white/20 shrink-0" style="background: linear-gradient(135deg, #7c3aed 0%, #3b0764 100%);">
+                        <svg viewBox="0 0 32 32" class="w-5 h-5"><circle cx="16" cy="16" r="9.5" fill="none" stroke="#ffffff" stroke-width="2.6"/><circle cx="16" cy="16" r="5" fill="none" stroke="#ffffff" stroke-width="2.2"/><circle cx="16" cy="16" r="2" fill="#ffffff"/></svg>
                     </div>
                     <div>
                         <h1 class="text-base md:text-lg font-bold tracking-tight leading-none">Skill Center</h1>
@@ -97,7 +97,12 @@
 
             <!-- Category Filter -->
             <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-faint-theme px-1 mb-2">Categorie</div>
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-faint-theme">Categorie</span>
+                    <button type="button" onclick="openTaxonomyModal()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1" title="Gestisci Categorie e Livelli">
+                        <i class="ph ph-sliders-horizontal"></i> Gestisci
+                    </button>
+                </div>
                 <div id="sidebarCategories" class="flex flex-wrap gap-1.5"></div>
             </div>
 
@@ -140,28 +145,18 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-muted-theme mb-1">Categoria</label>
-                        <input type="text" id="skillCategory" list="categorySuggestions" placeholder="Es. Musica, Scrittura &amp; Progetti"
-                               class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
-                        <datalist id="categorySuggestions">
-                            <option value="Musica">
-                            <option value="Scrittura &amp; Progetti">
-                            <option value="Tech &amp; Coding">
-                            <option value="Lingue">
-                            <option value="Design &amp; Creatività">
-                            <option value="Sport &amp; Benessere">
-                            <option value="Altro">
-                        </datalist>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-semibold text-muted-theme">Categoria</label>
+                            <button type="button" onclick="quickAddCategory()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">+ Nuova</button>
+                        </div>
+                        <select id="skillCategory" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-muted-theme mb-1">Livello Attuale</label>
-                        <select id="skillLevel" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
-                            <option value="Principiante">🌱 Principiante</option>
-                            <option value="Base">📘 Base</option>
-                            <option value="Intermedio">⚡ Intermedio</option>
-                            <option value="Avanzato">🔥 Avanzato</option>
-                            <option value="Mastery">👑 Mastery</option>
-                        </select>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-semibold text-muted-theme">Livello Attuale</label>
+                            <button type="button" onclick="quickAddLevel()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">+ Nuovo</button>
+                        </div>
+                        <select id="skillLevel" class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
                     </div>
                 </div>
 
@@ -408,6 +403,65 @@
                 </button>
                 <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importBackupJson(event)">
             </div>
+        </div>
+    </div>
+
+    <!-- Modal: Gestione Categorie & Livelli -->
+    <div id="taxonomyModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('taxonomyModal')"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-2xl rounded-3xl p-6 sm:p-7 mx-4 max-h-[90vh] overflow-y-auto">
+            <button type="button" onclick="closeModal('taxonomyModal')" class="absolute top-5 right-5 text-faint-theme hover:text-indigo-400">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+            <h2 class="text-xl font-bold mb-1">Gestione Categorie &amp; Livelli</h2>
+            <p class="text-xs text-faint-theme mb-5">Crea, rinomina, riordina o elimina categorie e livelli personalizzati per le tue skill.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Categorie -->
+                <div class="space-y-3">
+                    <h3 class="text-sm font-bold flex items-center gap-2"><i class="ph ph-tag text-indigo-400"></i> Categorie</h3>
+                    <form onsubmit="addCategoryFromManager(event)" class="flex gap-2">
+                        <input type="text" id="newCatNameInput" required placeholder="Nuova categoria..." class="flex-1 field-input rounded-xl px-3 py-2 text-sm">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+</button>
+                    </form>
+                    <div id="taxonomyCategoriesList" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Livelli -->
+                <div class="space-y-3">
+                    <h3 class="text-sm font-bold flex items-center gap-2"><i class="ph ph-chart-bar text-amber-400"></i> Livelli (in ordine)</h3>
+                    <form onsubmit="addLevelFromManager(event)" class="flex gap-2">
+                        <input type="text" id="newLevelNameInput" required placeholder="Nuovo livello (es. Esperto)..." class="flex-1 field-input rounded-xl px-3 py-2 text-sm">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+</button>
+                    </form>
+                    <div id="taxonomyLevelsList" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Crea / Modifica Raccolta di Risorse -->
+    <div id="collectionModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop modal-hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('collectionModal')"></div>
+        <div class="modal-panel surface-panel relative w-full max-w-md rounded-3xl p-6 mx-4">
+            <button type="button" onclick="closeModal('collectionModal')" class="absolute top-5 right-5 text-faint-theme hover:text-indigo-400">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+            <h2 id="collectionModalTitle" class="text-xl font-bold mb-4">Nuova Raccolta di Risorse</h2>
+            <form id="collectionForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Nome Raccolta *</label>
+                    <input type="text" id="colTitle" required placeholder="Es. Corso Base Sax, Kit Bandi Europei..." class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted-theme mb-1">Descrizione / Obiettivo</label>
+                    <textarea id="colDesc" rows="3" placeholder="Come sono organizzate queste risorse?" class="field-input w-full rounded-xl px-3.5 py-2 text-sm resize-y"></textarea>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('collectionModal')" class="px-4 py-2 rounded-xl surface-card text-sm">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Salva Raccolta</button>
+                </div>
+            </form>
         </div>
     </div>
 

@@ -13,6 +13,9 @@
     const supabaseUrl = localStorage.getItem('hub_supabase_url') || DEFAULT_SUPABASE_URL;
     const anonKey = localStorage.getItem('hub_anon_key') || DEFAULT_ANON_KEY;
 
+    const DEFAULT_CATEGORIES = ['Musica', 'Scrittura & Progetti', 'Tech & Coding', 'Lingue', 'Design & Creatività', 'Sport & Benessere', 'Altro'];
+    const DEFAULT_LEVELS = ['Principiante', 'Base', 'Intermedio', 'Avanzato', 'Mastery'];
+
     // --- VISUAL METADATA ---
     const COLOR_MAP = {
         indigo:  { grad: 'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)', bg: 'bg-indigo-500/15',  border: 'border-indigo-400/30',  text: 'text-indigo-300',  bar: 'bg-indigo-500',  ring: 'ring-indigo-500/40' },
@@ -20,18 +23,18 @@
         emerald: { grad: 'linear-gradient(135deg, #15803d 0%, #064e3b 100%)', bg: 'bg-emerald-500/15', border: 'border-emerald-400/30', text: 'text-emerald-300', bar: 'bg-emerald-500', ring: 'ring-emerald-500/40' },
         rose:    { grad: 'linear-gradient(135deg, #e11d48 0%, #881337 100%)', bg: 'bg-rose-500/15',    border: 'border-rose-400/30',    text: 'text-rose-300',    bar: 'bg-rose-500',    ring: 'ring-rose-500/40' },
         sky:     { grad: 'linear-gradient(135deg, #0891b2 0%, #155e75 100%)', bg: 'bg-sky-500/15',     border: 'border-sky-400/30',     text: 'text-sky-300',     bar: 'bg-sky-500',     ring: 'ring-sky-500/40' },
-        violet:  { grad: 'linear-gradient(135deg, #9333ea 0%, #4c1d95 100%)', bg: 'bg-violet-500/15',  border: 'border-violet-400/30',  text: 'text-violet-300',  bar: 'bg-violet-500',  ring: 'ring-violet-500/40' }
+        violet:  { grad: 'linear-gradient(135deg, #7c3aed 0%, #3b0764 100%)', bg: 'bg-violet-500/15',  border: 'border-violet-400/30',  text: 'text-violet-300',  bar: 'bg-violet-500',  ring: 'ring-violet-500/40' }
     };
 
     const RESOURCE_FORMATS = {
-        link:    { label: 'Link / Web',   icon: 'ph-link',         badge: 'bg-sky-500/15 text-sky-300 border-sky-400/25' },
-        video:   { label: 'Video',        icon: 'ph-video-camera', badge: 'bg-rose-500/15 text-rose-300 border-rose-400/25' },
-        pdf:     { label: 'PDF / Doc',    icon: 'ph-file-pdf',     badge: 'bg-amber-500/15 text-amber-300 border-amber-400/25' },
-        audio:   { label: 'Audio',        icon: 'ph-music-notes',  badge: 'bg-purple-500/15 text-purple-300 border-purple-400/25' },
-        image:   { label: 'Immagine',     icon: 'ph-image',        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25' },
-        book:    { label: 'Libro',        icon: 'ph-book-open',    badge: 'bg-orange-500/15 text-orange-300 border-orange-400/25' },
-        snippet: { label: 'Snippet',      icon: 'ph-code',         badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/25' },
-        other:   { label: 'Altro File',   icon: 'ph-file',         badge: 'bg-slate-500/20 text-slate-300 border-slate-400/25' }
+        link:    { label: 'Link / Web',   icon: 'ph-link',         emoji: '🔗', badge: 'bg-sky-500/15 text-sky-300 border-sky-400/25' },
+        video:   { label: 'Video',        icon: 'ph-video-camera', emoji: '🎬', badge: 'bg-rose-500/15 text-rose-300 border-rose-400/25' },
+        pdf:     { label: 'PDF / Doc',    icon: 'ph-file-pdf',     emoji: '📄', badge: 'bg-amber-500/15 text-amber-300 border-amber-400/25' },
+        audio:   { label: 'Audio',        icon: 'ph-music-notes',  emoji: '🎵', badge: 'bg-purple-500/15 text-purple-300 border-purple-400/25' },
+        image:   { label: 'Immagine',     icon: 'ph-image',        emoji: '🖼️', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25' },
+        book:    { label: 'Libro',        icon: 'ph-book-open',    emoji: '📚', badge: 'bg-orange-500/15 text-orange-300 border-orange-400/25' },
+        snippet: { label: 'Snippet',      icon: 'ph-code',         emoji: '💻', badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/25' },
+        other:   { label: 'Altro File',   icon: 'ph-file',         emoji: '📦', badge: 'bg-slate-500/20 text-slate-300 border-slate-400/25' }
     };
 
     const RESOURCE_STATUSES = {
@@ -52,7 +55,9 @@
         const now = new Date().toISOString();
         const today = now.slice(0, 10);
         return {
-            version: 1,
+            version: 2,
+            categories: [...DEFAULT_CATEGORIES],
+            levels: [...DEFAULT_LEVELS],
             skills: [
                 {
                     id: 'skill_sax_starter',
@@ -107,6 +112,16 @@
                             createdAt: now
                         }
                     ],
+                    collections: [
+                        {
+                            id: 'col_sax_1',
+                            title: 'Percorso Quotidiano Base',
+                            description: 'Sequenza strutturata per il riscaldamento e lo studio giornaliero.',
+                            sections: [
+                                { id: 'sec_sax_1', title: 'Riscaldamento & Timing', resourceIds: ['res_sax_1', 'res_sax_2'] }
+                            ]
+                        }
+                    ],
                     sessions: [
                         {
                             id: 'sess_sax_1',
@@ -122,9 +137,7 @@
                         { id: 'tk_sax_2', name: 'Ance Vandoren 2.5', status: 'ready', note: 'Tenere almeno 3 ance attive' },
                         { id: 'tk_sax_3', name: 'Leggio pieghevole + Accordatore', status: 'needed', note: 'Comodo per spartiti PDF' }
                     ],
-                    quickLinks: [
-                        { id: 'ql_sax_1', label: 'Metronomo Web', url: 'https://www.imusic-school.com/en/tools/online-metronome/' }
-                    ],
+                    quickLinks: [],
                     questions: [
                         { id: 'q_sax_1', text: 'Come evitare il fischio dal Do medio al Re con portavoce?', answer: 'Controllare chiusura tampone portavoce e rilassare il labbro.', resolved: false }
                     ]
@@ -171,6 +184,7 @@
                             createdAt: now
                         }
                     ],
+                    collections: [],
                     sessions: [],
                     toolkit: [
                         { id: 'tk_pr_1', name: 'Template Documento Progetto (.docx / Notion)', status: 'ready', note: 'Aggiornare con sezione KPI' },
@@ -186,21 +200,25 @@
     }
 
     // --- APPLICATION STATE ---
-    let appData = { version: 1, skills: [] };
+    let appData = { version: 2, categories: [...DEFAULT_CATEGORIES], levels: [...DEFAULT_LEVELS], skills: [] };
     let selectedSkillId = null;
     let activeTab = 'notes'; // 'notes' | 'resources' | 'roadmap' | 'practice'
     let activeCategoryFilter = 'ALL';
     let globalSearchQuery = '';
     let selectedNoteId = null;
+    let selectedCollectionId = null;
     let resourceFormatFilter = 'all';
     let resourceStatusFilter = 'all';
 
     let editingSkillId = null;
     let editingResourceId = null;
+    let editingCollectionId = null;
+    let targetCollectionSection = null; // { collectionId, sectionId } when creating a resource directly into a collection section
     let pendingFilePayload = null;
     let activeObjectUrl = null;
     let saveCloudTimer = null;
     let noteSaveTimer = null;
+    let refTriggerState = null; // { type: '@' | '[[', range, query }
 
     // Practice Timer State
     let timerState = {
@@ -296,35 +314,18 @@
             }
         };
 
-        for (const rawLine of lines) {
-            const line = rawLine;
+        for (const line of lines) {
             if (line.trim().startsWith('```')) {
                 closeUl();
-                if (!inCode) {
-                    inCode = true;
-                    codeBuf = [];
-                } else {
-                    html += `<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`;
-                    inCode = false;
-                }
+                if (!inCode) { inCode = true; codeBuf = []; }
+                else { html += `<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`; inCode = false; }
                 continue;
             }
-            if (inCode) {
-                codeBuf.push(line);
-                continue;
-            }
+            if (inCode) { codeBuf.push(line); continue; }
 
             const trimmed = line.trim();
-            if (!trimmed) {
-                closeUl();
-                continue;
-            }
-
-            if (trimmed === '---') {
-                closeUl();
-                html += '<hr>';
-                continue;
-            }
+            if (!trimmed) { closeUl(); continue; }
+            if (trimmed === '---') { closeUl(); html += '<hr>'; continue; }
 
             const taskMatch = trimmed.match(/^- \[( |x|X)\] (.+)$/);
             if (taskMatch) {
@@ -336,32 +337,20 @@
 
             const ulMatch = trimmed.match(/^[-*] (.+)$/);
             if (ulMatch) {
-                if (!inUl) {
-                    html += '<ul>';
-                    inUl = true;
-                }
+                if (!inUl) { html += '<ul>'; inUl = true; }
                 html += `<li>${formatInlineMarkdown(escapeHtml(ulMatch[1]))}</li>`;
                 continue;
             }
 
             closeUl();
-
-            if (trimmed.startsWith('### ')) {
-                html += `<h3>${formatInlineMarkdown(escapeHtml(trimmed.slice(4)))}</h3>`;
-            } else if (trimmed.startsWith('## ')) {
-                html += `<h2>${formatInlineMarkdown(escapeHtml(trimmed.slice(3)))}</h2>`;
-            } else if (trimmed.startsWith('# ')) {
-                html += `<h1>${formatInlineMarkdown(escapeHtml(trimmed.slice(2)))}</h1>`;
-            } else if (trimmed.startsWith('> ')) {
-                html += `<blockquote>${formatInlineMarkdown(escapeHtml(trimmed.slice(2)))}</blockquote>`;
-            } else {
-                html += `<p>${formatInlineMarkdown(escapeHtml(trimmed))}</p>`;
-            }
+            if (trimmed.startsWith('### ')) html += `<h3>${formatInlineMarkdown(escapeHtml(trimmed.slice(4)))}</h3>`;
+            else if (trimmed.startsWith('## ')) html += `<h2>${formatInlineMarkdown(escapeHtml(trimmed.slice(3)))}</h2>`;
+            else if (trimmed.startsWith('# ')) html += `<h1>${formatInlineMarkdown(escapeHtml(trimmed.slice(2)))}</h1>`;
+            else if (trimmed.startsWith('> ')) html += `<blockquote>${formatInlineMarkdown(escapeHtml(trimmed.slice(2)))}</blockquote>`;
+            else html += `<p>${formatInlineMarkdown(escapeHtml(trimmed))}</p>`;
         }
 
-        if (inCode && codeBuf.length) {
-            html += `<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`;
-        }
+        if (inCode && codeBuf.length) html += `<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`;
         closeUl();
         return html;
     }
@@ -376,32 +365,24 @@
             for (const child of children) {
                 if (child.nodeType === Node.ELEMENT_NODE) {
                     if (!allowedTags.has(child.tagName)) {
-                        const text = document.createTextNode(child.textContent || '');
-                        child.replaceWith(text);
+                        child.replaceWith(document.createTextNode(child.textContent || ''));
                         continue;
                     }
-                    // Strip unsafe attributes
                     for (const attr of Array.from(child.attributes)) {
-                        const name = attr.name.toLowerCase();
-                        if (name.startsWith('on')) {
-                            child.removeAttribute(attr.name);
-                        }
+                        if (attr.name.toLowerCase().startsWith('on')) child.removeAttribute(attr.name);
                     }
                     if (child.tagName === 'A') {
                         const safe = sanitizeUrl(child.getAttribute('href'));
-                        if (!safe) {
-                            child.removeAttribute('href');
-                        } else {
+                        if (!safe) child.removeAttribute('href');
+                        else {
                             child.setAttribute('href', safe);
                             child.setAttribute('target', '_blank');
                             child.setAttribute('rel', 'noopener noreferrer');
                         }
                     }
-                    if (child.tagName === 'INPUT') {
-                        if (child.getAttribute('type') !== 'checkbox') {
-                            child.remove();
-                            continue;
-                        }
+                    if (child.tagName === 'INPUT' && child.getAttribute('type') !== 'checkbox') {
+                        child.remove();
+                        continue;
                     }
                     walk(child);
                 }
@@ -427,12 +408,46 @@
             done: Boolean(m.done)
         })) : [];
 
+        const resources = Array.isArray(s.resources) ? s.resources.map(r => ({
+            id: r.id || uid('res'),
+            title: String(r.title || 'Risorsa'),
+            format: RESOURCE_FORMATS[r.format] ? r.format : 'other',
+            status: RESOURCE_STATUSES[r.status] ? r.status : 'todo',
+            pinned: Boolean(r.pinned),
+            tags: Array.isArray(r.tags) ? r.tags.map(String) : [],
+            url: String(r.url || ''),
+            fileId: r.fileId ? String(r.fileId) : '',
+            fileName: r.fileName ? String(r.fileName) : '',
+            fileType: r.fileType ? String(r.fileType) : '',
+            fileSize: Number(r.fileSize) || 0,
+            author: String(r.author || ''),
+            bookmark: String(r.bookmark || ''),
+            content: String(r.content || ''),
+            notes: String(r.notes || ''),
+            createdAt: r.createdAt || new Date().toISOString()
+        })) : [];
+
+        const validResIds = new Set(resources.map(r => r.id));
+
+        const collections = Array.isArray(s.collections) ? s.collections.map(c => ({
+            id: c.id || uid('col'),
+            title: String(c.title || 'Raccolta'),
+            description: String(c.description || ''),
+            sections: Array.isArray(c.sections) && c.sections.length > 0
+                ? c.sections.map(sec => ({
+                    id: sec.id || uid('sec'),
+                    title: String(sec.title || 'Sezione'),
+                    resourceIds: Array.isArray(sec.resourceIds) ? sec.resourceIds.filter(id => validResIds.has(id)) : []
+                }))
+                : [{ id: uid('sec'), title: 'Risorse', resourceIds: [] }]
+        })) : [];
+
         const skill = {
             id: s.id || uid('skill'),
             emoji: String(s.emoji || '🎯'),
             title: String(s.title || 'Skill senza nome'),
             category: String(s.category || 'Altro').trim() || 'Altro',
-            level: String(s.level || 'Principiante'),
+            level: String(s.level || 'Principiante').trim() || 'Principiante',
             color: COLOR_MAP[s.color] ? s.color : 'indigo',
             progress: Math.max(0, Math.min(100, Number(s.progress) || 0)),
             autoProgress: s.autoProgress !== undefined ? Boolean(s.autoProgress) : true,
@@ -453,24 +468,8 @@
                     updatedAt: n.updatedAt || new Date().toISOString()
                 };
             }) : [],
-            resources: Array.isArray(s.resources) ? s.resources.map(r => ({
-                id: r.id || uid('res'),
-                title: String(r.title || 'Risorsa'),
-                format: RESOURCE_FORMATS[r.format] ? r.format : 'other',
-                status: RESOURCE_STATUSES[r.status] ? r.status : 'todo',
-                pinned: Boolean(r.pinned),
-                tags: Array.isArray(r.tags) ? r.tags.map(String) : [],
-                url: String(r.url || ''),
-                fileId: r.fileId ? String(r.fileId) : '',
-                fileName: r.fileName ? String(r.fileName) : '',
-                fileType: r.fileType ? String(r.fileType) : '',
-                fileSize: Number(r.fileSize) || 0,
-                author: String(r.author || ''),
-                bookmark: String(r.bookmark || ''),
-                content: String(r.content || ''),
-                notes: String(r.notes || ''),
-                createdAt: r.createdAt || new Date().toISOString()
-            })) : [],
+            resources,
+            collections,
             sessions: Array.isArray(s.sessions) ? s.sessions.map(sess => ({
                 id: sess.id || uid('sess'),
                 date: String(sess.date || new Date().toISOString().slice(0, 10)),
@@ -506,28 +505,38 @@
     }
 
     function normalizeData(data) {
-        if (!data || typeof data !== 'object' || !Array.isArray(data.skills)) {
-            return { version: 1, skills: createStarterData().skills.map(normalizeSkill) };
-        }
+        const raw = (data && typeof data === 'object' && Array.isArray(data.skills)) ? data : createStarterData();
+        const skills = raw.skills.map(normalizeSkill);
+
+        const cats = Array.isArray(raw.categories) && raw.categories.length > 0
+            ? raw.categories.map(c => String(c).trim()).filter(Boolean)
+            : [...DEFAULT_CATEGORIES];
+        const lvls = Array.isArray(raw.levels) && raw.levels.length > 0
+            ? raw.levels.map(l => String(l).trim()).filter(Boolean)
+            : [...DEFAULT_LEVELS];
+
+        // Ensure every skill's category/level exists in taxonomy lists
+        skills.forEach(s => {
+            if (s.category && !cats.includes(s.category)) cats.push(s.category);
+            if (s.level && !lvls.includes(s.level)) lvls.push(s.level);
+        });
+
         return {
-            version: 1,
-            skills: data.skills.map(normalizeSkill)
+            version: 2,
+            categories: Array.from(new Set(cats)),
+            levels: Array.from(new Set(lvls)),
+            skills
         };
     }
 
     // --- INDEXEDDB FOR LOCAL BINARY FILES ---
     function openFilesDB() {
         return new Promise((resolve, reject) => {
-            if (!window.indexedDB) {
-                reject(new Error('IndexedDB non supportato'));
-                return;
-            }
+            if (!window.indexedDB) { reject(new Error('IndexedDB non supportato')); return; }
             const req = indexedDB.open(IDB_NAME, 1);
             req.onupgradeneeded = () => {
                 const db = req.result;
-                if (!db.objectStoreNames.contains(IDB_STORE)) {
-                    db.createObjectStore(IDB_STORE, { keyPath: 'id' });
-                }
+                if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, { keyPath: 'id' });
             };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
@@ -643,11 +652,8 @@
     function loadInitialData() {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (raw) {
-            try {
-                appData = normalizeData(JSON.parse(raw));
-            } catch {
-                appData = normalizeData(createStarterData());
-            }
+            try { appData = normalizeData(JSON.parse(raw)); }
+            catch { appData = normalizeData(createStarterData()); }
         } else {
             appData = normalizeData(createStarterData());
             localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
@@ -658,9 +664,7 @@
 
     // --- THEME ---
     function initTheme() {
-        if (localStorage.getItem(THEME_STORAGE_KEY) === 'light') {
-            document.body.classList.add('light-theme');
-        }
+        if (localStorage.getItem(THEME_STORAGE_KEY) === 'light') document.body.classList.add('light-theme');
         updateThemeIcon();
     }
 
@@ -730,9 +734,198 @@
         closeModal('confirmModal');
     });
 
+    // --- TAXONOMY MANAGER (CATEGORIES & LEVELS) ---
+    function populateSkillTaxonomySelects(selectedCategory = '', selectedLevel = '') {
+        const catSel = document.getElementById('skillCategory');
+        const lvlSel = document.getElementById('skillLevel');
+        if (!catSel || !lvlSel) return;
+
+        const cats = appData.categories.length ? appData.categories : [...DEFAULT_CATEGORIES];
+        const lvls = appData.levels.length ? appData.levels : [...DEFAULT_LEVELS];
+
+        catSel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}" class="bg-slate-900 text-white">${escapeHtml(c)}</option>`).join('');
+        lvlSel.innerHTML = lvls.map(l => `<option value="${escapeHtml(l)}" class="bg-slate-900 text-white">${escapeHtml(l)}</option>`).join('');
+
+        if (selectedCategory && cats.includes(selectedCategory)) catSel.value = selectedCategory;
+        if (selectedLevel && lvls.includes(selectedLevel)) lvlSel.value = selectedLevel;
+    }
+
+    window.quickAddCategory = function () {
+        const name = prompt('Nome nuova categoria:');
+        const trimmed = (name || '').trim();
+        if (!trimmed) return;
+        if (!appData.categories.includes(trimmed)) {
+            appData.categories.push(trimmed);
+            saveData();
+            renderSidebar();
+        }
+        populateSkillTaxonomySelects(trimmed, document.getElementById('skillLevel').value);
+    };
+
+    window.quickAddLevel = function () {
+        const name = prompt('Nome nuovo livello:');
+        const trimmed = (name || '').trim();
+        if (!trimmed) return;
+        if (!appData.levels.includes(trimmed)) {
+            appData.levels.push(trimmed);
+            saveData();
+        }
+        populateSkillTaxonomySelects(document.getElementById('skillCategory').value, trimmed);
+    };
+
+    window.openTaxonomyModal = function () {
+        renderTaxonomyLists();
+        openModal('taxonomyModal');
+    };
+
+    function renderTaxonomyLists() {
+        const catListEl = document.getElementById('taxonomyCategoriesList');
+        const lvlListEl = document.getElementById('taxonomyLevelsList');
+        if (!catListEl || !lvlListEl) return;
+
+        catListEl.innerHTML = appData.categories.map((cat, idx) => {
+            const count = appData.skills.filter(s => s.category === cat).length;
+            return `
+                <div class="surface-card rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-sm font-medium truncate block">${escapeHtml(cat)}</span>
+                        <span class="text-[10px] text-faint-theme">${count} skill</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="renameCategory(${idx})" class="p-1.5 text-faint-theme hover:text-indigo-400" title="Rinomina"><i class="ph ph-pencil-simple text-sm"></i></button>
+                        <button type="button" onclick="deleteCategory(${idx})" class="p-1.5 text-faint-theme hover:text-rose-400" title="Elimina"><i class="ph ph-trash text-sm"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        lvlListEl.innerHTML = appData.levels.map((lvl, idx) => {
+            const count = appData.skills.filter(s => s.level === lvl).length;
+            return `
+                <div class="surface-card rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-sm font-medium truncate block">${escapeHtml(lvl)}</span>
+                        <span class="text-[10px] text-faint-theme">${count} skill</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="moveLevel(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30" title="Sposta su"><i class="ph ph-arrow-up text-xs"></i></button>
+                        <button type="button" onclick="moveLevel(${idx}, 1)" ${idx === appData.levels.length - 1 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30" title="Sposta giù"><i class="ph ph-arrow-down text-xs"></i></button>
+                        <button type="button" onclick="renameLevel(${idx})" class="p-1.5 text-faint-theme hover:text-indigo-400" title="Rinomina"><i class="ph ph-pencil-simple text-sm"></i></button>
+                        <button type="button" onclick="deleteLevel(${idx})" class="p-1.5 text-faint-theme hover:text-rose-400" title="Elimina"><i class="ph ph-trash text-sm"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    window.addCategoryFromManager = function (e) {
+        e.preventDefault();
+        const input = document.getElementById('newCatNameInput');
+        const val = input.value.trim();
+        if (!val) return;
+        if (appData.categories.includes(val)) {
+            showToast('Categoria già esistente.', 'warning');
+            return;
+        }
+        appData.categories.push(val);
+        input.value = '';
+        saveData();
+        renderTaxonomyLists();
+        renderAll();
+    };
+
+    window.renameCategory = function (idx) {
+        const oldName = appData.categories[idx];
+        const next = prompt('Nuovo nome categoria:', oldName);
+        const trimmed = (next || '').trim();
+        if (!trimmed || trimmed === oldName) return;
+        if (appData.categories.includes(trimmed)) {
+            showToast('Esiste già una categoria con questo nome.', 'warning');
+            return;
+        }
+        appData.categories[idx] = trimmed;
+        appData.skills.forEach(s => { if (s.category === oldName) s.category = trimmed; });
+        if (activeCategoryFilter === oldName) activeCategoryFilter = trimmed;
+        saveData();
+        renderTaxonomyLists();
+        renderAll();
+    };
+
+    window.deleteCategory = function (idx) {
+        if (appData.categories.length <= 1) {
+            showToast('Deve rimanere almeno una categoria.', 'warning');
+            return;
+        }
+        const target = appData.categories[idx];
+        const fallback = appData.categories.find((_, i) => i !== idx) || 'Altro';
+        appData.categories.splice(idx, 1);
+        appData.skills.forEach(s => { if (s.category === target) s.category = fallback; });
+        if (activeCategoryFilter === target) activeCategoryFilter = 'ALL';
+        saveData();
+        renderTaxonomyLists();
+        renderAll();
+    };
+
+    window.addLevelFromManager = function (e) {
+        e.preventDefault();
+        const input = document.getElementById('newLevelNameInput');
+        const val = input.value.trim();
+        if (!val) return;
+        if (appData.levels.includes(val)) {
+            showToast('Livello già esistente.', 'warning');
+            return;
+        }
+        appData.levels.push(val);
+        input.value = '';
+        saveData();
+        renderTaxonomyLists();
+        renderAll();
+    };
+
+    window.renameLevel = function (idx) {
+        const oldName = appData.levels[idx];
+        const next = prompt('Nuovo nome livello:', oldName);
+        const trimmed = (next || '').trim();
+        if (!trimmed || trimmed === oldName) return;
+        if (appData.levels.includes(trimmed)) {
+            showToast('Esiste già un livello con questo nome.', 'warning');
+            return;
+        }
+        appData.levels[idx] = trimmed;
+        appData.skills.forEach(s => { if (s.level === oldName) s.level = trimmed; });
+        saveData();
+        renderTaxonomyLists();
+        renderAll();
+    };
+
+    window.moveLevel = function (idx, dir) {
+        const target = idx + dir;
+        if (target < 0 || target >= appData.levels.length) return;
+        const copy = [...appData.levels];
+        [copy[idx], copy[target]] = [copy[target], copy[idx]];
+        appData.levels = copy;
+        saveData();
+        renderTaxonomyLists();
+    };
+
+    window.deleteLevel = function (idx) {
+        if (appData.levels.length <= 1) {
+            showToast('Deve rimanere almeno un livello.', 'warning');
+            return;
+        }
+        const target = appData.levels[idx];
+        const fallback = appData.levels.find((_, i) => i !== idx) || 'Base';
+        appData.levels.splice(idx, 1);
+        appData.skills.forEach(s => { if (s.level === target) s.level = fallback; });
+        saveData();
+        renderTaxonomyLists();
+        renderAll();
+    };
+
     // --- NAVIGATION ---
     window.selectDashboard = function () {
         selectedSkillId = null;
+        selectedCollectionId = null;
         globalSearchQuery = '';
         const searchEl = document.getElementById('globalSearchInput');
         if (searchEl) searchEl.value = '';
@@ -745,6 +938,7 @@
         selectedSkillId = skillId;
         activeTab = tab;
         selectedNoteId = null;
+        selectedCollectionId = null;
         resourceFormatFilter = 'all';
         resourceStatusFilter = 'all';
         globalSearchQuery = '';
@@ -757,6 +951,7 @@
 
     window.setActiveTab = function (tab) {
         activeTab = tab;
+        selectedCollectionId = null;
         renderMainWorkspace();
     };
 
@@ -795,7 +990,7 @@
             ? 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-lg shadow-indigo-500/20 transition-all'
             : 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold surface-card text-muted-theme hover:text-indigo-400 transition-all';
 
-        const categories = ['ALL', ...Array.from(new Set(skills.map(s => s.category))).sort()];
+        const categories = ['ALL', ...appData.categories];
         document.getElementById('sidebarCategories').innerHTML = categories.map(cat => {
             const active = activeCategoryFilter === cat;
             return `
@@ -843,24 +1038,14 @@
     // --- RENDERING: MAIN WORKSPACE ---
     function renderMainWorkspace() {
         const container = document.getElementById('mainWorkspace');
-        if (globalSearchQuery) {
-            renderSearchResults(container);
-            return;
-        }
-        if (!selectedSkillId) {
-            renderDashboard(container);
-            return;
-        }
+        if (globalSearchQuery) { renderSearchResults(container); return; }
+        if (!selectedSkillId) { renderDashboard(container); return; }
         const skill = appData.skills.find(s => s.id === selectedSkillId);
-        if (!skill) {
-            selectedSkillId = null;
-            renderDashboard(container);
-            return;
-        }
+        if (!skill) { selectedSkillId = null; renderDashboard(container); return; }
         renderSkillWorkspace(container, skill);
     }
 
-    // --- DASHBOARD VIEW (CLEAN & AIRY) ---
+    // --- DASHBOARD VIEW ---
     function renderDashboard(container) {
         const skills = activeCategoryFilter === 'ALL'
             ? appData.skills
@@ -873,7 +1058,7 @@
 
         const skillCardsHtml = skills.length === 0
             ? `<div class="col-span-full surface-panel rounded-3xl p-10 text-center">
-                    <div class="text-4xl mb-3">✨</div>
+                    <div class="text-4xl mb-3">🎯</div>
                     <h3 class="text-lg font-bold mb-1">Nessuna skill ancora</h3>
                     <p class="text-sm text-muted-theme mb-5">Aggiungi la tua prima skill personale per raccogliere appunti e risorse.</p>
                     <button type="button" onclick="openSkillModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">+ Crea Prima Skill</button>
@@ -902,7 +1087,7 @@
                                 <div class="h-full ${col.bar} rounded-full transition-all duration-300" style="width:${skill.progress}%"></div>
                             </div>
                             <div class="flex items-center justify-between text-xs text-faint-theme">
-                                <span>${skill.notes.length} appunti · ${skill.resources.length} risorse</span>
+                                <span>${skill.notes.length} appunti · ${skill.resources.length} risorse · ${skill.collections.length} raccolte</span>
                                 <span>${formatDuration(pracMins)}</span>
                             </div>
                         </div>
@@ -912,7 +1097,6 @@
 
         container.innerHTML = `
             <div class="space-y-6">
-                <!-- Clean Summary Strip -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                     <div class="surface-panel rounded-2xl p-4">
                         <div class="text-xs text-faint-theme">Skill Attive</div>
@@ -932,11 +1116,13 @@
                     </div>
                 </div>
 
-                <!-- Skills Grid -->
                 <div>
                     <div class="flex items-center justify-between mb-3.5">
                         <h2 class="text-lg font-bold">Le Tue Skill ${activeCategoryFilter !== 'ALL' ? `· ${escapeHtml(activeCategoryFilter)}` : ''}</h2>
-                        <button type="button" onclick="openSkillModal()" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">+ Nuova Skill</button>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="openTaxonomyModal()" class="text-xs font-semibold text-muted-theme hover:text-indigo-300">Categorie &amp; Livelli</button>
+                            <button type="button" onclick="openSkillModal()" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">+ Nuova Skill</button>
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         ${skillCardsHtml}
@@ -960,20 +1146,21 @@
                     hits.push({ type: 'Appunto', skill, tab: 'notes', noteId: n.id, title: n.title, sub: `${skill.title} · ${n.content.slice(0, 90)}` });
                 }
             });
+            skill.collections.forEach(c => {
+                if (c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q)) {
+                    hits.push({ type: 'Raccolta', skill, tab: 'resources', colId: c.id, title: c.title, sub: `${skill.title} · ${c.description || 'Raccolta di risorse'}` });
+                }
+            });
             skill.resources.forEach(r => {
                 if (r.title.toLowerCase().includes(q) || r.notes.toLowerCase().includes(q) || r.content.toLowerCase().includes(q) || r.tags.some(t => t.toLowerCase().includes(q))) {
                     hits.push({ type: 'Risorsa', skill, tab: 'resources', title: r.title, sub: `${skill.title} · ${RESOURCE_FORMATS[r.format]?.label || r.format}` });
                 }
             });
             skill.milestones.forEach(m => {
-                if (m.title.toLowerCase().includes(q)) {
-                    hits.push({ type: 'Tappa', skill, tab: 'roadmap', title: m.title, sub: skill.title });
-                }
+                if (m.title.toLowerCase().includes(q)) hits.push({ type: 'Tappa', skill, tab: 'roadmap', title: m.title, sub: skill.title });
             });
             skill.toolkit.forEach(t => {
-                if (t.name.toLowerCase().includes(q) || t.note.toLowerCase().includes(q)) {
-                    hits.push({ type: 'Strumento', skill, tab: 'roadmap', title: t.name, sub: skill.title });
-                }
+                if (t.name.toLowerCase().includes(q)) hits.push({ type: 'Strumento', skill, tab: 'roadmap', title: t.name, sub: skill.title });
             });
         });
 
@@ -990,7 +1177,7 @@
                     ? `<p class="text-center py-10 text-faint-theme text-sm">Nessun risultato trovato.</p>`
                     : `<div class="space-y-2">
                         ${hits.map(h => `
-                            <div onclick="openSearchResult('${h.skill.id}', '${h.tab}', '${h.noteId || ''}')"
+                            <div onclick="openSearchResult('${h.skill.id}', '${h.tab}', '${h.noteId || ''}', '${h.colId || ''}')"
                                  class="surface-card rounded-2xl p-3.5 cursor-pointer flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-3 min-w-0">
                                     <span class="text-xl">${escapeHtml(h.skill.emoji)}</span>
@@ -1010,30 +1197,30 @@
         `;
     }
 
-    window.openSearchResult = function (skillId, tab, noteId) {
+    window.openSearchResult = function (skillId, tab, noteId, colId) {
         selectedSkillId = skillId;
         activeTab = tab;
         if (noteId) selectedNoteId = noteId;
+        if (colId) selectedCollectionId = colId;
         globalSearchQuery = '';
         document.getElementById('globalSearchInput').value = '';
         document.getElementById('clearSearchBtn').classList.add('hidden');
         renderAll();
     };
 
-    // --- SKILL WORKSPACE (STREAMLINED & CLEAR) ---
+    // --- SKILL WORKSPACE ---
     function renderSkillWorkspace(container, skill) {
         const col = COLOR_MAP[skill.color] || COLOR_MAP.indigo;
 
         const tabs = [
             { id: 'notes',     label: 'Appunti',              icon: 'ph-notebook',        count: skill.notes.length },
-            { id: 'resources', label: 'Risorse',              icon: 'ph-books',           count: skill.resources.length },
+            { id: 'resources', label: 'Risorse & Raccolte',   icon: 'ph-books',           count: skill.resources.length + skill.collections.length },
             { id: 'roadmap',   label: 'Percorso & Strumenti', icon: 'ph-flag-checkered',  count: skill.milestones.length + skill.toolkit.length },
             { id: 'practice',  label: 'Pratica',              icon: 'ph-timer',           count: skill.sessions.length }
         ];
 
         container.innerHTML = `
             <div class="space-y-5">
-                <!-- Clean Skill Header -->
                 <div class="surface-panel rounded-3xl p-5 sm:p-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-center gap-4 min-w-0">
@@ -1041,7 +1228,7 @@
                                 ${escapeHtml(skill.emoji)}
                             </div>
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2 text-xs text-faint-theme mb-0.5">
+                                <div class="flex items-center gap-2 text-xs text-faint-theme mb-0.5 flex-wrap">
                                     <span>${escapeHtml(skill.category)}</span>
                                     <span>·</span>
                                     <span class="${col.text} font-semibold">${escapeHtml(skill.level)}</span>
@@ -1067,7 +1254,7 @@
                     <div class="mt-4 pt-3.5 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div class="flex items-center gap-2 flex-1 min-w-0">
                             <i class="ph ph-target text-amber-400 shrink-0"></i>
-                            <input type="text" value="${escapeHtml(skill.focus)}" placeholder="Focus attuale (es. Imboccatura e scale maggiori)..."
+                            <input type="text" value="${escapeHtml(skill.focus)}" placeholder="Focus attuale..."
                                    onchange="updateSkillFocus('${skill.id}', this.value)"
                                    class="w-full bg-transparent text-xs sm:text-sm text-muted-theme focus:text-white focus:outline-none">
                         </div>
@@ -1080,7 +1267,6 @@
                     </div>
                 </div>
 
-                <!-- 4 Clean Tabs -->
                 <div class="flex items-center gap-2 overflow-x-auto pb-1">
                     ${tabs.map(t => {
                         const isActive = activeTab === t.id;
@@ -1108,12 +1294,33 @@
         if (activeTab === 'practice')  renderPracticeTab(tabBody, skill);
     }
 
-    // --- TAB 1: UNIFIED OBSIDIAN-STYLE NOTES ---
+    // --- TAB 1: UNIFIED OBSIDIAN-STYLE NOTES WITH PINNED PAGES & RESOURCE/COLLECTION TAGGING ---
+    function renderNoteListItem(skill, n, activeNote) {
+        const active = activeNote && n.id === activeNote.id;
+        return `
+            <div onclick="selectSkillNote('${n.id}')"
+                 class="group p-2.5 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-2 ${active ? 'bg-indigo-500/15 border-indigo-400/40' : 'border-transparent hover:bg-white/5'}">
+                <div class="min-w-0 flex-1">
+                    <div class="text-xs font-semibold truncate">${escapeHtml(n.title)}</div>
+                    <p class="text-[11px] text-faint-theme truncate mt-0.5">${escapeHtml(extractPlainText(n.contentHtml) || 'Nota vuota...')}</p>
+                </div>
+                <button type="button" onclick="event.stopPropagation(); toggleNotePin('${skill.id}', '${n.id}')"
+                        class="p-1 rounded-lg transition-opacity shrink-0 ${n.pinned ? 'text-amber-400 opacity-100' : 'text-faint-theme opacity-0 group-hover:opacity-100 hover:text-amber-300'}"
+                        title="${n.pinned ? 'Rimuovi dai fissati' : 'Fissa pagina in alto'}">
+                    <i class="ph ph-push-pin${n.pinned ? '-fill' : ''} text-xs"></i>
+                </button>
+            </div>
+        `;
+    }
+
     function renderNotesTab(el, skill) {
         const sortedNotes = [...skill.notes].sort((a, b) => {
             if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
             return (b.updatedAt || '').localeCompare(a.updatedAt || '');
         });
+
+        const pinnedNotes = sortedNotes.filter(n => n.pinned);
+        const regularNotes = sortedNotes.filter(n => !n.pinned);
 
         if (sortedNotes.length > 0 && (!selectedNoteId || !sortedNotes.some(n => n.id === selectedNoteId))) {
             selectedNoteId = sortedNotes[0].id;
@@ -1122,7 +1329,7 @@
 
         el.innerHTML = `
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                <!-- Notes Sidebar -->
+                <!-- Notes Sidebar with Pinned Group -->
                 <div class="xl:col-span-3 surface-panel rounded-3xl p-4 space-y-3">
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-bold">Appunti (${sortedNotes.length})</h3>
@@ -1130,35 +1337,37 @@
                             + Nuovo
                         </button>
                     </div>
-                    <div class="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
-                        ${sortedNotes.length === 0
-                            ? `<p class="text-xs text-faint-theme italic py-6 text-center">Nessun appunto ancora.</p>`
-                            : sortedNotes.map(n => {
-                                const active = activeNote && n.id === activeNote.id;
-                                return `
-                                    <div onclick="selectSkillNote('${n.id}')"
-                                         class="p-3 rounded-xl border cursor-pointer transition-all ${active ? 'bg-indigo-500/15 border-indigo-400/40' : 'border-transparent hover:bg-white/5'}">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <span class="text-xs font-semibold truncate flex items-center gap-1.5">
-                                                ${n.pinned ? '<i class="ph ph-push-pin-fill text-amber-400 text-[11px]"></i>' : ''}
-                                                ${escapeHtml(n.title)}
-                                            </span>
-                                            <span class="text-[10px] text-faint-theme shrink-0">${formatDateShort(n.updatedAt)}</span>
-                                        </div>
-                                        <p class="text-[11px] text-faint-theme truncate mt-1">${escapeHtml(extractPlainText(n.contentHtml) || 'Nota vuota...')}</p>
-                                    </div>
-                                `;
-                            }).join('')}
+
+                    <div class="space-y-3 max-h-[560px] overflow-y-auto pr-1">
+                        ${sortedNotes.length === 0 ? `<p class="text-xs text-faint-theme italic py-6 text-center">Nessun appunto ancora.</p>` : ''}
+                        ${pinnedNotes.length > 0 ? `
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400/90 px-1 mb-1 flex items-center gap-1">
+                                    <i class="ph ph-push-pin-fill"></i> Fissati (${pinnedNotes.length})
+                                </div>
+                                <div class="space-y-1">
+                                    ${pinnedNotes.map(n => renderNoteListItem(skill, n, activeNote)).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                        ${regularNotes.length > 0 ? `
+                            <div>
+                                ${pinnedNotes.length > 0 ? `<div class="text-[10px] font-bold uppercase tracking-wider text-faint-theme px-1 mb-1">Tutti gli Appunti</div>` : ''}
+                                <div class="space-y-1">
+                                    ${regularNotes.map(n => renderNoteListItem(skill, n, activeNote)).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
 
                 <!-- Single Unified Obsidian Live Editor -->
-                <div class="xl:col-span-9 surface-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-3">
+                <div class="xl:col-span-9 surface-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-3 relative">
                     ${!activeNote
                         ? `<div class="flex flex-col items-center justify-center text-center py-20">
                                 <i class="ph ph-notebook text-4xl text-indigo-400/60 mb-3"></i>
                                 <h4 class="font-bold text-base mb-1">Nessun appunto selezionato</h4>
-                                <p class="text-xs text-faint-theme mb-4">Scrivi in un'unica vista unificata stile Obsidian (titoli, liste, task cliccabili, link, citazioni).</p>
+                                <p class="text-xs text-faint-theme mb-4">Scrivi in un'unica vista unificata stile Obsidian e tagga risorse o raccolte con @ o [[.</p>
                                 <button type="button" onclick="createNote('${skill.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+ Crea Appunto</button>
                            </div>`
                         : `
@@ -1169,10 +1378,11 @@
                                 <div class="flex items-center gap-1.5">
                                     <input type="text" value="${escapeHtml(activeNote.tags.join(', '))}" placeholder="Tag..."
                                            onchange="updateNoteTags('${skill.id}', '${activeNote.id}', this.value)"
-                                           class="field-input rounded-lg px-2.5 py-1 text-xs w-32 sm:w-40">
+                                           class="field-input rounded-lg px-2.5 py-1 text-xs w-28 sm:w-36">
                                     <button type="button" onclick="toggleNotePin('${skill.id}', '${activeNote.id}')"
-                                            class="p-2 rounded-xl surface-card ${activeNote.pinned ? 'text-amber-400' : 'text-faint-theme'}" title="Fissa in alto">
-                                        <i class="ph ph-push-pin${activeNote.pinned ? '-fill' : ''} text-base"></i>
+                                            class="px-2.5 py-1.5 rounded-xl surface-card text-xs font-semibold flex items-center gap-1 ${activeNote.pinned ? 'text-amber-400 border-amber-400/30' : 'text-faint-theme'}" title="Fissa questa pagina">
+                                        <i class="ph ph-push-pin${activeNote.pinned ? '-fill' : ''}"></i>
+                                        <span class="hidden sm:inline">${activeNote.pinned ? 'Fissata' : 'Fissa'}</span>
                                     </button>
                                     <button type="button" onclick="deleteNote('${skill.id}', '${activeNote.id}')"
                                             class="p-2 rounded-xl surface-card text-rose-400 hover:bg-rose-500/15" title="Elimina appunto">
@@ -1181,7 +1391,7 @@
                                 </div>
                             </div>
 
-                            <!-- Minimal Unified Formatting Toolbar -->
+                            <!-- Unified Formatting & Resource Tagging Toolbar -->
                             <div class="flex items-center justify-between flex-wrap gap-2">
                                 <div class="flex items-center gap-1 flex-wrap">
                                     <button type="button" onmousedown="event.preventDefault(); obsFormatBlock('H1')" class="obs-toolbar-btn">H1</button>
@@ -1195,17 +1405,25 @@
                                     <button type="button" onmousedown="event.preventDefault(); obsFormatBlock('BLOCKQUOTE')" class="obs-toolbar-btn">❝ Nota</button>
                                     <button type="button" onmousedown="event.preventDefault(); obsInsertCode()" class="obs-toolbar-btn font-mono">&lt;/&gt;</button>
                                     <button type="button" onmousedown="event.preventDefault(); obsInsertLink()" class="obs-toolbar-btn">🔗 Link</button>
+                                    <span class="w-px h-4 bg-white/10 mx-1"></span>
+                                    <button type="button" onmousedown="event.preventDefault(); openRefPickerFromToolbar()" class="obs-toolbar-btn text-indigo-300 border-indigo-400/25 bg-indigo-500/10">@ Tagga Risorsa/Raccolta</button>
                                 </div>
-                                <span class="text-[11px] text-faint-theme hidden sm:inline">Scorciatoie: <code class="text-[10px]"># </code> <code class="text-[10px]">## </code> <code class="text-[10px]">- </code> <code class="text-[10px]">[] </code> <code class="text-[10px]">&gt; </code></span>
+                                <span class="text-[11px] text-faint-theme hidden md:inline">Digita <code>@</code> o <code>[[</code> per taggare risorse/raccolte</span>
                             </div>
 
                             <!-- Unified Live ContentEditable Surface -->
-                            <div id="obsidianNoteEditor"
-                                 class="obsidian-editor"
-                                 contenteditable="true"
-                                 data-skill-id="${skill.id}"
-                                 data-note-id="${activeNote.id}"
-                                 data-placeholder="Inizia a scrivere direttamente qui... Usa # per i titoli, - per le liste, [] per una checklist, > per le citazioni.">${activeNote.contentHtml || ''}</div>
+                            <div class="relative">
+                                <div id="obsidianNoteEditor"
+                                     class="obsidian-editor"
+                                     contenteditable="true"
+                                     data-skill-id="${skill.id}"
+                                     data-note-id="${activeNote.id}"
+                                     data-placeholder="Scrivi qui... Usa # per titoli, - per liste, [] per task, @ o [[ per taggare una risorsa o una raccolta.">${activeNote.contentHtml || ''}</div>
+                                <div id="noteRefDropdown" class="obs-ref-dropdown hidden p-1.5"></div>
+                            </div>
+
+                            <!-- Tagged References Strip -->
+                            <div id="noteLinkedRefsBar" class="hidden flex flex-wrap items-center gap-2 pt-2 border-t border-white/10 text-xs"></div>
                         `}
                 </div>
             </div>
@@ -1213,8 +1431,72 @@
 
         if (activeNote) {
             bindObsidianEditor(skill.id, activeNote.id);
+            renderNoteLinkedRefs(skill, activeNote.contentHtml);
         }
     }
+
+    function renderNoteLinkedRefs(skill, html) {
+        const bar = document.getElementById('noteLinkedRefsBar');
+        if (!bar) return;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html || '';
+        const chips = Array.from(tmp.querySelectorAll('.obs-ref-chip'));
+        const seen = new Set();
+        const items = [];
+        chips.forEach(ch => {
+            const type = ch.dataset.refType;
+            const id = ch.dataset.refId;
+            const key = `${type}:${id}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            if (type === 'resource') {
+                const r = skill.resources.find(item => item.id === id);
+                if (r) items.push({ type, id, label: r.title });
+            } else if (type === 'collection') {
+                const c = skill.collections.find(item => item.id === id);
+                if (c) items.push({ type, id, label: c.title });
+            }
+        });
+
+        if (items.length === 0) {
+            bar.classList.add('hidden');
+            bar.innerHTML = '';
+            return;
+        }
+        bar.classList.remove('hidden');
+        bar.innerHTML = `<span class="text-[11px] font-semibold text-faint-theme mr-1">Collegati in questo appunto:</span>` + items.map(it => `
+            <button type="button" onclick="openTaggedRef('${skill.id}', '${it.type}', '${it.id}')"
+                    class="obs-ref-chip" data-ref-type="${it.type}">
+                <i class="ph ${it.type === 'collection' ? 'ph-folders' : 'ph-bookmark-simple'}"></i>
+                ${escapeHtml(it.label)}
+            </button>
+        `).join('');
+    }
+
+    window.openTaggedRef = function (skillId, refType, refId) {
+        const skill = appData.skills.find(s => s.id === skillId);
+        if (!skill) return;
+        if (refType === 'resource') {
+            const res = skill.resources.find(r => r.id === refId);
+            if (!res) { showToast('Risorsa non più presente.', 'warning'); return; }
+            const safeUrl = sanitizeUrl(res.url);
+            const ytId = extractYoutubeId(safeUrl);
+            if (res.fileId || ytId || res.content || ['image', 'audio', 'video', 'pdf'].includes(res.format)) {
+                openResourceViewer(skillId, refId);
+            } else if (safeUrl) {
+                window.open(safeUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                activeTab = 'resources';
+                renderMainWorkspace();
+            }
+        } else if (refType === 'collection') {
+            const col = skill.collections.find(c => c.id === refId);
+            if (!col) { showToast('Raccolta non più presente.', 'warning'); return; }
+            activeTab = 'resources';
+            selectedCollectionId = refId;
+            renderMainWorkspace();
+        }
+    };
 
     function bindObsidianEditor(skillId, noteId) {
         const editor = document.getElementById('obsidianNoteEditor');
@@ -1227,16 +1509,17 @@
             n.contentHtml = sanitizeObsidianHtml(editor.innerHTML);
             n.content = extractPlainText(n.contentHtml);
             n.updatedAt = new Date().toISOString();
+            renderNoteLinkedRefs(s, n.contentHtml);
             clearTimeout(noteSaveTimer);
             noteSaveTimer = setTimeout(() => saveData(), 400);
         };
 
         editor.addEventListener('input', () => {
             applyLiveMarkdownShortcuts(editor);
+            checkNoteRefTrigger(editor, skillId);
             saveEditorContent();
         });
 
-        // Handle checkbox toggles inside unified editor
         editor.addEventListener('change', (e) => {
             if (e.target && e.target.type === 'checkbox') {
                 const taskRow = e.target.closest('.obs-task');
@@ -1251,8 +1534,13 @@
             }
         });
 
-        // Open links on click (since contenteditable links don't navigate by default)
         editor.addEventListener('click', (e) => {
+            const chip = e.target.closest('.obs-ref-chip');
+            if (chip) {
+                e.preventDefault();
+                openTaggedRef(skillId, chip.dataset.refType, chip.dataset.refId);
+                return;
+            }
             const link = e.target.closest('a');
             if (link && link.href) {
                 e.preventDefault();
@@ -1260,8 +1548,13 @@
             }
         });
 
-        // Smart Enter inside .obs-task (creates next checkbox, or exits if empty)
         editor.addEventListener('keydown', (e) => {
+            const dropdown = document.getElementById('noteRefDropdown');
+            if (e.key === 'Escape' && dropdown && !dropdown.classList.contains('hidden')) {
+                e.preventDefault();
+                hideNoteRefDropdown();
+                return;
+            }
             if (e.key === 'Enter' && !e.shiftKey) {
                 const sel = window.getSelection();
                 if (!sel || !sel.rangeCount) return;
@@ -1286,6 +1579,143 @@
             }
         });
     }
+
+    function checkNoteRefTrigger(editor, skillId) {
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !sel.isCollapsed) { hideNoteRefDropdown(); return; }
+        const node = sel.anchorNode;
+        if (!node || node.nodeType !== Node.TEXT_NODE) { hideNoteRefDropdown(); return; }
+
+        const offset = sel.anchorOffset;
+        const beforeCursor = (node.textContent || '').slice(0, offset);
+        const match = beforeCursor.match(/(?:^|\s)(@|\[\[)([^\s\[\]]*)$/);
+        if (!match) {
+            hideNoteRefDropdown();
+            return;
+        }
+        const trigger = match[1];
+        const query = match[2] || '';
+        const triggerStart = offset - trigger.length - query.length;
+        const replaceRange = document.createRange();
+        replaceRange.setStart(node, triggerStart);
+        replaceRange.setEnd(node, offset);
+
+        refTriggerState = { range: replaceRange, query };
+        showNoteRefDropdown(skillId, query, replaceRange);
+    }
+
+    window.openRefPickerFromToolbar = function () {
+        const editor = document.getElementById('obsidianNoteEditor');
+        if (!editor) return;
+        const skillId = editor.dataset.skillId;
+        editor.focus();
+        const sel = window.getSelection();
+        let range;
+        if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) {
+            range = sel.getRangeAt(0).cloneRange();
+        } else {
+            range = document.createRange();
+            range.selectNodeContents(editor);
+            range.collapse(false);
+        }
+        refTriggerState = { range, query: '' };
+        showNoteRefDropdown(skillId, '', range);
+    };
+
+    function showNoteRefDropdown(skillId, query, caretRange) {
+        const dropdown = document.getElementById('noteRefDropdown');
+        const editor = document.getElementById('obsidianNoteEditor');
+        const skill = appData.skills.find(s => s.id === skillId);
+        if (!dropdown || !editor || !skill) return;
+
+        const q = query.toLowerCase();
+        const cols = skill.collections.filter(c => c.title.toLowerCase().includes(q)).map(c => ({
+            type: 'collection', id: c.id, title: c.title, meta: 'Raccolta strutturata'
+        }));
+        const ress = skill.resources.filter(r => r.title.toLowerCase().includes(q)).map(r => ({
+            type: 'resource', id: r.id, title: r.title, meta: RESOURCE_FORMATS[r.format]?.label || 'Risorsa'
+        }));
+        const items = [...cols, ...ress];
+
+        dropdown.innerHTML = items.length === 0
+            ? `<div class="px-3 py-2 text-xs text-faint-theme">Nessuna risorsa o raccolta trovata${q ? ` per "${escapeHtml(q)}"` : ''}.</div>`
+            : items.slice(0, 12).map(it => `
+                <button type="button" onmousedown="event.preventDefault(); insertTaggedRef('${skillId}', '${it.type}', '${it.id}')"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 flex items-center justify-between gap-2 text-xs">
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${it.type === 'collection' ? 'bg-purple-500/20 text-purple-300' : 'bg-sky-500/20 text-sky-300'}">
+                            ${it.type === 'collection' ? 'Raccolta' : 'Risorsa'}
+                        </span>
+                        <span class="font-semibold truncate">${escapeHtml(it.title)}</span>
+                    </span>
+                    <span class="text-[10px] text-faint-theme shrink-0">${escapeHtml(it.meta)}</span>
+                </button>
+            `).join('');
+
+        // Position near caret or bottom-left of editor
+        const edRect = editor.getBoundingClientRect();
+        const cRect = caretRange.getBoundingClientRect();
+        let top = (cRect.bottom ? (cRect.bottom - edRect.top + 6) : 48);
+        let left = (cRect.left ? (cRect.left - edRect.left) : 16);
+        left = Math.max(8, Math.min(left, Math.max(8, editor.clientWidth - 300)));
+        dropdown.style.top = `${Math.min(top, editor.clientHeight - 40)}px`;
+        dropdown.style.left = `${left}px`;
+        dropdown.classList.remove('hidden');
+    }
+
+    function hideNoteRefDropdown() {
+        const dropdown = document.getElementById('noteRefDropdown');
+        if (dropdown) dropdown.classList.add('hidden');
+    }
+
+    window.insertTaggedRef = function (skillId, refType, refId) {
+        const editor = document.getElementById('obsidianNoteEditor');
+        const skill = appData.skills.find(s => s.id === skillId);
+        if (!editor || !skill) return;
+
+        let label = '';
+        let iconChar = '📌';
+        if (refType === 'collection') {
+            const c = skill.collections.find(item => item.id === refId);
+            if (!c) return;
+            label = c.title;
+            iconChar = '🗂️';
+        } else {
+            const r = skill.resources.find(item => item.id === refId);
+            if (!r) return;
+            label = r.title;
+            iconChar = RESOURCE_FORMATS[r.format]?.emoji || '🔗';
+        }
+
+        const chip = document.createElement('span');
+        chip.className = 'obs-ref-chip';
+        chip.dataset.refType = refType;
+        chip.dataset.refId = refId;
+        chip.setAttribute('contenteditable', 'false');
+        chip.textContent = `${iconChar} ${label}`;
+
+        const space = document.createTextNode('\u00A0');
+        const range = refTriggerState?.range;
+        if (range && editor.contains(range.startContainer)) {
+            range.deleteContents();
+            range.insertNode(space);
+            range.insertNode(chip);
+            const after = document.createRange();
+            after.setStartAfter(space);
+            after.collapse(true);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(after);
+        } else {
+            editor.appendChild(chip);
+            editor.appendChild(space);
+        }
+
+        refTriggerState = null;
+        hideNoteRefDropdown();
+        editor.focus();
+        editor.dispatchEvent(new Event('input'));
+    };
 
     function createTaskRowElement(initialText = '') {
         const div = document.createElement('div');
@@ -1327,9 +1757,7 @@
         if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
         const anchor = sel.anchorNode;
         if (!anchor || anchor.nodeType !== Node.TEXT_NODE) return;
-
-        // Avoid interfering inside code or task rows
-        if (anchor.parentElement.closest('pre, code, .obs-task')) return;
+        if (anchor.parentElement.closest('pre, code, .obs-task, .obs-ref-chip')) return;
 
         const text = anchor.textContent || '';
         const block = anchor.parentElement === editor
@@ -1340,15 +1768,11 @@
             const newEl = document.createElement(tagName);
             newEl.textContent = restText;
             if (!restText) newEl.innerHTML = '<br>';
-            if (block && block !== editor) {
-                block.replaceWith(newEl);
-            } else {
-                anchor.replaceWith(newEl);
-            }
+            if (block && block !== editor) block.replaceWith(newEl);
+            else anchor.replaceWith(newEl);
             placeCaretAtEnd(newEl);
         };
 
-        // Line-start triggers (note: space may be regular space or &nbsp; \u00A0)
         const normalized = text.replace(/\u00A0/g, ' ');
         if (/^### $/.test(normalized)) { replaceBlock('h3', ''); return; }
         if (/^## $/.test(normalized))  { replaceBlock('h2', ''); return; }
@@ -1358,13 +1782,8 @@
             const hr = document.createElement('hr');
             const p = document.createElement('p');
             p.innerHTML = '<br>';
-            if (block && block !== editor) {
-                block.replaceWith(hr);
-                hr.after(p);
-            } else {
-                anchor.replaceWith(hr);
-                hr.after(p);
-            }
+            if (block && block !== editor) { block.replaceWith(hr); hr.after(p); }
+            else { anchor.replaceWith(hr); hr.after(p); }
             placeCaretAtStart(p);
             return;
         }
@@ -1412,9 +1831,7 @@
             const range = sel.getRangeAt(0);
             range.collapse(false);
             range.insertNode(task);
-        } else {
-            editor.appendChild(task);
-        }
+        } else editor.appendChild(task);
         placeCaretAtEnd(task.querySelector('.obs-task-text'));
         editor.dispatchEvent(new Event('input'));
     };
@@ -1441,127 +1858,417 @@
         editor.dispatchEvent(new Event('input'));
     };
 
-    // --- TAB 2: RISORSE (CLEAN CARDS) ---
+    // --- TAB 2: RISORSE & RACCOLTE STRUTTURATE ---
     function renderResourcesTab(el, skill) {
+        if (selectedCollectionId) {
+            const col = skill.collections.find(c => c.id === selectedCollectionId);
+            if (col) {
+                renderCollectionDetailView(el, skill, col);
+                return;
+            }
+            selectedCollectionId = null;
+        }
+
         const filtered = skill.resources.filter(r => {
             if (resourceFormatFilter !== 'all' && r.format !== resourceFormatFilter) return false;
             if (resourceStatusFilter !== 'all' && r.status !== resourceStatusFilter) return false;
             return true;
         }).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
+        // Map resourceId -> collection names
+        const resCollectionNames = {};
+        skill.collections.forEach(c => {
+            c.sections.forEach(sec => {
+                sec.resourceIds.forEach(rid => {
+                    if (!resCollectionNames[rid]) resCollectionNames[rid] = [];
+                    if (!resCollectionNames[rid].includes(c.title)) resCollectionNames[rid].push(c.title);
+                });
+            });
+        });
+
         el.innerHTML = `
-            <div class="surface-panel rounded-3xl p-5 sm:p-6 space-y-5">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-base font-bold">Risorse di Apprendimento</h3>
-                        <p class="text-xs text-faint-theme">Link, Video YouTube, PDF, Spartiti, Audio, Immagini, Libri, Snippet o File</p>
-                    </div>
-                    <button type="button" onclick="openResourceModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5">
-                        <i class="ph ph-plus-bold"></i> Aggiungi Risorsa
-                    </button>
-                </div>
-
-                <!-- Filters -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
-                    <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="setResourceFormatFilter('all')"
-                                class="px-2.5 py-1 rounded-full text-xs font-semibold border ${resourceFormatFilter === 'all' ? 'bg-indigo-500/25 text-indigo-300 border-indigo-400/40' : 'surface-card text-muted-theme'}">
-                            Tutti (${skill.resources.length})
+            <div class="space-y-5">
+                <!-- Sezione Raccolte di Risorse Strutturate -->
+                <div class="surface-panel rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold flex items-center gap-2">
+                                <i class="ph ph-folders text-purple-400"></i>
+                                Raccolte di Risorse Strutturate (${skill.collections.length})
+                            </h3>
+                            <p class="text-xs text-faint-theme">Raggruppa più risorse in moduli o sequenze ordinate.</p>
+                        </div>
+                        <button type="button" onclick="openCollectionModal()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center gap-1.5">
+                            <i class="ph ph-folder-plus text-sm"></i> Nuova Raccolta
                         </button>
-                        ${Object.entries(RESOURCE_FORMATS).map(([key, meta]) => {
-                            const count = skill.resources.filter(r => r.format === key).length;
-                            if (count === 0 && resourceFormatFilter !== key) return '';
-                            return `
-                                <button type="button" onclick="setResourceFormatFilter('${key}')"
-                                        class="px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center gap-1 ${resourceFormatFilter === key ? 'bg-indigo-500/25 text-indigo-300 border-indigo-400/40' : 'surface-card text-muted-theme'}">
-                                    <i class="ph ${meta.icon}"></i> ${meta.label} (${count})
-                                </button>
-                            `;
-                        }).join('')}
                     </div>
-                    <select onchange="setResourceStatusFilter(this.value)" class="field-input rounded-xl px-3 py-1.5 text-xs">
-                        <option value="all" ${resourceStatusFilter === 'all' ? 'selected' : ''}>Tutti gli stati</option>
-                        ${Object.entries(RESOURCE_STATUSES).map(([k, v]) => `<option value="${k}" ${resourceStatusFilter === k ? 'selected' : ''}>${v.label}</option>`).join('')}
-                    </select>
+
+                    ${skill.collections.length === 0
+                        ? `<p class="text-xs text-faint-theme italic py-2">Nessuna raccolta creata ancora. Crea una raccolta per organizzare risorse in sezioni e ordine di studio.</p>`
+                        : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            ${skill.collections.map(c => {
+                                const totalInCol = c.sections.reduce((sum, sec) => sum + sec.resourceIds.length, 0);
+                                return `
+                                    <div onclick="openCollectionDetail('${c.id}')" class="surface-card rounded-2xl p-4 cursor-pointer flex items-start justify-between gap-3 group">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <i class="ph ph-folder-open text-purple-300 text-lg shrink-0"></i>
+                                                <h4 class="font-bold text-sm truncate group-hover:text-purple-200">${escapeHtml(c.title)}</h4>
+                                            </div>
+                                            ${c.description ? `<p class="text-xs text-muted-theme line-clamp-2 mt-1">${escapeHtml(c.description)}</p>` : ''}
+                                            <div class="text-[11px] text-faint-theme mt-2">${c.sections.length} sezion${c.sections.length === 1 ? 'e' : 'i'} · ${totalInCol} risors${totalInCol === 1 ? 'a' : 'e'}</div>
+                                        </div>
+                                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                                            <button type="button" onclick="openCollectionModal('${c.id}')" class="p-1.5 text-faint-theme hover:text-indigo-400" title="Modifica raccolta"><i class="ph ph-pencil-simple text-sm"></i></button>
+                                            <button type="button" onclick="deleteCollection('${skill.id}', '${c.id}')" class="p-1.5 text-faint-theme hover:text-rose-400" title="Elimina raccolta"><i class="ph ph-trash text-sm"></i></button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>`}
                 </div>
 
-                ${filtered.length === 0
-                    ? `<div class="text-center py-12 text-xs text-faint-theme">Nessuna risorsa trovata.</div>`
-                    : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        ${filtered.map(r => {
-                            const fmt = RESOURCE_FORMATS[r.format] || RESOURCE_FORMATS.other;
-                            const st = RESOURCE_STATUSES[r.status] || RESOURCE_STATUSES.todo;
-                            const safeUrl = sanitizeUrl(r.url);
-                            const ytId = extractYoutubeId(safeUrl);
-                            const hasPreview = Boolean(r.fileId || ytId || r.content || (safeUrl && ['image', 'audio', 'video', 'pdf'].includes(r.format)));
-                            return `
-                                <div class="surface-card rounded-2xl p-4 flex flex-col justify-between gap-3 group">
-                                    <div>
-                                        <div class="flex items-center justify-between gap-2 mb-2">
-                                            <div class="flex items-center gap-1.5">
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${fmt.badge}">
-                                                    <i class="ph ${fmt.icon}"></i> ${fmt.label}
-                                                </span>
-                                                <button type="button" onclick="cycleResourceStatus('${skill.id}', '${r.id}')"
-                                                        class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls} hover:brightness-110 transition-all"
-                                                        title="Clicca per cambiare stato">
-                                                    ${st.label}
-                                                </button>
+                <!-- Sezione Tutte le Risorse -->
+                <div class="surface-panel rounded-3xl p-5 sm:p-6 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold">Tutte le Risorse (${skill.resources.length})</h3>
+                            <p class="text-xs text-faint-theme">Link, Video YouTube, PDF, Spartiti, Audio, Immagini, Libri, Snippet o File</p>
+                        </div>
+                        <button type="button" onclick="openResourceModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                            <i class="ph ph-plus-bold"></i> Aggiungi Risorsa
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="setResourceFormatFilter('all')"
+                                    class="px-2.5 py-1 rounded-full text-xs font-semibold border ${resourceFormatFilter === 'all' ? 'bg-indigo-500/25 text-indigo-300 border-indigo-400/40' : 'surface-card text-muted-theme'}">
+                                Tutti (${skill.resources.length})
+                            </button>
+                            ${Object.entries(RESOURCE_FORMATS).map(([key, meta]) => {
+                                const count = skill.resources.filter(r => r.format === key).length;
+                                if (count === 0 && resourceFormatFilter !== key) return '';
+                                return `
+                                    <button type="button" onclick="setResourceFormatFilter('${key}')"
+                                            class="px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center gap-1 ${resourceFormatFilter === key ? 'bg-indigo-500/25 text-indigo-300 border-indigo-400/40' : 'surface-card text-muted-theme'}">
+                                        <i class="ph ${meta.icon}"></i> ${meta.label} (${count})
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        <select onchange="setResourceStatusFilter(this.value)" class="field-input rounded-xl px-3 py-1.5 text-xs">
+                            <option value="all" ${resourceStatusFilter === 'all' ? 'selected' : ''}>Tutti gli stati</option>
+                            ${Object.entries(RESOURCE_STATUSES).map(([k, v]) => `<option value="${k}" ${resourceStatusFilter === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                        </select>
+                    </div>
+
+                    ${filtered.length === 0
+                        ? `<div class="text-center py-10 text-xs text-faint-theme">Nessuna risorsa trovata.</div>`
+                        : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${filtered.map(r => {
+                                const fmt = RESOURCE_FORMATS[r.format] || RESOURCE_FORMATS.other;
+                                const st = RESOURCE_STATUSES[r.status] || RESOURCE_STATUSES.todo;
+                                const safeUrl = sanitizeUrl(r.url);
+                                const ytId = extractYoutubeId(safeUrl);
+                                const hasPreview = Boolean(r.fileId || ytId || r.content || (safeUrl && ['image', 'audio', 'video', 'pdf'].includes(r.format)));
+                                const inCols = resCollectionNames[r.id] || [];
+                                return `
+                                    <div class="surface-card rounded-2xl p-4 flex flex-col justify-between gap-3 group">
+                                        <div>
+                                            <div class="flex items-center justify-between gap-2 mb-2">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${fmt.badge}">
+                                                        <i class="ph ${fmt.icon}"></i> ${fmt.label}
+                                                    </span>
+                                                    <button type="button" onclick="cycleResourceStatus('${skill.id}', '${r.id}')"
+                                                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls} hover:brightness-110 transition-all"
+                                                            title="Clicca per cambiare stato">
+                                                        ${st.label}
+                                                    </button>
+                                                </div>
+                                                <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                                                    <button type="button" onclick="toggleResourcePin('${skill.id}', '${r.id}')" class="p-1 ${r.pinned ? 'text-amber-400' : 'text-faint-theme hover:text-amber-300'}" title="Fissa">
+                                                        <i class="ph ph-star${r.pinned ? '-fill' : ''} text-sm"></i>
+                                                    </button>
+                                                    <button type="button" onclick="openResourceModal('${r.id}')" class="p-1 text-faint-theme hover:text-indigo-400" title="Modifica">
+                                                        <i class="ph ph-pencil-simple text-sm"></i>
+                                                    </button>
+                                                    <button type="button" onclick="deleteResource('${skill.id}', '${r.id}')" class="p-1 text-faint-theme hover:text-rose-400" title="Elimina">
+                                                        <i class="ph ph-trash text-sm"></i>
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                                                <button type="button" onclick="toggleResourcePin('${skill.id}', '${r.id}')" class="p-1 ${r.pinned ? 'text-amber-400' : 'text-faint-theme hover:text-amber-300'}" title="Fissa">
-                                                    <i class="ph ph-star${r.pinned ? '-fill' : ''} text-sm"></i>
-                                                </button>
-                                                <button type="button" onclick="openResourceModal('${r.id}')" class="p-1 text-faint-theme hover:text-indigo-400" title="Modifica">
-                                                    <i class="ph ph-pencil-simple text-sm"></i>
-                                                </button>
-                                                <button type="button" onclick="deleteResource('${skill.id}', '${r.id}')" class="p-1 text-faint-theme hover:text-rose-400" title="Elimina">
-                                                    <i class="ph ph-trash text-sm"></i>
-                                                </button>
-                                            </div>
+
+                                            <h4 class="font-bold text-sm mb-1">${escapeHtml(r.title)}</h4>
+                                            ${r.fileName ? `<div class="text-[11px] text-emerald-300 flex items-center gap-1 mb-1"><i class="ph ph-paperclip"></i> ${escapeHtml(r.fileName)} (${formatBytes(r.fileSize)})</div>` : ''}
+                                            ${r.author || r.bookmark ? `<div class="text-[11px] text-indigo-300 mb-1">${escapeHtml(r.author)}${r.author && r.bookmark ? ' · ' : ''}${escapeHtml(r.bookmark)}</div>` : ''}
+                                            ${r.notes ? `<p class="text-xs text-muted-theme line-clamp-2">${escapeHtml(r.notes)}</p>` : ''}
+                                            ${inCols.length > 0 ? `<div class="flex flex-wrap gap-1 mt-2">${inCols.map(cn => `<span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-[10px] font-semibold">🗂️ ${escapeHtml(cn)}</span>`).join('')}</div>` : ''}
                                         </div>
 
-                                        <h4 class="font-bold text-sm mb-1">${escapeHtml(r.title)}</h4>
-                                        ${r.fileName ? `<div class="text-[11px] text-emerald-300 flex items-center gap-1 mb-1"><i class="ph ph-paperclip"></i> ${escapeHtml(r.fileName)} (${formatBytes(r.fileSize)})</div>` : ''}
-                                        ${r.author || r.bookmark ? `<div class="text-[11px] text-indigo-300 mb-1">${escapeHtml(r.author)}${r.author && r.bookmark ? ' · ' : ''}${escapeHtml(r.bookmark)}</div>` : ''}
-                                        ${r.notes ? `<p class="text-xs text-muted-theme line-clamp-2">${escapeHtml(r.notes)}</p>` : ''}
-                                    </div>
-
-                                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
-                                        <div class="flex items-center gap-2">
-                                            ${hasPreview ? `
-                                                <button type="button" onclick="openResourceViewer('${skill.id}', '${r.id}')"
-                                                        class="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center gap-1">
-                                                    <i class="ph ph-eye"></i> Apri
+                                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+                                            <div class="flex items-center gap-2">
+                                                ${hasPreview ? `
+                                                    <button type="button" onclick="openResourceViewer('${skill.id}', '${r.id}')"
+                                                            class="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center gap-1">
+                                                        <i class="ph ph-eye"></i> Apri
+                                                    </button>
+                                                ` : ''}
+                                                ${safeUrl ? `
+                                                    <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"
+                                                       class="px-3 py-1 rounded-lg surface-card text-xs font-semibold hover:text-indigo-300 flex items-center gap-1">
+                                                        <i class="ph ph-arrow-square-out"></i> Link
+                                                    </a>
+                                                ` : ''}
+                                            </div>
+                                            ${r.content ? `
+                                                <button type="button" onclick="copyResourceContent('${skill.id}', '${r.id}')" class="text-[11px] text-faint-theme hover:text-white flex items-center gap-1">
+                                                    <i class="ph ph-copy"></i> Copia
                                                 </button>
                                             ` : ''}
-                                            ${safeUrl ? `
-                                                <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"
-                                                   class="px-3 py-1 rounded-lg surface-card text-xs font-semibold hover:text-indigo-300 flex items-center gap-1">
-                                                    <i class="ph ph-arrow-square-out"></i> Link
-                                                </a>
-                                            ` : ''}
                                         </div>
-                                        ${r.content ? `
-                                            <button type="button" onclick="copyResourceContent('${skill.id}', '${r.id}')" class="text-[11px] text-faint-theme hover:text-white flex items-center gap-1">
-                                                <i class="ph ph-copy"></i> Copia
-                                            </button>
-                                        ` : ''}
                                     </div>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>`}
+                                `;
+                            }).join('')}
+                        </div>`}
+                </div>
             </div>
         `;
     }
 
-    // --- TAB 3: PERCORSO & STRUMENTI (CLEAN 2-COLUMN) ---
+    function renderCollectionDetailView(el, skill, col) {
+        el.innerHTML = `
+            <div class="surface-panel rounded-3xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/10">
+                    <div>
+                        <button type="button" onclick="closeCollectionDetail()" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 mb-2">
+                            <i class="ph ph-arrow-left"></i> Torna a Risorse &amp; Raccolte
+                        </button>
+                        <h3 class="text-xl font-bold flex items-center gap-2">
+                            <i class="ph ph-folder-open text-purple-400"></i>
+                            ${escapeHtml(col.title)}
+                        </h3>
+                        ${col.description ? `<p class="text-xs text-muted-theme mt-1">${escapeHtml(col.description)}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="addCollectionSection('${skill.id}', '${col.id}')" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold">
+                            + Nuova Sezione
+                        </button>
+                        <button type="button" onclick="openCollectionModal('${col.id}')" class="px-3 py-2 rounded-xl surface-card text-xs font-semibold">Modifica</button>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    ${col.sections.map((sec, sIdx) => {
+                        const availableToAdd = skill.resources.filter(r => !sec.resourceIds.includes(r.id));
+                        return `
+                            <div class="surface-card rounded-2xl p-4 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold text-purple-300">#${sIdx + 1}</span>
+                                        <input type="text" value="${escapeHtml(sec.title)}"
+                                               onchange="renameCollectionSection('${skill.id}', '${col.id}', '${sec.id}', this.value)"
+                                               class="bg-transparent text-sm font-bold focus:outline-none">
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" onclick="moveCollectionSection('${skill.id}', '${col.id}', ${sIdx}, -1)" ${sIdx === 0 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30"><i class="ph ph-arrow-up text-xs"></i></button>
+                                        <button type="button" onclick="moveCollectionSection('${skill.id}', '${col.id}', ${sIdx}, 1)" ${sIdx === col.sections.length - 1 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30"><i class="ph ph-arrow-down text-xs"></i></button>
+                                        ${col.sections.length > 1 ? `<button type="button" onclick="deleteCollectionSection('${skill.id}', '${col.id}', '${sec.id}')" class="p-1 text-faint-theme hover:text-rose-400"><i class="ph ph-trash text-xs"></i></button>` : ''}
+                                    </div>
+                                </div>
+
+                                <!-- Resources in this Section -->
+                                ${sec.resourceIds.length === 0
+                                    ? `<p class="text-xs text-faint-theme italic">Nessuna risorsa in questa sezione.</p>`
+                                    : `<div class="space-y-2">
+                                        ${sec.resourceIds.map((rid, rIdx) => {
+                                            const r = skill.resources.find(item => item.id === rid);
+                                            if (!r) return '';
+                                            const fmt = RESOURCE_FORMATS[r.format] || RESOURCE_FORMATS.other;
+                                            return `
+                                                <div class="rounded-xl bg-black/25 border border-white/10 px-3 py-2 flex items-center justify-between gap-2">
+                                                    <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="openTaggedRef('${skill.id}', 'resource', '${r.id}')">
+                                                        <span class="text-[11px] font-bold text-faint-theme">${rIdx + 1}.</span>
+                                                        <i class="ph ${fmt.icon} text-indigo-300 shrink-0"></i>
+                                                        <span class="text-xs sm:text-sm font-medium truncate hover:text-indigo-300">${escapeHtml(r.title)}</span>
+                                                    </div>
+                                                    <div class="flex items-center gap-1 shrink-0">
+                                                        <button type="button" onclick="moveResourceInSection('${skill.id}', '${col.id}', '${sec.id}', ${rIdx}, -1)" ${rIdx === 0 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30"><i class="ph ph-arrow-up text-xs"></i></button>
+                                                        <button type="button" onclick="moveResourceInSection('${skill.id}', '${col.id}', '${sec.id}', ${rIdx}, 1)" ${rIdx === sec.resourceIds.length - 1 ? 'disabled' : ''} class="p-1 text-faint-theme hover:text-white disabled:opacity-30"><i class="ph ph-arrow-down text-xs"></i></button>
+                                                        <button type="button" onclick="removeResourceFromSection('${skill.id}', '${col.id}', '${sec.id}', '${r.id}')" class="p-1 text-faint-theme hover:text-rose-400" title="Rimuovi dalla sezione"><i class="ph ph-x text-xs"></i></button>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>`}
+
+                                <!-- Add Resource to Section -->
+                                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
+                                    ${availableToAdd.length > 0 ? `
+                                        <select onchange="if(this.value){ addResourceToSection('${skill.id}', '${col.id}', '${sec.id}', this.value); this.value=''; }"
+                                                class="field-input rounded-xl px-3 py-1.5 text-xs flex-1 min-w-[180px]">
+                                            <option value="">+ Collega risorsa esistente...</option>
+                                            ${availableToAdd.map(r => `<option value="${r.id}" class="bg-slate-900 text-white">${escapeHtml(r.title)}</option>`).join('')}
+                                        </select>
+                                    ` : ''}
+                                    <button type="button" onclick="openResourceModal(null, '${col.id}', '${sec.id}')"
+                                            class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold">
+                                        + Crea nuova risorsa qui
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // --- COLLECTION ACTIONS ---
+    window.openCollectionDetail = function (colId) {
+        selectedCollectionId = colId;
+        renderMainWorkspace();
+    };
+
+    window.closeCollectionDetail = function () {
+        selectedCollectionId = null;
+        renderMainWorkspace();
+    };
+
+    window.openCollectionModal = function (colId = null) {
+        editingCollectionId = colId;
+        document.getElementById('collectionForm').reset();
+        const skill = appData.skills.find(s => s.id === selectedSkillId);
+        if (colId && skill) {
+            const c = skill.collections.find(item => item.id === colId);
+            if (c) {
+                document.getElementById('collectionModalTitle').textContent = 'Modifica Raccolta';
+                document.getElementById('colTitle').value = c.title;
+                document.getElementById('colDesc').value = c.description;
+            }
+        } else {
+            document.getElementById('collectionModalTitle').textContent = 'Nuova Raccolta di Risorse';
+        }
+        openModal('collectionModal');
+        setTimeout(() => document.getElementById('colTitle').focus(), 100);
+    };
+
+    document.getElementById('collectionForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const skill = appData.skills.find(s => s.id === selectedSkillId);
+        if (!skill) return;
+        const title = document.getElementById('colTitle').value.trim();
+        const desc = document.getElementById('colDesc').value.trim();
+        if (!title) return;
+
+        if (editingCollectionId) {
+            const col = skill.collections.find(c => c.id === editingCollectionId);
+            if (col) { col.title = title; col.description = desc; }
+            showToast('Raccolta aggiornata!', 'success');
+        } else {
+            const newCol = {
+                id: uid('col'),
+                title,
+                description: desc,
+                sections: [{ id: uid('sec'), title: 'Sezione 1', resourceIds: [] }]
+            };
+            skill.collections.unshift(newCol);
+            selectedCollectionId = newCol.id;
+            showToast('Raccolta creata!', 'success');
+        }
+        saveData();
+        closeModal('collectionModal');
+        renderAll();
+    });
+
+    window.deleteCollection = function (skillId, colId) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        if (!s || !c) return;
+        requestConfirm('Elimina Raccolta', `Vuoi eliminare la raccolta "${c.title}"? Le risorse al suo interno resteranno nella libreria.`, () => {
+            s.collections = s.collections.filter(item => item.id !== colId);
+            if (selectedCollectionId === colId) selectedCollectionId = null;
+            saveData();
+            renderAll();
+        });
+    };
+
+    window.addCollectionSection = function (skillId, colId) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        if (!c) return;
+        c.sections.push({ id: uid('sec'), title: `Sezione ${c.sections.length + 1}`, resourceIds: [] });
+        saveData();
+        renderMainWorkspace();
+    };
+
+    window.renameCollectionSection = function (skillId, colId, secId, title) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        const sec = c?.sections.find(item => item.id === secId);
+        if (!sec) return;
+        sec.title = title.trim() || 'Sezione';
+        saveData();
+    };
+
+    window.moveCollectionSection = function (skillId, colId, idx, dir) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        if (!c) return;
+        const target = idx + dir;
+        if (target < 0 || target >= c.sections.length) return;
+        [c.sections[idx], c.sections[target]] = [c.sections[target], c.sections[idx]];
+        saveData();
+        renderMainWorkspace();
+    };
+
+    window.deleteCollectionSection = function (skillId, colId, secId) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        if (!c || c.sections.length <= 1) return;
+        c.sections = c.sections.filter(sec => sec.id !== secId);
+        saveData();
+        renderMainWorkspace();
+    };
+
+    window.addResourceToSection = function (skillId, colId, secId, resId) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        const sec = c?.sections.find(item => item.id === secId);
+        if (!sec || sec.resourceIds.includes(resId)) return;
+        sec.resourceIds.push(resId);
+        saveData();
+        renderMainWorkspace();
+    };
+
+    window.moveResourceInSection = function (skillId, colId, secId, idx, dir) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        const sec = c?.sections.find(item => item.id === secId);
+        if (!sec) return;
+        const target = idx + dir;
+        if (target < 0 || target >= sec.resourceIds.length) return;
+        [sec.resourceIds[idx], sec.resourceIds[target]] = [sec.resourceIds[target], sec.resourceIds[idx]];
+        saveData();
+        renderMainWorkspace();
+    };
+
+    window.removeResourceFromSection = function (skillId, colId, secId, resId) {
+        const s = appData.skills.find(item => item.id === skillId);
+        const c = s?.collections.find(item => item.id === colId);
+        const sec = c?.sections.find(item => item.id === secId);
+        if (!sec) return;
+        sec.resourceIds = sec.resourceIds.filter(id => id !== resId);
+        saveData();
+        renderMainWorkspace();
+    };
+
+    // --- TAB 3: PERCORSO & STRUMENTI ---
     function renderRoadmapAndToolkitTab(el, skill) {
         const done = skill.milestones.filter(m => m.done).length;
         el.innerHTML = `
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <!-- Left: Percorso / Tappe -->
                 <div class="lg:col-span-6 surface-panel rounded-3xl p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
@@ -1575,34 +2282,28 @@
                     </div>
 
                     <form onsubmit="addMilestone(event, '${skill.id}')" class="flex gap-2">
-                        <input type="text" id="newMilestoneTitle" required placeholder="Aggiungi tappa o argomento..."
-                               class="flex-1 field-input rounded-xl px-3.5 py-2 text-sm">
+                        <input type="text" id="newMilestoneTitle" required placeholder="Aggiungi tappa o argomento..." class="flex-1 field-input rounded-xl px-3.5 py-2 text-sm">
                         <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">+</button>
                     </form>
 
                     ${skill.milestones.length === 0
                         ? `<p class="text-xs text-faint-theme italic py-4 text-center">Nessuna tappa definita.</p>`
                         : `<div class="space-y-2">
-                            ${skill.milestones.map((m, idx) => `
+                            ${skill.milestones.map(m => `
                                 <div class="surface-card rounded-xl px-3.5 py-2.5 flex items-center gap-3">
-                                    <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleMilestone('${skill.id}', '${m.id}')"
-                                           class="w-4 h-4 rounded accent-indigo-500 cursor-pointer shrink-0">
+                                    <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleMilestone('${skill.id}', '${m.id}')" class="w-4 h-4 rounded accent-indigo-500 cursor-pointer shrink-0">
                                     <span class="flex-1 text-sm ${m.done ? 'line-through text-faint-theme' : ''}">${escapeHtml(m.title)}</span>
-                                    <button type="button" onclick="deleteMilestone('${skill.id}', '${m.id}')" class="p-1 text-faint-theme hover:text-rose-400">
-                                        <i class="ph ph-trash text-sm"></i>
-                                    </button>
+                                    <button type="button" onclick="deleteMilestone('${skill.id}', '${m.id}')" class="p-1 text-faint-theme hover:text-rose-400"><i class="ph ph-trash text-sm"></i></button>
                                 </div>
                             `).join('')}
                         </div>`}
                 </div>
 
-                <!-- Right: Strumenti, Link Rapidi & Domande -->
                 <div class="lg:col-span-6 space-y-5">
                     <div class="surface-panel rounded-3xl p-5 space-y-3">
                         <h3 class="text-base font-bold">Strumenti &amp; Cose Necessarie</h3>
                         <form onsubmit="addToolkitItem(event, '${skill.id}')" class="flex gap-2">
-                            <input type="text" id="newTkName" required placeholder="Attrezzatura, software, account..."
-                                   class="flex-1 field-input rounded-xl px-3 py-2 text-sm">
+                            <input type="text" id="newTkName" required placeholder="Attrezzatura, software, account..." class="flex-1 field-input rounded-xl px-3 py-2 text-sm">
                             <select id="newTkStatus" class="field-input rounded-xl px-2.5 py-2 text-xs">
                                 <option value="ready">✅ Pronto</option>
                                 <option value="needed">🛒 Serve</option>
@@ -1619,13 +2320,8 @@
                                         <div class="surface-card rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                                             <span class="text-sm truncate">${escapeHtml(t.name)}</span>
                                             <div class="flex items-center gap-1.5 shrink-0">
-                                                <button type="button" onclick="cycleToolkitStatus('${skill.id}', '${t.id}')"
-                                                        class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls}">
-                                                    ${st.label}
-                                                </button>
-                                                <button type="button" onclick="deleteToolkitItem('${skill.id}', '${t.id}')" class="p-1 text-faint-theme hover:text-rose-400">
-                                                    <i class="ph ph-trash text-sm"></i>
-                                                </button>
+                                                <button type="button" onclick="cycleToolkitStatus('${skill.id}', '${t.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls}">${st.label}</button>
+                                                <button type="button" onclick="deleteToolkitItem('${skill.id}', '${t.id}')" class="p-1 text-faint-theme hover:text-rose-400"><i class="ph ph-trash text-sm"></i></button>
                                             </div>
                                         </div>
                                     `;
@@ -1636,8 +2332,7 @@
                     <div class="surface-panel rounded-3xl p-5 space-y-3">
                         <h3 class="text-base font-bold">Domande Aperte &amp; Approfondimenti</h3>
                         <form onsubmit="addQuestion(event, '${skill.id}')" class="flex gap-2">
-                            <input type="text" id="newQuestionText" required placeholder="Cosa vuoi approfondire o chiedere?"
-                                   class="flex-1 field-input rounded-xl px-3 py-2 text-sm">
+                            <input type="text" id="newQuestionText" required placeholder="Cosa vuoi approfondire o chiedere?" class="flex-1 field-input rounded-xl px-3 py-2 text-sm">
                             <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+</button>
                         </form>
                         ${skill.questions.length === 0
@@ -1680,7 +2375,7 @@
                             ? `<button type="button" onclick="pausePracticeTimer()" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Pausa</button>`
                             : `<button type="button" onclick="startPracticeTimer('${skill.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Avvia</button>`}
                         <button type="button" onclick="resetPracticeTimer()" class="px-3 py-2 rounded-xl surface-card text-xs font-semibold">Reset</button>
-                        <button type="button" onclick="finishPracticeTimer('${skill.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Salva</button>
+                        <button type="button" onclick="finishPracticeTimer()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Salva</button>
                     </div>
                     <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-faint-theme">
                         <span>Totale: <strong class="text-white">${formatDuration(totalMins)}</strong></span>
@@ -1704,9 +2399,7 @@
                                         <div class="text-sm font-semibold mt-0.5">${escapeHtml(s.topic)}</div>
                                         ${s.notes ? `<p class="text-xs text-muted-theme mt-1">${escapeHtml(s.notes)}</p>` : ''}
                                     </div>
-                                    <button type="button" onclick="deletePracticeSession('${skill.id}', '${s.id}')" class="p-1 text-faint-theme hover:text-rose-400 shrink-0">
-                                        <i class="ph ph-trash text-base"></i>
-                                    </button>
+                                    <button type="button" onclick="deletePracticeSession('${skill.id}', '${s.id}')" class="p-1 text-faint-theme hover:text-rose-400 shrink-0"><i class="ph ph-trash text-base"></i></button>
                                 </div>
                             `).join('')}
                         </div>`}
@@ -1727,8 +2420,7 @@
                 document.getElementById('skillModalTitle').textContent = 'Modifica Skill';
                 document.getElementById('skillEmoji').value = s.emoji;
                 document.getElementById('skillTitle').value = s.title;
-                document.getElementById('skillCategory').value = s.category;
-                document.getElementById('skillLevel').value = s.level;
+                populateSkillTaxonomySelects(s.category, s.level);
                 document.getElementById('skillColor').value = s.color;
                 document.getElementById('skillProgress').value = s.progress;
                 document.getElementById('skillGoal').value = s.goal;
@@ -1738,6 +2430,7 @@
             document.getElementById('skillModalTitle').textContent = 'Nuova Skill';
             document.getElementById('skillEmoji').value = '🎯';
             document.getElementById('skillProgress').value = 10;
+            populateSkillTaxonomySelects(appData.categories[0], appData.levels[0]);
         }
         openModal('skillModal');
         setTimeout(() => document.getElementById('skillTitle').focus(), 100);
@@ -1748,8 +2441,8 @@
         const payload = {
             emoji: document.getElementById('skillEmoji').value.trim() || '🎯',
             title: document.getElementById('skillTitle').value.trim(),
-            category: document.getElementById('skillCategory').value.trim() || 'Altro',
-            level: document.getElementById('skillLevel').value,
+            category: document.getElementById('skillCategory').value || 'Altro',
+            level: document.getElementById('skillLevel').value || 'Principiante',
             color: document.getElementById('skillColor').value,
             progress: Math.max(0, Math.min(100, Number(document.getElementById('skillProgress').value) || 0)),
             goal: document.getElementById('skillGoal').value.trim(),
@@ -1909,15 +2602,8 @@
     };
 
     // --- RESOURCES ---
-    window.setResourceFormatFilter = function (fmt) {
-        resourceFormatFilter = fmt;
-        renderMainWorkspace();
-    };
-
-    window.setResourceStatusFilter = function (st) {
-        resourceStatusFilter = st;
-        renderMainWorkspace();
-    };
+    window.setResourceFormatFilter = function (fmt) { resourceFormatFilter = fmt; renderMainWorkspace(); };
+    window.setResourceStatusFilter = function (st) { resourceStatusFilter = st; renderMainWorkspace(); };
 
     window.cycleResourceStatus = function (skillId, resId) {
         const order = ['todo', 'in_progress', 'done', 'reference'];
@@ -1992,8 +2678,9 @@
         if (file) setChosenResourceFile(file);
     });
 
-    window.openResourceModal = function (resId = null) {
+    window.openResourceModal = function (resId = null, colId = null, secId = null) {
         editingResourceId = resId;
+        targetCollectionSection = (colId && secId) ? { collectionId: colId, sectionId: secId } : null;
         pendingFilePayload = null;
         document.getElementById('resourceForm').reset();
 
@@ -2076,9 +2763,15 @@
             showToast('Risorsa aggiornata!', 'success');
         } else {
             skill.resources.unshift(resData);
+            if (targetCollectionSection) {
+                const col = skill.collections.find(c => c.id === targetCollectionSection.collectionId);
+                const sec = col?.sections.find(s => s.id === targetCollectionSection.sectionId);
+                if (sec && !sec.resourceIds.includes(resData.id)) sec.resourceIds.push(resData.id);
+            }
             showToast('Risorsa aggiunta!', 'success');
         }
 
+        targetCollectionSection = null;
         saveData();
         closeModal('resourceModal');
         renderAll();
@@ -2100,6 +2793,9 @@
         requestConfirm('Elimina Risorsa', `Vuoi eliminare "${r.title}"?`, () => {
             if (r.fileId) deleteFileFromIDB(r.fileId);
             s.resources = s.resources.filter(item => item.id !== resId);
+            s.collections.forEach(c => c.sections.forEach(sec => {
+                sec.resourceIds = sec.resourceIds.filter(id => id !== resId);
+            }));
             saveData();
             renderAll();
         });
@@ -2122,10 +2818,7 @@
         const r = s?.resources.find(item => item.id === resId);
         if (!r) return;
 
-        if (activeObjectUrl) {
-            URL.revokeObjectURL(activeObjectUrl);
-            activeObjectUrl = null;
-        }
+        if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
 
         const body = document.getElementById('viewerBody');
         const extBtn = document.getElementById('viewerExternalBtn');
@@ -2151,15 +2844,11 @@
                 extBtn.classList.remove('hidden');
 
                 const mime = (record.type || r.fileType || '').toLowerCase();
-                if (mime.includes('pdf') || r.format === 'pdf') {
-                    body.innerHTML = `<iframe src="${activeObjectUrl}" class="w-full h-[70vh] rounded-2xl border border-white/10 bg-white"></iframe>`;
-                } else if (mime.startsWith('image/') || r.format === 'image') {
-                    body.innerHTML = `<div class="flex justify-center"><img src="${activeObjectUrl}" alt="${escapeHtml(r.title)}" class="max-h-[70vh] rounded-2xl object-contain"></div>`;
-                } else if (mime.startsWith('audio/') || r.format === 'audio') {
-                    body.innerHTML = `<div class="p-8 surface-card rounded-2xl text-center space-y-4"><i class="ph ph-music-notes text-5xl text-purple-400"></i><audio controls autoplay class="w-full" src="${activeObjectUrl}"></audio></div>`;
-                } else if (mime.startsWith('video/') || r.format === 'video') {
-                    body.innerHTML = `<video controls class="w-full max-h-[70vh] rounded-2xl bg-black" src="${activeObjectUrl}"></video>`;
-                } else if (mime.startsWith('text/') || r.content) {
+                if (mime.includes('pdf') || r.format === 'pdf') body.innerHTML = `<iframe src="${activeObjectUrl}" class="w-full h-[70vh] rounded-2xl border border-white/10 bg-white"></iframe>`;
+                else if (mime.startsWith('image/') || r.format === 'image') body.innerHTML = `<div class="flex justify-center"><img src="${activeObjectUrl}" alt="${escapeHtml(r.title)}" class="max-h-[70vh] rounded-2xl object-contain"></div>`;
+                else if (mime.startsWith('audio/') || r.format === 'audio') body.innerHTML = `<div class="p-8 surface-card rounded-2xl text-center space-y-4"><i class="ph ph-music-notes text-5xl text-purple-400"></i><audio controls autoplay class="w-full" src="${activeObjectUrl}"></audio></div>`;
+                else if (mime.startsWith('video/') || r.format === 'video') body.innerHTML = `<video controls class="w-full max-h-[70vh] rounded-2xl bg-black" src="${activeObjectUrl}"></video>`;
+                else if (mime.startsWith('text/') || r.content) {
                     const txt = r.content || await record.blob.text();
                     body.innerHTML = `<pre class="p-4 rounded-2xl bg-black/50 border border-white/10 text-xs font-mono whitespace-pre-wrap overflow-x-auto">${escapeHtml(txt)}</pre>`;
                 } else {
@@ -2198,10 +2887,7 @@
 
     window.closeViewerModal = function () {
         document.getElementById('viewerBody').innerHTML = '';
-        if (activeObjectUrl) {
-            URL.revokeObjectURL(activeObjectUrl);
-            activeObjectUrl = null;
-        }
+        if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
         closeModal('viewerModal');
     };
 
@@ -2381,7 +3067,7 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeViewerModal();
-            ['skillModal', 'resourceModal', 'practiceModal', 'backupModal', 'confirmModal'].forEach(closeModal);
+            ['skillModal', 'resourceModal', 'practiceModal', 'backupModal', 'taxonomyModal', 'collectionModal', 'confirmModal'].forEach(closeModal);
         }
     });
 
