@@ -1670,7 +1670,10 @@
         const items = [...cols, ...ress, ...notes];
 
         dropdown.innerHTML = items.length === 0
-            ? `<div class="px-3 py-2 text-xs text-faint-theme">Nessun elemento trovato${q ? ` per "${escapeHtml(q)}"` : ''}.</div>`
+            ? `<div class="px-3 py-2.5 text-xs text-faint-theme space-y-1">
+                    <div>Nessuna risorsa, raccolta o altro appunto trovati${q ? ` per "${escapeHtml(q)}"` : ''}.</div>
+                    ${!q ? `<div class="text-[11px] text-indigo-300">Aggiungi prima una risorsa o raccolta nella tab "Risorse &amp; Raccolte".</div>` : ''}
+               </div>`
             : items.slice(0, 14).map(it => `
                 <button type="button" onmousedown="event.preventDefault(); insertTaggedRef('${skillId}', '${it.type}', '${it.id}')"
                         class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 flex items-center justify-between gap-2 text-xs">
@@ -2183,31 +2186,38 @@
 
     window.openCollectionModal = function (colId = null) {
         editingCollectionId = colId;
-        document.getElementById('collectionForm').reset();
+        const form = document.getElementById('collectionForm');
+        const modal = document.getElementById('collectionModal');
+        if (!form || !modal) {
+            showToast('Ricarica la pagina (Ctrl+F5) per aggiornare l\'interfaccia.', 'warning');
+            return;
+        }
+        form.reset();
         const skill = appData.skills.find(s => s.id === selectedSkillId);
+        const statusEl = document.getElementById('colStatus');
         if (colId && skill) {
             const c = skill.collections.find(item => item.id === colId);
             if (c) {
                 document.getElementById('collectionModalTitle').textContent = 'Modifica Raccolta';
                 document.getElementById('colTitle').value = c.title;
-                document.getElementById('colStatus').value = c.status || 'todo';
+                if (statusEl) statusEl.value = c.status || 'todo';
                 document.getElementById('colDesc').value = c.description;
             }
         } else {
             document.getElementById('collectionModalTitle').textContent = 'Nuova Raccolta di Risorse';
-            document.getElementById('colStatus').value = 'todo';
+            if (statusEl) statusEl.value = 'todo';
         }
         openModal('collectionModal');
-        setTimeout(() => document.getElementById('colTitle').focus(), 100);
+        setTimeout(() => document.getElementById('colTitle')?.focus(), 100);
     };
 
-    document.getElementById('collectionForm').addEventListener('submit', (e) => {
+    document.getElementById('collectionForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const skill = appData.skills.find(s => s.id === selectedSkillId);
         if (!skill) return;
-        const title = document.getElementById('colTitle').value.trim();
-        const status = document.getElementById('colStatus').value || 'todo';
-        const desc = document.getElementById('colDesc').value.trim();
+        const title = document.getElementById('colTitle')?.value.trim() || '';
+        const status = document.getElementById('colStatus')?.value || 'todo';
+        const desc = document.getElementById('colDesc')?.value.trim() || '';
         if (!title) return;
 
         if (editingCollectionId) {
@@ -2733,6 +2743,14 @@
     dropzone.addEventListener('drop', (e) => {
         const file = e.dataTransfer?.files?.[0];
         if (file) setChosenResourceFile(file);
+    });
+
+    document.getElementById('resUrl')?.addEventListener('input', (e) => {
+        const fmtEl = document.getElementById('resFormat');
+        if (fmtEl && fmtEl.value === 'link' && extractYoutubeId(e.target.value)) {
+            fmtEl.value = 'video';
+            onResourceFormatChange();
+        }
     });
 
     window.openResourceModal = function (resId = null, colId = null, secId = null) {
